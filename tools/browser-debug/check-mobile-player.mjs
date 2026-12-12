@@ -28,6 +28,52 @@ export async function checkMobilePlayer(browser, url) {
     assert.equal((await state()).isPlaying, false);
     assert.equal(await progress.inputValue(), "3");
     assert.ok(!requests.some((path) => /\/site-data\/(project-|sunvox-projects)/.test(path)));
+    const credits = page.getByRole("dialog", { name: "ライセンス" });
+    const trigger = page.getByRole("button", { name: "ライセンス", exact: true });
+    await trigger.tap();
+    assert.equal(await credits.locator(".license-selection strong").textContent(), "DOUBLE TAKE / 15s");
+    await credits.locator(".license-badge").tap();
+    assert.equal(await credits.locator("#license-zero").getAttribute("open"), "");
+    assert.equal(await credits.locator("summary a").count(), 0);
+    const disclosures = credits.locator("details");
+    const count = await disclosures.count();
+    for (let i = 0; i < count; i++) {
+      const row = disclosures.nth(i);
+      if (!await row.evaluate((el) => el.open)) await row.locator("summary").tap();
+      await row.locator(".license-text").waitFor();
+    }
+    assert.equal(await credits.locator("details[open]").count(), count);
+    assert.equal(await credits.locator("a[target='_blank']").count(), 2);
+    assert.ok(await credits.getByText("ISC License", { exact: true }).isVisible());
+    const originals = await credits.locator("a[download]").evaluateAll(async (links) => {
+      const normalize = (text) => text.replace(/\s+/g, " ").trim();
+      return Promise.all(links.map(async (link) => {
+        const response = await fetch(link.href);
+        const body = link.parentElement.querySelector("[lang=en]");
+        return response.ok && normalize(await response.text()) === normalize(body.innerText);
+      }));
+    });
+    assert.deepEqual(originals, Array(5).fill(true));
+    for (const [width, height] of [[320, 568], [844, 390], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      const headerVisible = await credits.evaluate((dialog) => {
+        const body = dialog.querySelector(".licenses");
+        body.scrollTop = body.scrollHeight;
+        return body.scrollWidth === body.clientWidth && body.scrollTop > 0 &&
+          dialog.querySelector("button").getBoundingClientRect().bottom <= body.getBoundingClientRect().top;
+      });
+      assert.ok(headerVisible, "read notices and close at " + width);
+    }
+    await credits.getByRole("button", { name: "閉じる" }).tap();
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    await credits.waitFor();
+    assert.equal(await credits.locator("details[open]").count(), 0);
+    assert.equal(await credits.locator(".licenses").evaluate((el) => el.scrollTop), 0);
+    await page.keyboard.press("Escape");
+    await credits.waitFor({ state: "hidden" });
+    assert.ok(await trigger.evaluate((el) => document.activeElement === el));
+    assert.equal(await progress.inputValue(), "3");
     await play.tap();
     await at(short, 3);
 

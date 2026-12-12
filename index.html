@@ -13,99 +13,127 @@
 
     <div id="app-root"></div>
 
-    <dialog id="credits" aria-labelledby="licenses">
-        <form method="dialog"><button aria-label="閉じる">×</button></form>
-    <section lang="en" class="licenses" aria-labelledby="licenses">
-        <h2 id="licenses">Licenses</h2>
-        <div class="license-groups">
-            <section class="license-block" aria-labelledby="app-runtime-licenses">
-                <h3 id="app-runtime-licenses">Application and runtime notices</h3>
-                <p>
-                    The web app uses the SunVox library and includes its required notice:
-                </p>
-                <p class="license-notice">
+    <dialog id="credits" aria-labelledby="licenses" closedby="any">
+        <form method="dialog" class="credits-header">
+            <h2 id="licenses">ライセンス</h2>
+            <button type="submit" aria-label="閉じる" class="icon" autofocus>
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M6 18L18 6"/></svg>
+            </button>
+        </form>
+        <div class="licenses">
+            <div id="license-selection"></div>
+            <section aria-labelledby="distributed-data-licenses">
+                <h3 id="distributed-data-licenses">楽曲と音色 <span lang="en">Distributed project data</span></h3>
+                <details id="license-by">
+                    <summary>
+                        <span>オリジナル楽曲<small>Ryusei Yamaguchi (@mandel59)</small></span>
+                        <strong>CC BY 4.0</strong>
+                    </summary>
+                    <div class="license-text">
+                        <p><code>music/</code> の楽曲は、商用を含めて共有やリミックスができます。</p>
+                        <p>利用時は作者のクレジットとライセンスへのリンクを添え、変更した場合はその旨を明記してください。利用者に追加の制約は課せません。</p>
+                        <a href="https://creativecommons.org/licenses/by/4.0/deed.ja" target="_blank" rel="noopener noreferrer">CC BY 4.0 の公式説明（別タブ）</a>
+                    </div>
+                </details>
+                <details id="license-zero">
+                    <summary>音色と生成楽曲 <strong>CC0 1.0</strong></summary>
+                    <div class="license-text">
+                        <p><code>instruments/</code> と <code>generated/instruments/</code> の音色、<code>generated/music/</code> の楽曲が対象です。</p>
+                        <p>作者は法律上可能な範囲で著作権などを放棄しています。商用でも許可を得ずに複製・改変・配布・演奏できます。商標権など、CC0 の対象外となる権利もあります。</p>
+                        <a href="https://creativecommons.org/publicdomain/zero/1.0/deed.ja" target="_blank" rel="noopener noreferrer">CC0 1.0 の公式説明（別タブ）</a>
+                    </div>
+                </details>
+                <details>
+                    <summary><span>ACheney モジュール<small>一部の楽曲で使用</small></span> <strong>MIT</strong></summary>
+                    <div class="license-text">
+                        <div id="notice-acheney" lang="en"></div>
+                        <a href="sunvox/docs/license/ACheney%20modules.txt" download>原文を保存（TXT）</a>
+                    </div>
+                </details>
+                <details>
+                    <summary>制作と配布について（英語）</summary>
+                    <div lang="en" class="license-text">
+                        <p>
+                            The SunVox project files distributed from this site are separate from the web app runtime.
+                            Files under <code>music/</code> and <code>instruments/</code> were created by
+                            Ryusei Yamaguchi (@mandel59). Files under <code>generated/instruments/</code> are generated
+                            SunSynth assets. Codex and/or Claude Code produced the recipes under <code>generated/recipes/</code>,
+                            and project tooling builds the distributed <code>.sunsynth</code> files from those recipes.
+                        </p>
+                        <ul>
+                            <li>
+                                <code>music/</code> files are distributed under
+                                CC BY 4.0.
+                            </li>
+                            <li>
+                                Some <code>music/</code> project files use modules by Aden Cheney (ACheney).
+                                Those modules are distributed under the
+                                ACheney modules MIT License.
+                            </li>
+                            <li>
+                                Files under <code>instruments/</code>, <code>generated/instruments/</code>, and
+                                <code>generated/music/</code> are distributed under
+                                CC0 1.0.
+                            </li>
+                        </ul>
+                    </div>
+                </details>
+            </section>
+            <section aria-labelledby="app-runtime-licenses">
+                <h3 id="app-runtime-licenses">プレイヤー <span lang="en">Application and runtime notices</span></h3>
+                <p lang="en" class="license-notice">
                     Powered by SunVox (modular synth &amp; tracker)<br>
                     Copyright (c) 2008 - 2026, Alexander Zolotov
                     &lt;nightradio@gmail.com&gt;, WarmPlace.ru
                 </p>
-                <ul>
-                    <li><a href="sunvox_lib/sunvox_lib/docs/license/LICENSE.txt">SunVox library license</a></li>
-                    <li><a href="sunvox_lib/sunvox_lib/docs/license/sundog.txt">SunDog engine license</a></li>
-                    <li><a href="sunvox_lib/sunvox_lib/docs/license/libflac.txt">libFLAC license</a></li>
-                    <li><a href="sunvox_lib/sunvox_lib/docs/license/tremor.txt">Tremor license</a></li>
-                </ul>
-            </section>
-            <section class="license-block" aria-labelledby="distributed-data-licenses">
-                <h3 id="distributed-data-licenses">Distributed project data</h3>
-                <p>
-                    The SunVox project files distributed from this site are separate from the web app runtime.
-                    Files under <code>music/</code> and <code>instruments/</code> were created by
-                    Ryusei Yamaguchi (@mandel59). Files under <code>generated/instruments/</code> are generated
-                    SunSynth assets. Codex and/or Claude Code produced the recipes under <code>generated/recipes/</code>,
-                    and project tooling builds the distributed <code>.sunsynth</code> files from those recipes.
-                </p>
-                <ul>
-                    <li>
-                        <code>music/</code> files are distributed under
-                        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
-                    </li>
-                    <li>
-                        Some <code>music/</code> project files use modules by Aden Cheney (ACheney).
-                        Those modules are distributed under the
-                        <a href="sunvox/docs/license/ACheney%20modules.txt">ACheney modules MIT License</a>.
-                    </li>
-                    <li>
-                        Files under <code>instruments/</code>, <code>generated/instruments/</code>, and
-                        <code>generated/music/</code> are distributed under
-                        <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>.
-                    </li>
-                </ul>
+                <details>
+                    <summary>SunVox Library</summary>
+                    <div class="license-text">
+                        <div id="notice-sunvox" lang="en"></div>
+                        <a href="sunvox_lib/sunvox_lib/docs/license/LICENSE.txt" download>原文を保存（TXT）</a>
+                    </div>
+                </details>
+                <details>
+                    <summary>SunDog Engine <strong>MIT</strong></summary>
+                    <div class="license-text">
+                        <div id="notice-sundog" lang="en"></div>
+                        <a href="sunvox_lib/sunvox_lib/docs/license/sundog.txt" download>原文を保存（TXT）</a>
+                    </div>
+                </details>
+                <details>
+                    <summary>libFLAC</summary>
+                    <div class="license-text">
+                        <div id="notice-flac" lang="en"></div>
+                        <a href="sunvox_lib/sunvox_lib/docs/license/libflac.txt" download>原文を保存（TXT）</a>
+                    </div>
+                </details>
+                <details>
+                    <summary>Tremor</summary>
+                    <div class="license-text">
+                        <div id="notice-tremor" lang="en"></div>
+                        <a href="sunvox_lib/sunvox_lib/docs/license/tremor.txt" download>原文を保存（TXT）</a>
+                    </div>
+                </details>
+                <details lang="en">
+                    <summary>Lucide Icons <strong>ISC / MIT</strong></summary>
+                    <div class="license-text">
+                        <h4>ISC License</h4>
+                        <p>Copyright (c) 2026 Lucide Icons and Contributors</p>
+                        <p>Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.</p>
+                        <p>THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.</p>
+                        <p>---</p>
+                        <p>The following Lucide icons are derived from the Feather project:</p>
+                        <p>airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out</p>
+                        <h4>The MIT License (MIT) (for the icons listed above)</h4>
+                        <p>Copyright (c) 2013-present Cole Bemis</p>
+                        <p>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p>
+                        <p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p>
+                        <p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p>
+                    </div>
+                </details>
             </section>
         </div>
-        <details><summary>Lucide Icons</summary><pre>ISC License
-
-Copyright (c) 2026 Lucide Icons and Contributors
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted, provided that the above
-copyright notice and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
-WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
-MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
-ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
-WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
-ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
-OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
-
----
-
-The following Lucide icons are derived from the Feather project:
-
-airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
-
-The MIT License (MIT) (for the icons listed above)
-
-Copyright (c) 2013-present Cole Bemis
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.</pre></details>
-    </section>
     </dialog>
 
     <script type="module" src="js/player.js"></script>

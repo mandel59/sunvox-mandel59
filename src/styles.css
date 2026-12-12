@@ -798,41 +798,6 @@ h1 span {
   max-width: 98%;
   overflow-wrap: anywhere;
 }
-dialog {
-  max-width: min(90vw,980px);
-  max-height: 85dvh;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  box-shadow: 0 20px 80px #09091e30;
-  color: inherit;
-  overscroll-behavior: contain;
-  padding: 8px;
-}
-dialog::backdrop {
-  background: #1a152f66;
-  backdrop-filter: blur(5px);
-}
-dialog form {
-  position: sticky;
-  top: 0;
-  height: 0;
-  text-align: right;
-  z-index: 1;
-}
-dialog button {
-  font-size: 26px;
-  background: var(--tint);
-  height: 44px;
-  width: 44px;
-  border-radius: 50%;
-}
-.licenses h2,
-.licenses details {
-  margin: 1em 0;
-}
-.licenses pre {
-  white-space: pre-wrap;
-}
 @media (hover:hover) {
   .actions .primary:hover,
   .transport .primary:hover,

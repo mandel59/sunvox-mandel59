@@ -755,76 +755,9 @@ button.module-reference-pill {
   content: "x";
 }
 
-.licenses {
-  margin: 0 clamp(1rem, 2vw, 2rem) 1rem;
-  padding: 1rem;
-}
-
-.license-groups {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-}
-
-.license-block {
-  display: grid;
-  align-content: start;
-  gap: 0.55rem;
-  min-width: 0;
-}
-
-.license-block h3,
-.license-block p {
-  margin: 0;
-}
-
-.license-block h3 {
-  font-size: 0.95rem;
-}
-
-.license-notice {
-  color: var(--muted);
-}
-
-.licenses ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 1rem;
-  margin: 0.75rem 0;
-  padding: 0;
-  list-style: none;
-}
-
-.licenses li {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  min-width: 0;
-}
-
-.licenses a,
-.licenses code {
-  overflow-wrap: anywhere;
-}
-
-.licenses li::before {
-  content: "";
-  width: 0.32rem;
-  height: 0.32rem;
-  flex: none;
-  border-radius: 50%;
-  background: var(--muted);
-}
-
 @container (max-width: 44rem) {
   .graph-workspace,
   .embedded-header {
-    grid-template-columns: 1fr;
-  }
-}
-@media (max-width:860px) {
-  .license-groups {
     grid-template-columns: 1fr;
   }
 }

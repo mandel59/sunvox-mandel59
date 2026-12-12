@@ -14,7 +14,6 @@ import {
   ListMusic,
   Music2,
   Piano,
-  Scale,
   Timer,
   Workflow,
   X,
@@ -24,6 +23,7 @@ import { groupProjectsByCreationDate, Library } from "./Library.jsx";
 import { clock, Player, PlayIcon, usePlayer } from "./Player.jsx";
 import Inspector from "./Inspector.jsx";
 import "./styles.css";
+import Licenses, { projectLicense } from "./Licenses.jsx";
 
 const PROJECT_INDEX_PATH = "site-data/library.json";
 const SITE_DATA_UPDATE_EVENT = "sunvox-site-data:update";
@@ -165,11 +165,7 @@ function Details({ project, player, onCue }) {
     ...(project.hasGraph ? [["graph", "モジュール", Workflow]] : []),
     ...(project.hasEmbedded ? [["embedded", "埋め込み", Layers]] : []),
   ];
-  const license = project.path.startsWith("music/")
-    ? "CC BY 4.0"
-    : /^(generated\/)?(music|instruments)\//.test(project.path)
-    ? "CC0"
-    : "Preview";
+  const license = projectLicense(project);
   return (
     <>
       <div className={"details-header" + (synth ? " is-synth" : "")}>
@@ -349,10 +345,7 @@ function App() {
           <LibraryBig size={17} />ライブラリ
         </button>
         <div className="site-links">
-          <button onClick={() => document.getElementById("credits").showModal()} aria-label="ライセンス">
-            <Scale size={18} />
-            <span>ライセンス</span>
-          </button>
+          <Licenses project={selected} />
           <a href="https://github.com/mandel59/sunvox-mandel59" target="_blank" rel="noopener noreferrer">
             GitHub<ArrowUpRight size={17} />
           </a>
