@@ -161,8 +161,8 @@ function Details({ project, player, onCue }) {
     ...(project.note ? [["notes", "制作ノート", BookOpen]] : []),
     ...(synth ? [["instrument", "楽器", Piano]] : []),
     ["info", "基本情報", Info],
-    ...(project.hasGraph ? [["graph", "モジュール", Workflow]] : []),
     ...(project.hasScore ? [["score", "タイムライン", ListMusic]] : []),
+    ...(project.hasGraph ? [["graph", "モジュール", Workflow]] : []),
     ...(project.hasEmbedded ? [["embedded", "埋め込み", Layers]] : []),
   ];
   const license = project.path.startsWith("music/")
