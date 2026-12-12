@@ -288,6 +288,8 @@ h1 span {
   scrollbar-color: #cfcfdf transparent;
 }
 .list-scroll {
+  /* Keep absolutely positioned row metadata inside the scrolling list. */
+  position: relative;
   padding: 0 12px 18px;
 }
 .project-group-header {

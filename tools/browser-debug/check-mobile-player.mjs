@@ -51,7 +51,24 @@ export async function checkMobilePlayer(browser, url) {
     await page.locator(".cue", { hasText: "15秒版 0:00" }).tap();
     await at(short, 0);
     await page.locator(".queue").tap();
-    await page.locator("#project-file-search").fill("二度見");
+    const search = page.locator("#project-file-search");
+    await page.locator(".file-filter-tab", { hasText: "楽曲" }).tap();
+    for (const [width, height] of [[320, 640], [390, 844], [844, 390]]) {
+      await page.setViewportSize({ width, height });
+      const result = await page.locator(".list-scroll").evaluate((list) => {
+        const root = document.scrollingElement;
+        list.scrollTop = list.scrollHeight;
+        const last = list.querySelector(".item:last-child .project-button");
+        return {
+          pageOverflow: root.scrollHeight - root.clientHeight,
+          listScrolled: list.scrollTop > 0,
+          lastVisible: last.getBoundingClientRect().bottom <= list.getBoundingClientRect().bottom + 1,
+        };
+      });
+      assert.deepEqual(result, { pageOverflow: 0, listScrolled: true, lastVisible: true }, "music list at " + width);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await search.fill("二度見");
     assert.equal(await page.locator(".project-button").count(), 2);
     await page.locator(".project-button").first().tap();
     assert.equal((await state()).loadedPath, short);
