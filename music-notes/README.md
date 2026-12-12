@@ -45,3 +45,14 @@ projects:
 本文は Markdown で書きます。リンクは別タブで開き、相対リンクは GitHub の main 上で原稿からの相対位置をたどります。生の HTML と画像埋め込みは無効です。公開してよい内容だけを置いてください。
 
 `npm run dev` で対象曲を選び、本文とリンクを確認できます。楽曲のレシピや配布マニフェストには変更が要りません。
+
+### 聴きどころにリンクする
+
+曲と秒数を組にして指定します。同じ記事を別の版で読んでも、同じ演奏箇所を聴けます。
+
+```md
+[フル版 0:30](https://sunvox-projects.ryusei.dev/#file=generated/music/double-take.sunvox&t=30)
+[15秒版 0:00](https://sunvox-projects.ryusei.dev/#file=generated/music/double-take-15s.sunvox&t=0)
+```
+
+`file` は先頭の `projects` にあるパス、`t` は曲頭からの秒数です。リンクの表示にも版と時刻を含めてください。プレイヤー内では押すとその曲の指定位置から再生します。URLを直接開いたときは再生ボタンを押すまで音は出ません。通常の時刻表記や太字は操作になりません。

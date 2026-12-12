@@ -65,7 +65,16 @@ markdown.renderer.rules.link_open = (tokens, index, options, env, renderer) => {
   const token = tokens[index];
   const href = token.attrGet("href");
   const url = new URL(href, new URL(env.path, "https://github.com/mandel59/sunvox-mandel59/blob/main/"));
-  if (url.protocol === "https:" || url.protocol === "http:") {
+  if (url.origin === "https://sunvox-projects.ryusei.dev" && url.hash.startsWith("#file=")) {
+    const params = new URLSearchParams(url.hash.slice(1));
+    const path = params.get("file");
+    const seconds = params.get("t");
+    if (!env.projects.includes(path) || !/^\d+(?:\.\d+)?$/u.test(seconds)) {
+      throw new Error(`${env.path}: invalid project or timestamp in ${href}`);
+    }
+    token.attrSet("href", url.hash);
+    token.attrSet("class", "cue");
+  } else if (url.protocol === "https:" || url.protocol === "http:") {
     token.attrSet("href", url.href);
     token.attrSet("target", "_blank");
     token.attrSet("rel", "noopener noreferrer");
@@ -75,7 +84,7 @@ markdown.renderer.rules.link_open = (tokens, index, options, env, renderer) => {
   return renderer.renderToken(tokens, index, options);
 };
 
-export function renderMusicNote({ path, title, markdown: source }) {
+export function renderMusicNote({ path, title, projects, markdown: source }) {
   const body = source.slice(source.indexOf("\n") + 1);
-  return { title, html: markdown.render(body, { path }) };
+  return { path, title, html: markdown.render(body, { path, projects }) };
 }

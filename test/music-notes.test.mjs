@@ -87,3 +87,15 @@ test("production notes render Markdown once and preserve repository links withou
   assert.ok(result.html.includes('href="https://example.com/1"'));
   assert.doesNotMatch(result.html, /<h1|<script|<img|href="javascript:/i);
 });
+
+test("only explicit cues link to playback, preserving the version even at zero seconds", async () => {
+  const notes = await readMusicNotes();
+  const article = notes.get("generated/music/double-take-15s.sunvox");
+  const { html } = renderMusicNote(article);
+  assert.ok(html.includes('href="#file=generated/music/double-take.sunvox&amp;t=30"'));
+  assert.ok(html.includes('href="#file=generated/music/double-take-15s.sunvox&amp;t=0"'));
+  const invalid = (value) => renderMusicNote({...article, markdown: article.markdown.replace("&t=30", value)});
+  assert.throws(() => invalid("&t=-1"), /invalid project or timestamp/);
+  assert.throws(() => renderMusicNote({...article, projects: []}), /invalid project or timestamp/);
+  assert.doesNotMatch(renderMusicNote({...article, markdown: "# title\n**0:30**"}).html, /<a /);
+});
