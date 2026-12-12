@@ -1,5 +1,12 @@
 # SunVox files
 
+## Music production notes
+
+Read [二度見 / DOUBLE TAKE](music-notes/double-take.md) or use the
+[writing guide and template](music-notes/README.md) to add a Markdown note
+about a track. A single note can cover multiple versions of the same song.
+Notes live in the repository and are excluded from the site build.
+
 ## SunVox text codec
 
 The repository includes a reversible JSON codec for `.sunvox` and `.sunsynth`

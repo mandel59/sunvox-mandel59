@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { parseMusicNote, readMusicNotes } from "../tools/music-notes.mjs";
+
+const source = (project) => `---
+projects:
+  - ${project}
+---
+
+# 制作ノート
+
+試しに音を抜いた。
+
+---
+
+## 結果
+
+二音目が際立った。
+`;
+
+test("the checked-in notes resolve and both versions of Double Take share one article", async () => {
+  const notes = await readMusicNotes();
+  const full = notes.get("generated/music/double-take.sunvox");
+  assert.equal(full.path, "music-notes/double-take.md");
+  assert.ok(full.markdown.startsWith(`# ${full.title}\n`));
+  assert.equal(notes.get("generated/music/double-take-15s.sunvox"), full);
+  const template = "music-notes/TEMPLATE.md";
+  assert.ok(parseMusicNote(template, await readFile(template, "utf8")).title);
+});
+
+test("a Windows note keeps its Markdown headings and horizontal rules", () => {
+  const text = source("music/曲 名.sunvox");
+  const note = parseMusicNote("song.md", "\uFEFF" + text.replaceAll("\n", "\r\n"));
+  assert.equal(note.title, "制作ノート");
+  assert.deepEqual(note.projects, ["music/曲 名.sunvox"]);
+  assert.equal(note.markdown, text.slice(text.indexOf("# ")));
+});
+
+test("a missing project list, instrument, blank title or empty body fails with the note path", () => {
+  const text = source("music/a.sunvox");
+  for (const invalid of [
+    "# Title\n\nBody", "---\nprojects:\n---\n# Title\nBody", source("instruments/a.sunsynth"),
+    text.replace("# 制作ノート", "# "), text.slice(0, text.indexOf("試しに")),
+  ]) {
+    assert.throws(() => parseMusicNote("bad.md", invalid), /bad\.md:/u);
+  }
+});
+
+test("resolve originals and manifest-only projects by full path, rejecting typos and duplicates", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "sunvox-music-notes-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const notes = join(root, "music-notes");
+  const manifests = join(root, "generated/manifests/music");
+  await mkdir(notes);
+  await mkdir(manifests, { recursive: true });
+  await mkdir(join(root, "music"));
+  await writeFile(join(root, "music/a.sunvox"), "");
+  await writeFile(join(manifests, "a.json"), JSON.stringify({
+    path: "generated/music/a.sunvox", outputId: "a", recipe: "generated/recipes/music/a.mjs",
+    sha256: "a".repeat(64), bytes: 1,
+  }));
+  await writeFile(join(notes, "one.md"), source("music/a.sunvox"));
+  const second = join(notes, "two.md");
+  await writeFile(second, source("generated/music/a.sunvox"));
+  const index = await readMusicNotes(root);
+  assert.equal(index.get("music/a.sunvox").path, "music-notes/one.md");
+  assert.equal(index.get("generated/music/a.sunvox").path, "music-notes/two.md");
+
+  await writeFile(second, source("music/b.sunvox"));
+  await assert.rejects(readMusicNotes(root), /two\.md: unknown music project music\/b\.sunvox/u);
+  await writeFile(second, source("music/a.sunvox"));
+  await assert.rejects(readMusicNotes(root), /two\.md: music\/a\.sunvox already listed in music-notes\/one\.md/u);
+});
