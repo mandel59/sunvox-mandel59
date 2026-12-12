@@ -53,6 +53,15 @@ projects:
 フル版では **2:00** に嬰ヘ短調の主音、ファ♯に着地する。
 最後はベルとシャッターで、最初の「二度」をもう一度だけ繰り返した。
 
+## 二匹の猫も二度見する
+
+制作時の記録では、Codex（**GPT-6.3 Astra xhigh**）の作業時間は **19分22秒**。
+この間に作曲・編曲と音色設計を行い、フル版とループ版の音源を書き出し、ジャケットとSNS向けの15秒の縦動画まで仕上げた。
+
+動画では、冒頭の「ドゥッ、ドゥッ」に合わせて黒猫と白猫が一度視線を外し、もう一度相手を見る。
+15秒の32拍を450フレームに割り当て、猫のステップや視線を拍に合わせて動かした。
+画面下で伸び縮みする二色のバーは、実際の音源の音量に合わせている。
+
 ## SunVoxで確かめる
 
 `Flash / Hook` の先頭では、同じ音が0行目と18行目に並ぶ。
@@ -61,4 +70,4 @@ projects:
 
 [譜面](../generated/recipes/music-lib/double-take/score.mjs) · [音色の合成](../generated/recipes/music-lib/double-take/instruments.mjs) · [配線と曲の構成](../generated/recipes/music/double-take.mjs) · [制作・配布記録 #111](https://github.com/mandel59/sunvox-mandel59/issues/111)
 
-2026年12月13日制作。作曲・編曲・音色設計と本ノートの執筆にCodexを使用。
+2026年12月13日制作。本ノートの執筆にもCodexを使用。
