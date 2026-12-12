@@ -906,8 +906,19 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
     if (copyLinkButtonCount !== 1) {
       throw new Error(`Expected one copy link button, found ${copyLinkButtonCount}`);
     }
+    async function checkCopyIconCenter() {
+      const centered = await copyLinkButton.evaluate((button) => {
+        const box = button.getBoundingClientRect();
+        const icon = button.querySelector('svg').getBoundingClientRect();
+        return Math.abs((icon.left + icon.right - box.left - box.right) / 2) < 0.5 &&
+          Math.abs((icon.top + icon.bottom - box.top - box.bottom) / 2) < 0.5;
+      });
+      if (!centered) throw new Error('Expected the copy link icon to be centered in the button');
+    }
+    await checkCopyIconCenter();
     await copyLinkButton.click();
-    await page.waitForTimeout(50);
+    await copyLinkButton.locator('[role="status"]:not(:empty)').waitFor();
+    await checkCopyIconCenter();
     const copiedLink = await page.evaluate(() => ({
       copied: window.__browserCheckCopiedLink,
       label: document.querySelector('.project-permalink')?.textContent.trim() ?? null,

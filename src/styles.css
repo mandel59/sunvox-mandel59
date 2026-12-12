@@ -537,10 +537,12 @@ h1 span {
 .project-permalink {
   width: 46px;
 }
-.project-permalink span:not(:empty) {
+.project-permalink [role="status"] {
   position: absolute;
   top: 110%;
   right: 0;
+}
+.project-permalink [role="status"]:not(:empty) {
   color: white;
   background: var(--ink);
   font-size: 12px;
