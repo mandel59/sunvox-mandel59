@@ -553,23 +553,6 @@ h1 span {
   z-index: 4;
   white-space: nowrap;
 }
-.is-synth .hero {
-  padding-block: 22px;
-  gap: 24px;
-}
-.is-synth .sleeve {
-  width: clamp(98px,18cqw,150px);
-}
-.is-synth .cover {
-  width: 100%;
-}
-.is-synth .headline h2 {
-  font-size: clamp(22px,4cqw,40px);
-  margin: 5px 0;
-}
-.is-synth .actions {
-  margin-top: 12px;
-}
 .panels {
   background: white;
   position: sticky;
@@ -928,25 +911,6 @@ dialog button {
     min-width: 88px;
     padding: 0 13px;
   }
-  .is-synth .hero {
-    flex-direction: row;
-    text-align: left;
-    padding-block: 18px;
-    gap: 15px;
-  }
-  .is-synth .sleeve {
-    width: clamp(70px,21cqw,105px);
-  }
-  .is-synth :is(.metadata,.format,.actions) {
-    justify-content: flex-start;
-  }
-  .is-synth .format,
-  .is-synth .metadata {
-    font-size: 12px;
-  }
-  .is-synth .actions {
-    margin-top: 8px;
-  }
   .panels {
     padding: 0 2cqw;
     gap: 0;
@@ -968,20 +932,6 @@ dialog button {
   }
   .notes h2 {
     font-size: 1.1rem;
-  }
-  .instrument-controls {
-    flex-wrap: nowrap;
-    overflow: auto;
-    padding: 4px 0;
-    scroll-snap-type: x proximity;
-  }
-  .instrument-control {
-    flex-basis: 6.5rem;
-    scroll-snap-align: start;
-  }
-  .octave-button {
-    min-height: 40px;
-    min-width: 40px;
   }
 }
 @media (max-width:880px) {
@@ -1219,8 +1169,7 @@ dialog button {
   background: var(--panel);
   color: var(--ink);
 }
-.graph-picker button,
-.octave-button {
+.graph-picker button {
   color: var(--accent);
   background: var(--tint);
   font-weight: 600;
@@ -1251,20 +1200,6 @@ dialog button {
 }
 .instrument-player {
   padding-block: 14px calc(14px + env(safe-area-inset-bottom));
-}
-.piano-key span {
-  overflow-wrap: normal;
-}
-@container (max-width:625px) {
-  .is-synth .actions {
-    gap: 4px;
-  }
-  .is-synth .download {
-    padding-inline: 10px;
-  }
-  .is-synth .sleeve {
-    width: clamp(60px,19cqw,105px);
-  }
 }
 @media (max-width:880px) {
   .instrument-player .transport {

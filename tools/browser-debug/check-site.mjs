@@ -1,3 +1,4 @@
+import { checkMobileInstrument } from './check-mobile-instrument.mjs';
 import { checkMobilePlayer } from './check-mobile-player.mjs';
 import { chromium } from 'playwright';
 import { mkdir } from 'node:fs/promises';
@@ -49,7 +50,7 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
 
     async function visitPanel(name) {
       await page.locator('[data-panel="' + name + '"]').click();
-      const selectors = { info: '#properties-heading', score: '#patterns-heading', graph: '#graph-heading', embedded: '#embedded-heading' };
+      const selectors = { instrument: '.virtual-keyboard', info: '#properties-heading', score: '#patterns-heading', graph: '#graph-heading', embedded: '#embedded-heading' };
       await page.locator(selectors[name]).waitFor();
     }
     async function embeddedInfo() {
@@ -63,7 +64,12 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
       await visitPanel('info');
       return info;
     }
+    await page.locator('.virtual-keyboard').waitFor();
+    if (await page.locator('#properties-heading, #catalog-heading').filter({ visible: true }).count()) {
+      throw new Error('Synth metadata should be on the information tab only');
+    }
     const initialEmbedded = await embeddedInfo();
+    await page.locator('#catalog-heading').waitFor();
     const initial = await page.evaluate(() => ({
       title: document.title,
       h1: document.querySelector('h1')?.textContent ?? null,
@@ -99,30 +105,8 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
       synthKeyboardBlackKeys: document.querySelectorAll('.virtual-keyboard .piano-key.is-black').length,
       synthOctaveButtons: document.querySelectorAll('.octave-button').length,
       synthKeyboardRange: document.querySelector('.octave-range')?.textContent ?? null,
-      synthScrollLaneHeight: document.querySelector('.keyboard-scroll-lane')?.getBoundingClientRect().height ?? null,
-      synthControlsBeforeKeyboard: (() => {
-        const controls = document.querySelector('.instrument-controls')?.getBoundingClientRect();
-        const keyboard = document.querySelector('.virtual-keyboard-frame')?.getBoundingClientRect();
-        return controls && keyboard ? controls.top < keyboard.top : false;
-      })(),
-      synthPropertiesBesideInstrument: (() => {
-        const instrument = document.querySelector('[aria-labelledby="instrument-heading"]')?.getBoundingClientRect();
-        const properties = document.querySelector('[aria-labelledby="properties-heading"]')?.getBoundingClientRect();
-        return instrument && properties
-          ? Math.abs(instrument.top - properties.top) < 8 && instrument.right <= properties.left
-          : false;
-      })(),
-      synthPropertiesControllersRight: (() => {
-        const blocks = Array.from(document.querySelectorAll('[aria-labelledby="properties-heading"] .property-block'));
-        const controllers = blocks
-          .find((block) => block.querySelector('h4')?.textContent.trim() === 'Controllers')
-          ?.getBoundingClientRect();
-        const data = blocks
-          .find((block) => block.querySelector('h4')?.textContent.trim() === 'Data')
-          ?.getBoundingClientRect();
-        return controllers && data ? controllers.left > data.left : false;
-      })(),
-      synthControllerKnobs: document.querySelectorAll('.instrument-knob[role="slider"]').length,
+      synthHidden: !document.querySelector('.instrument').getClientRects().length,
+      synthFaders: document.querySelectorAll('.fader[role="slider"]').length,
       synthControllerLabels: Array.from(document.querySelectorAll('.instrument-control-label')).map((element) =>
         element.textContent.trim(),
       ),
@@ -218,10 +202,9 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
       initial.synthKeyboardBlackKeys !== 10 ||
       initial.synthOctaveButtons !== 2 ||
       initial.synthKeyboardRange !== 'C4-C6' ||
-      !(initial.synthScrollLaneHeight >= 18) ||
-      !initial.synthControlsBeforeKeyboard ||
-      initial.synthControllerKnobs < 1 ||
-      !initial.synthControllerLabels.includes('Octave') ||
+      !initial.synthHidden ||
+      initial.synthFaders < 2 ||
+      !initial.synthControllerLabels.includes('Velocity') ||
       !initial.synthControllerLabels.includes('Volume')
     ) {
       throw new Error(
@@ -245,62 +228,7 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
       throw new Error(`Expected synth properties summary, got ${JSON.stringify(initial)}`);
     }
 
-    const synthResponsiveLayout = await page.evaluate(() => ({
-      middleBeside: (() => {
-        const instrument = document.querySelector('[aria-labelledby="instrument-heading"]')?.getBoundingClientRect();
-        const properties = document.querySelector('[aria-labelledby="properties-heading"]')?.getBoundingClientRect();
-        return instrument && properties
-          ? Math.abs(instrument.top - properties.top) < 8 && instrument.right <= properties.left
-          : false;
-      })(),
-      middleControllersRight: (() => {
-        const blocks = Array.from(document.querySelectorAll('[aria-labelledby="properties-heading"] .property-block'));
-        const controllers = blocks
-          .find((block) => block.querySelector('h4')?.textContent.trim() === 'Controllers')
-          ?.getBoundingClientRect();
-        const data = blocks
-          .find((block) => block.querySelector('h4')?.textContent.trim() === 'Data')
-          ?.getBoundingClientRect();
-        return controllers && data ? controllers.left > data.left : false;
-      })(),
-    }));
-    await page.setViewportSize({ width: 1920, height: 900 });
-    await page.waitForTimeout(100);
-    const synthWideLayout = await page.evaluate(() => ({
-      beside: (() => {
-        const instrument = document.querySelector('[aria-labelledby="instrument-heading"]')?.getBoundingClientRect();
-        const properties = document.querySelector('[aria-labelledby="properties-heading"]')?.getBoundingClientRect();
-        return instrument && properties
-          ? Math.abs(instrument.top - properties.top) < 8 && instrument.right <= properties.left
-          : false;
-      })(),
-      controllersRight: (() => {
-        const blocks = Array.from(document.querySelectorAll('[aria-labelledby="properties-heading"] .property-block'));
-        const controllers = blocks
-          .find((block) => block.querySelector('h4')?.textContent.trim() === 'Controllers')
-          ?.getBoundingClientRect();
-        const data = blocks
-          .find((block) => block.querySelector('h4')?.textContent.trim() === 'Data')
-          ?.getBoundingClientRect();
-        return controllers && data ? controllers.left > data.left : false;
-      })(),
-    }));
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await page.waitForTimeout(100);
-    if (
-      synthResponsiveLayout.middleBeside ||
-      synthResponsiveLayout.middleControllersRight ||
-      !synthWideLayout.beside ||
-      !synthWideLayout.controllersRight
-    ) {
-      throw new Error(
-        `Expected synth properties to stack until the instrument has four controller columns, got ${JSON.stringify({
-          synthResponsiveLayout,
-          synthWideLayout,
-        })}`,
-      );
-    }
-
+    await visitPanel('instrument');
     const synthOctaveUi = await page.evaluate(async () => {
       const snapshot = () => ({
         range: document.querySelector('.octave-range')?.textContent ?? null,
@@ -331,51 +259,32 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
       throw new Error(`Expected octave controls to shift the synth keyboard, got ${JSON.stringify(synthOctaveUi)}`);
     }
 
-    const wideSynthKeyboard = await page.evaluate(() => {
-      const frame = document.querySelector('.virtual-keyboard-frame');
-      const keyboard = document.querySelector('.virtual-keyboard');
-      return {
-        viewportWidth: window.innerWidth,
-        pageScrollWidth: document.documentElement.scrollWidth,
-        frameClientWidth: frame?.clientWidth ?? null,
-        frameScrollWidth: frame?.scrollWidth ?? null,
-        keyboardWidth: keyboard?.getBoundingClientRect().width ?? null,
-        scrollLaneHeight: document.querySelector('.keyboard-scroll-lane')?.getBoundingClientRect().height ?? null,
-        scrollLaneTouchAction: getComputedStyle(document.querySelector('.keyboard-scroll-lane')).touchAction,
-      };
-    });
-    if (wideSynthKeyboard.frameScrollWidth > wideSynthKeyboard.frameClientWidth) {
-      throw new Error(`Expected synth keyboard not to scroll at the wide viewport, got ${JSON.stringify(wideSynthKeyboard)}`);
+    async function checkKeyboard(width, height, keys) {
+      await page.setViewportSize({ width, height });
+      await page.waitForFunction(count => document.querySelectorAll('.piano-key').length === count, keys);
+      const result = await page.evaluate(() => {
+        const frame = document.querySelector('.virtual-keyboard-frame');
+        const controls = document.querySelector('.instrument-controls');
+        return {
+          viewportWidth: window.innerWidth,
+          pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
+          frameOverflow: frame.scrollWidth - frame.clientWidth,
+          lastKeyVisible: frame.getBoundingClientRect().bottom <= document.querySelector('.player').getBoundingClientRect().top,
+          whiteKeyWidth: document.querySelector('.piano-key.is-white').getBoundingClientRect().width,
+          controlsAboveKeys: controls.getBoundingClientRect().bottom <= frame.getBoundingClientRect().top,
+        };
+      });
+      if (result.pageOverflow || result.frameOverflow || !result.lastKeyVisible || !result.controlsAboveKeys ||
+          (keys === 13 && result.whiteKeyWidth < 40)) {
+        throw new Error('Expected keys and controls to fit ' + width + 'px: ' + JSON.stringify(result));
+      }
+      return result;
     }
-    if (wideSynthKeyboard.scrollLaneTouchAction !== 'pan-x' || !(wideSynthKeyboard.scrollLaneHeight >= 18)) {
-      throw new Error(`Expected synth keyboard to expose a horizontal scroll lane, got ${JSON.stringify(wideSynthKeyboard)}`);
-    }
-
-    await page.setViewportSize({ width: 390, height: 900 });
-    await page.waitForTimeout(100);
-    const narrowSynthKeyboard = await page.evaluate(() => {
-      const frame = document.querySelector('.virtual-keyboard-frame');
-      const keyboard = document.querySelector('.virtual-keyboard');
-      return {
-        viewportWidth: window.innerWidth,
-        pageScrollWidth: document.documentElement.scrollWidth,
-        frameClientWidth: frame?.clientWidth ?? null,
-        frameScrollWidth: frame?.scrollWidth ?? null,
-        keyboardWidth: keyboard?.getBoundingClientRect().width ?? null,
-        scrollLaneHeight: document.querySelector('.keyboard-scroll-lane')?.getBoundingClientRect().height ?? null,
-      };
-    });
-    if (narrowSynthKeyboard.pageScrollWidth > narrowSynthKeyboard.viewportWidth + 1) {
-      throw new Error(`Expected narrow viewport not to overflow the page, got ${JSON.stringify(narrowSynthKeyboard)}`);
-    }
-    if (!(narrowSynthKeyboard.frameScrollWidth > narrowSynthKeyboard.frameClientWidth)) {
-      throw new Error(`Expected synth keyboard frame to scroll horizontally, got ${JSON.stringify(narrowSynthKeyboard)}`);
-    }
-    if (!(narrowSynthKeyboard.scrollLaneHeight >= 18)) {
-      throw new Error(`Expected synth keyboard scroll lane to remain touch-sized, got ${JSON.stringify(narrowSynthKeyboard)}`);
-    }
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await page.waitForTimeout(100);
+    const wideSynthKeyboard = await checkKeyboard(1280, 900, 25);
+    await checkKeyboard(390, 844, 13);
+    await page.locator('[aria-label="2オクターブ表示"]').click();
+    await checkKeyboard(390, 844, 25);
+    await checkKeyboard(1280, 900, 25);
 
     const synthGlissandoUi = await page.evaluate(async () => {
       const calls = {
@@ -452,12 +361,12 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
         return true;
       };
       try {
-        const knob = document.querySelector('.instrument-knob[aria-label="Volume controller"]');
-        knob.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }));
-        await new Promise((resolve) => setTimeout(resolve, 0));
+        const fader = document.querySelector('.fader[aria-label="Volume controller"]');
+        fader.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }));
+        await new Promise((resolve) => requestAnimationFrame(resolve));
         return {
-          value: knob.getAttribute('aria-valuenow'),
-          output: knob.closest('.instrument-control')?.querySelector('.instrument-control-value')?.textContent ?? null,
+          value: fader.getAttribute('aria-valuenow'),
+          output: fader.closest('.instrument-control')?.querySelector('.instrument-control-value')?.value ?? null,
           calls,
         };
       } finally {
@@ -614,6 +523,7 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
       const button = page.locator('.project-button', { hasText: path });
       await button.click();
       await page.waitForTimeout(100);
+      await visitPanel('info');
       fmxAtlasSources.push(
         await page.evaluate((expectedPath) => {
           const catalogSection = document.querySelector('[aria-labelledby="catalog-heading"]');
@@ -662,12 +572,12 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
         document.querySelectorAll('[aria-labelledby="properties-heading"] .controller-target'),
       ).map((element) => element.textContent.trim()),
       values: Array.from(document.querySelectorAll('.instrument-control-value')).map((element) =>
-        element.textContent.trim(),
+        element.value,
       ),
     }));
     if (
       superSawControllers.labels.length !== 11 ||
-      !superSawControllers.labels.includes('Octave') ||
+      !superSawControllers.labels.includes('Velocity') ||
       !superSawControllers.labels.includes('Detune 1') ||
       !superSawControllers.labels.includes('Filter freq') ||
       superSawControllers.targets.length !== 0 ||
@@ -680,7 +590,7 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
     const synthControllerChanged = await page.evaluate(async () => {
       const controllerState = {
         volume: Number(
-          document.querySelector('.instrument-knob[aria-label="Volume controller"]')?.getAttribute('aria-valuenow') ?? 256,
+          document.querySelector('.fader[aria-label="Volume controller"]')?.getAttribute('aria-valuenow') ?? 256,
         ),
       };
       const originalSetSynthController = window.setSynthController;
@@ -708,9 +618,9 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
     await superSawButton.click();
     await page.waitForTimeout(250);
     const synthControllerReopened = await page.evaluate(() => {
-      const volumeValue = document.querySelector('.instrument-knob[aria-label="Volume controller"]')?.getAttribute('aria-valuenow');
+      const volumeValue = document.querySelector('.fader[aria-label="Volume controller"]')?.getAttribute('aria-valuenow');
       return {
-        uiValue: document.querySelector('.instrument-knob[aria-label="Volume controller"]')?.getAttribute('aria-valuenow') ?? null,
+        uiValue: document.querySelector('.fader[aria-label="Volume controller"]')?.getAttribute('aria-valuenow') ?? null,
         loaded: { volume: Number(volumeValue) },
       };
     });
@@ -1156,6 +1066,7 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
       url,
       headed,
       mobile: await checkMobilePlayer(browser, url),
+      instrument: await checkMobileInstrument(browser, url),
       initial,
       wideSynthKeyboard,
       synthGlissandoUi,

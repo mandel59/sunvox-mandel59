@@ -114,8 +114,9 @@ function ProjectActions({ project, player }) {
           {playText}
         </button>
       )}
-      <a className="download" download href={project.path} title={project.path}>
-        <Download size={18} />ダウンロード
+      <a className="download" aria-label="ダウンロード" download href={project.path} title={project.path}>
+        <Download size={18} />
+        <span>ダウンロード</span>
       </a>
       <button
         className="project-permalink icon"
@@ -153,12 +154,13 @@ function ProjectInspector({ summary, panel, onPanel }) {
 
 function Details({ project, player, onCue }) {
   const synth = project.type === "synth";
-  const [panel, setPanel] = useState(project.note ? "notes" : "info");
+  const [panel, setPanel] = useState(synth ? "instrument" : project.note ? "notes" : "info");
   const nav = useRef(null);
   const info = project.project;
   const tabs = [
     ...(project.note ? [["notes", "制作ノート", BookOpen]] : []),
-    ["info", synth ? "楽器" : "基本情報", synth ? Piano : Info],
+    ...(synth ? [["instrument", "楽器", Piano]] : []),
+    ["info", "基本情報", Info],
     ...(project.hasGraph ? [["graph", "モジュール", Workflow]] : []),
     ...(project.hasScore ? [["score", "タイムライン", ListMusic]] : []),
     ...(project.hasEmbedded ? [["embedded", "埋め込み", Layers]] : []),
@@ -201,8 +203,9 @@ function Details({ project, player, onCue }) {
                 </span>
               )}
             </div>
-            <ProjectActions key={project.path} project={project} player={player} />
+            {!synth && <ProjectActions key={project.path} project={project} player={player} />}
           </div>
+          {synth && <ProjectActions key={project.path} project={project} player={player} />}
         </div>
       </div>
       <nav className="panels" aria-label="作品の詳細" ref={nav}>
@@ -216,8 +219,10 @@ function Details({ project, player, onCue }) {
               e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
               const detail = nav.current.closest(".details");
               const headerHeight = detail.querySelector(".details-header").offsetHeight;
-              if (detail.scrollTop > headerHeight || matchMedia("(max-width:880px)").matches) {detail.scrollTop =
-                  headerHeight;}
+              if (key === "instrument") detail.scrollTop = 0;
+              else if (detail.scrollTop > headerHeight || matchMedia("(max-width:880px)").matches) {
+                detail.scrollTop = headerHeight;
+              }
             }}
           >
             <Icon size={18} />
@@ -225,7 +230,7 @@ function Details({ project, player, onCue }) {
           </button>
         ))}
       </nav>
-      <div className="content">
+      <div className={panel === "instrument" ? "performance" : "content"}>
         {panel === "notes" && (
           <article
             className="notes"

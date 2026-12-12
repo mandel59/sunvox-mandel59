@@ -54,6 +54,7 @@ export function usePlayer(projects, selected, cue) {
     return start(p, p.path === cue?.path ? cue.seconds : 0);
   }
   function stop() {
+    window.dispatchEvent(new Event("sunvox-stop-input"));
     return run(() => window.stopPlayback());
   }
   function seek(seconds) {
