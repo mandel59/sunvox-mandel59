@@ -203,10 +203,10 @@ async function checkPlayback({ url = DEFAULT_URL, projectPath = TARGET_MUSIC_PRO
       throw new Error(`Failed to prepare muted synth: ${JSON.stringify(silentSynthReady)}`);
     }
 
-    const playButton = page.locator('#topbar-controls button').first();
+    const playButton = page.locator('.transport .primary');
     await playButton.waitFor({ state: 'visible' });
     if (await playButton.isDisabled()) {
-      throw new Error('Topbar play button is disabled');
+      throw new Error('Transport play button is disabled');
     }
     await playButton.click();
 
@@ -220,9 +220,9 @@ async function checkPlayback({ url = DEFAULT_URL, projectPath = TARGET_MUSIC_PRO
 
     await page.waitForTimeout(100);
 
-    const stopButton = page.locator('#topbar-controls button').nth(1);
+    const stopButton = page.locator('.transport .stop');
     if (await stopButton.isDisabled()) {
-      throw new Error('Topbar stop button is disabled');
+      throw new Error('Transport stop button is disabled');
     }
     await stopButton.click();
     const playbackStopped = await waitForPlaybackState(
@@ -250,7 +250,7 @@ async function checkPlayback({ url = DEFAULT_URL, projectPath = TARGET_MUSIC_PRO
     const audioSignalAfterTailClear = await waitForAudioSilence(page, PLAYBACK_STOP_TIMEOUT_MS);
 
     if (await stopButton.isDisabled()) {
-      throw new Error('Topbar stop button is disabled after soft stop');
+      throw new Error('Transport stop button is disabled after soft stop');
     }
     await stopButton.click();
     const audioSignalAfterForcedStop = await waitForAudioSilence(page, PLAYBACK_STOP_TIMEOUT_MS);

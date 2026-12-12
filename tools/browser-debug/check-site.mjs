@@ -1,3 +1,4 @@
+import { checkMobilePlayer } from './check-mobile-player.mjs';
 import { chromium } from 'playwright';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -46,6 +47,23 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
     await synthFixtureButton.click();
     await page.waitForTimeout(100);
 
+    async function visitPanel(name) {
+      await page.locator('[data-panel="' + name + '"]').click();
+      const selectors = { info: '#properties-heading', score: '#patterns-heading', graph: '#graph-heading', embedded: '#embedded-heading' };
+      await page.locator(selectors[name]).waitFor();
+    }
+    async function embeddedInfo() {
+      await visitPanel('embedded');
+      const info = await page.evaluate(() => ({
+        embeddedMeta: document.querySelector('[aria-labelledby="embedded-heading"] .section-meta')?.textContent ?? null,
+        embeddedTitle: document.querySelector('[aria-labelledby="embedded-heading"] .embedded-title')?.textContent.trim() ?? null,
+        embeddedHost: document.querySelector('[aria-labelledby="embedded-heading"] .embedded-host .module-reference')?.textContent.trim() ?? null,
+        embeddedHostStyle: document.querySelector('[aria-labelledby="embedded-heading"] .embedded-host .module-reference')?.getAttribute('style') ?? null,
+      }));
+      await visitPanel('info');
+      return info;
+    }
+    const initialEmbedded = await embeddedInfo();
     const initial = await page.evaluate(() => ({
       title: document.title,
       h1: document.querySelector('h1')?.textContent ?? null,
@@ -71,11 +89,11 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
       graphEdges: document.querySelectorAll('.graph-edges line').length,
       topLevelMetrics: document.querySelectorAll('#project-details > .metrics').length,
       licenseLinks: document.querySelectorAll('.licenses a').length,
-      topbarButtons: document.querySelectorAll('#topbar-controls button').length,
-      topbarStopDisabled: document.querySelector('#topbar-controls button:nth-of-type(2)')?.disabled ?? null,
-      topbarStatusExists: document.querySelector('#status') !== null,
-      topbarVolume: document.querySelector('#topbar-controls input[type="range"]')?.value ?? null,
-      topbarVolumeOutput: document.querySelector('#topbar-controls output')?.textContent ?? null,
+      transportButtons: document.querySelectorAll('.transport button').length,
+      transportStopDisabled: document.querySelector('.transport .stop')?.disabled ?? null,
+      transportStatusExists: document.querySelector('#status') !== null,
+      transportVolume: document.querySelector('.volume-control input[type="range"]')?.value ?? null,
+      transportVolumeOutput: document.querySelector('.volume-control output')?.textContent ?? null,
       synthKeyboardKeys: document.querySelectorAll('.virtual-keyboard .piano-key').length,
       synthKeyboardWhiteKeys: document.querySelectorAll('.virtual-keyboard .piano-key.is-white').length,
       synthKeyboardBlackKeys: document.querySelectorAll('.virtual-keyboard .piano-key.is-black').length,
@@ -115,14 +133,15 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
         document.querySelectorAll('[aria-labelledby="properties-heading"] .property-flag'),
       ).map((element) => element.textContent.trim()),
     }));
+    Object.assign(initial, initialEmbedded);
     const fileFilterCounts = new Map(initial.fileFilterTabs.map((tab) => [tab.label, tab.count]));
     const projectGroupCounts = initial.projectGroups.reduce((sum, group) => sum + group.count, 0);
     if (
-      initial.fileSearchPlaceholder !== 'Search files' ||
-      fileFilterCounts.get('All') !== initial.projectButtons ||
-      fileFilterCounts.get('Music') + fileFilterCounts.get('Synths') !== initial.projectButtons ||
-      fileFilterCounts.get('Generated') >= initial.projectButtons ||
-      initial.fileFilterTabs.filter((tab) => tab.active).map((tab) => tab.label).join(',') !== 'All' ||
+      initial.fileSearchPlaceholder !== '曲名・音色・ファイル名を検索' ||
+      fileFilterCounts.get('すべて') !== initial.projectButtons ||
+      fileFilterCounts.get('楽曲') + fileFilterCounts.get('音色') !== initial.projectButtons ||
+      fileFilterCounts.get('生成') >= initial.projectButtons ||
+      initial.fileFilterTabs.filter((tab) => tab.active).map((tab) => tab.label).join(',') !== 'すべて' ||
       projectGroupCounts !== initial.projectButtons
     ) {
       throw new Error(`Expected file browser controls and derived counts to match project list, got ${JSON.stringify(initial)}`);
@@ -138,25 +157,25 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
     if (
       waSearch.projectButtons < 1 ||
       waSearch.paths.some((projectPath) => !projectPath.toLowerCase().includes('wa')) ||
-      !waSearch.meta?.includes(`Showing ${waSearch.projectButtons} of ${initial.projectButtons}`)
+      !waSearch.meta?.includes(`${waSearch.projectButtons} / ${initial.projectButtons}`)
     ) {
       throw new Error(`Expected search to narrow file list without hardcoded counts, got ${JSON.stringify(waSearch)}`);
     }
     await page.fill('#project-file-search', '');
-    await page.locator('.file-filter-tab', { hasText: 'Music' }).click();
+    await page.locator('.file-filter-tab', { hasText: '楽曲' }).click();
     const musicFilter = await page.evaluate(() => ({
       projectButtons: document.querySelectorAll('.project-button').length,
-      badges: Array.from(document.querySelectorAll('.project-button .badge')).map((badge) => badge.textContent?.trim() ?? ''),
+      badges: Array.from(document.querySelectorAll('.project-button .project-path')).map((path) => path.textContent),
       meta: document.querySelector('.project-list-meta')?.textContent?.trim() ?? null,
     }));
     if (
-      musicFilter.projectButtons !== fileFilterCounts.get('Music') ||
-      musicFilter.badges.some((badge) => badge !== 'SunVox') ||
-      !musicFilter.meta?.includes(`Showing ${musicFilter.projectButtons} of ${initial.projectButtons}`)
+      musicFilter.projectButtons !== fileFilterCounts.get('楽曲') ||
+      musicFilter.badges.length !== musicFilter.projectButtons || musicFilter.badges.some((path) => !path.endsWith('.sunvox')) ||
+      !musicFilter.meta?.includes(`${musicFilter.projectButtons} / ${initial.projectButtons}`)
     ) {
       throw new Error(`Expected Music filter to show SunVox projects from derived count, got ${JSON.stringify(musicFilter)}`);
     }
-    const sortControl = page.getByRole('combobox', { name: 'Sort' });
+    const sortControl = page.getByRole('combobox', { name: '並び順' });
     for (const sort of ['newest', 'oldest']) {
       await sortControl.selectOption(sort);
       const dates = await page.locator('.project-button').evaluateAll((buttons) =>
@@ -173,16 +192,16 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
       }
     }
     await sortControl.selectOption('path');
-    await page.locator('.file-filter-tab', { hasText: 'All' }).click();
+    await page.locator('.file-filter-tab', { hasText: 'すべて' }).click();
 
-    if (initial.topbarButtons !== 2) {
-      throw new Error(`Expected two topbar playback buttons, got ${initial.topbarButtons}`);
+    if (initial.transportButtons !== 4) {
+      throw new Error(`Expected four transport playback buttons, got ${initial.transportButtons}`);
     }
-    if (initial.topbarStatusExists) {
-      throw new Error('Expected no topbar status output');
+    if (initial.transportStatusExists) {
+      throw new Error('Expected no transport status output');
     }
-    if (initial.topbarStopDisabled !== false) {
-      throw new Error(`Expected topbar stop to stay enabled, got disabled=${initial.topbarStopDisabled}`);
+    if (initial.transportStopDisabled !== false) {
+      throw new Error(`Expected transport stop to stay enabled, got disabled=${initial.transportStopDisabled}`);
     }
     if (!(initial.detailsHeaderGap >= 12)) {
       throw new Error(`Expected details header divider to have bottom spacing, got ${initial.detailsHeaderGap}`);
@@ -190,8 +209,8 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
     if (initial.topLevelMetrics !== 0) {
       throw new Error(`Expected no top-level file metrics summary, got ${initial.topLevelMetrics}`);
     }
-    if (initial.topbarVolume !== '256' || initial.topbarVolumeOutput !== '100%') {
-      throw new Error(`Expected initial master volume 100%, got ${initial.topbarVolume}/${initial.topbarVolumeOutput}`);
+    if (initial.transportVolume !== '256' || initial.transportVolumeOutput !== '100%') {
+      throw new Error(`Expected initial master volume 100%, got ${initial.transportVolume}/${initial.transportVolumeOutput}`);
     }
     if (
       initial.synthKeyboardKeys !== 25 ||
@@ -712,7 +731,7 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
     await musicButton.click();
     await page.waitForTimeout(250);
     await page.evaluate(() => {
-      const input = document.querySelector('#topbar-controls input[type="range"]');
+      const input = document.querySelector('.volume-control input[type="range"]');
       const valueSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
       valueSetter.call(input, '128');
       input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -737,14 +756,14 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
         element.textContent.trim(),
       ),
       timelineMuteButtons: document.querySelectorAll('.timeline-mute-control').length,
-      topbarPlayDisabled: document.querySelector('#topbar-controls button')?.disabled ?? null,
-      topbarStopDisabled: document.querySelector('#topbar-controls button:nth-of-type(2)')?.disabled ?? null,
-      topbarStatusExists: document.querySelector('#status') !== null,
-      topbarVolume: document.querySelector('#topbar-controls input[type="range"]')?.value ?? null,
-      topbarVolumeOutput: document.querySelector('#topbar-controls output')?.textContent ?? null,
+      transportPlayDisabled: document.querySelector('.transport .primary')?.disabled ?? null,
+      transportStopDisabled: document.querySelector('.transport .stop')?.disabled ?? null,
+      transportStatusExists: document.querySelector('#status') !== null,
+      transportVolume: document.querySelector('.volume-control input[type="range"]')?.value ?? null,
+      transportVolumeOutput: document.querySelector('.volume-control output')?.textContent ?? null,
       playerVolume: window.getMasterVolume?.() ?? null,
       locationHash: window.location.hash,
-      copyLinkText: document.querySelector('.project-permalink')?.textContent.trim() ?? null,
+      copyLinkText: document.querySelector('.project-permalink')?.getAttribute('aria-label') ?? null,
       permalinkHash: document.querySelector('.project-permalink')?.dataset.permalinkHash ?? null,
       copyLinkWidth: document.querySelector('.project-permalink')?.getBoundingClientRect().width ?? null,
       propertiesHeading: document.querySelector('#properties-heading')?.textContent ?? null,
@@ -760,14 +779,23 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
         document.querySelector('[aria-labelledby="embedded-heading"] .embedded-host .module-reference')?.getAttribute('style') ??
         null,
     }));
-    if (afterSelect.topbarPlayDisabled !== false) {
-      throw new Error(`Expected selected project to enable topbar play, got disabled=${afterSelect.topbarPlayDisabled}`);
+    Object.assign(afterSelect, await embeddedInfo());
+    await visitPanel('score');
+    afterSelect.patternsMeta = await page.locator('[aria-labelledby="patterns-heading"] .section-meta').textContent();
+    afterSelect.patternRows = await page.locator('.pattern-row').count();
+    await visitPanel('graph');
+    afterSelect.graphMeta = await page.locator('[aria-labelledby="graph-heading"] .section-meta').textContent();
+    afterSelect.graphNodes = await page.locator('.graph-nodes g').count();
+    afterSelect.graphEdges = await page.locator('.graph-edges line').count();
+    afterSelect.graphSections = await page.locator('.module-graph').count();
+    if (afterSelect.transportPlayDisabled !== false) {
+      throw new Error(`Expected selected project to enable transport play, got disabled=${afterSelect.transportPlayDisabled}`);
     }
-    if (afterSelect.topbarStatusExists) {
-      throw new Error('Expected no topbar status output after selecting a project');
+    if (afterSelect.transportStatusExists) {
+      throw new Error('Expected no transport status output after selecting a project');
     }
-    if (afterSelect.topbarStopDisabled !== false) {
-      throw new Error(`Expected selected project to keep topbar stop enabled, got disabled=${afterSelect.topbarStopDisabled}`);
+    if (afterSelect.transportStopDisabled !== false) {
+      throw new Error(`Expected selected project to keep transport stop enabled, got disabled=${afterSelect.transportStopDisabled}`);
     }
     if (!(afterSelect.detailsHeaderGap >= 12)) {
       throw new Error(`Expected details header divider to have bottom spacing, got ${afterSelect.detailsHeaderGap}`);
@@ -777,7 +805,7 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
     }
     if (
       afterSelect.locationHash !== '#file=music%2F2022-04-17.sunvox' ||
-      afterSelect.copyLinkText !== 'Copy link' ||
+      afterSelect.copyLinkText !== 'リンクをコピー' ||
       afterSelect.permalinkHash !== '#file=music%2F2022-04-17.sunvox'
     ) {
       throw new Error(`Expected music file permalink hash, got ${JSON.stringify(afterSelect)}`);
@@ -886,15 +914,15 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
       width: document.querySelector('.project-permalink')?.getBoundingClientRect().width ?? null,
     }));
     const expectedCopiedLink = new URL('#file=music%2F2022-04-17.sunvox', url).href;
-    if (copiedLink.copied !== expectedCopiedLink || copiedLink.label !== 'Copied') {
+    if (copiedLink.copied !== expectedCopiedLink || copiedLink.label !== 'コピーしました') {
       throw new Error(`Expected copy link button to copy ${expectedCopiedLink}, got ${JSON.stringify(copiedLink)}`);
     }
     if (Math.abs(copiedLink.width - afterSelect.copyLinkWidth) > 0.5) {
       throw new Error(`Expected copy link button width to stay stable, got ${afterSelect.copyLinkWidth} -> ${copiedLink.width}`);
     }
-    if (afterSelect.topbarVolume !== '128' || afterSelect.topbarVolumeOutput !== '50%' || afterSelect.playerVolume !== 128) {
+    if (afterSelect.transportVolume !== '128' || afterSelect.transportVolumeOutput !== '50%' || afterSelect.playerVolume !== 128) {
       throw new Error(
-        `Expected master volume 50%, got ${afterSelect.topbarVolume}/${afterSelect.topbarVolumeOutput}/${afterSelect.playerVolume}`,
+        `Expected master volume 50%, got ${afterSelect.transportVolume}/${afterSelect.transportVolumeOutput}/${afterSelect.playerVolume}`,
       );
     }
     const playbackVolume = await page.evaluate(async () => {
@@ -968,6 +996,7 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
     await supertrackButton.click();
     await page.waitForTimeout(250);
 
+    await visitPanel('score');
     const supertrackTimeline = await page.evaluate(() => ({
       selected: document.querySelector('#project-details h2')?.textContent ?? null,
       timelineLaneNumbers: Array.from(document.querySelectorAll('.timeline-lane-number')).map((element) =>
@@ -1029,6 +1058,7 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
     await denseButton.click();
     await page.waitForTimeout(250);
 
+    await visitPanel('score');
     const denseTimeline = await page.evaluate(() => {
       const shortPattern = document.querySelector('.timeline-pattern[data-pattern-index="1"]');
       const longPattern = document.querySelector('.timeline-pattern[data-pattern-index="0"]');
@@ -1095,14 +1125,14 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
       selected: document.querySelector('#project-details h2')?.textContent ?? null,
       selectedButtonPath: document.querySelector('.project-button[aria-current="true"] .project-path')?.textContent ?? null,
       locationHash: window.location.hash,
-      copyLinkText: document.querySelector('.project-permalink')?.textContent.trim() ?? null,
+      copyLinkText: document.querySelector('.project-permalink')?.getAttribute('aria-label') ?? null,
       permalinkHash: document.querySelector('.project-permalink')?.dataset.permalinkHash ?? null,
     }));
     if (
       directLink.selected !== '2022-04-17 18-14' ||
       directLink.selectedButtonPath !== 'music/2022-04-18.sunvox' ||
       directLink.locationHash !== '#file=music%2F2022-04-18.sunvox' ||
-      directLink.copyLinkText !== 'Copy link' ||
+      directLink.copyLinkText !== 'リンクをコピー' ||
       directLink.permalinkHash !== '#file=music%2F2022-04-18.sunvox'
     ) {
       throw new Error(`Expected direct file permalink to select music/2022-04-18.sunvox, got ${JSON.stringify(directLink)}`);
@@ -1114,6 +1144,7 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
     return {
       url,
       headed,
+      mobile: await checkMobilePlayer(browser, url),
       initial,
       wideSynthKeyboard,
       synthGlissandoUi,

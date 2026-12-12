@@ -72,7 +72,7 @@ self.setInterval = (callback, delay, ...args) => {
   const target = new URL(url);
   target.hash = `file=${encodeURIComponent(project)}`;
   await page.goto(target.href, { waitUntil: "networkidle" });
-  await page.locator("#topbar-controls button").first().click();
+  await page.locator('.transport .primary').click();
   await page.waitForFunction((project) => window.getPlayerState?.().isPlaying && window.getPlayerState().loadedPath === project, project);
   await page.waitForTimeout(250);
   const before = await page.evaluate(() => {
@@ -96,7 +96,7 @@ self.setInterval = (callback, delay, ...args) => {
       workerGapsMs: summary(gaps), renderMs: summary(renderMs),
     };
   }, { seconds, before });
-  await page.locator("#topbar-controls button").nth(1).click();
+  await page.locator('.transport .stop').click();
   console.log(JSON.stringify({ browser: browserName, version: browser.version(), intervalMs, workerInstrumented: probeWorker, url: target.href, ...result, errors }, null, 2));
   assert.equal(result.underruns, 0, "audio ran out of buffered frames");
   assert.equal(result.droppedFrames, 0);

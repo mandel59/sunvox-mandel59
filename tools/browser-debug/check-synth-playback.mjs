@@ -93,7 +93,7 @@ async function waitForAudioSilence(page, timeoutMs) {
     }
     await page.waitForTimeout(WAIT_POLL_MS);
   }
-  throw new Error(`Synth audio signal stayed active after topbar stop for ${timeoutMs}ms; last signal ${JSON.stringify(signal)}`);
+  throw new Error(`Synth audio signal stayed active after transport stop for ${timeoutMs}ms; last signal ${JSON.stringify(signal)}`);
 }
 
 async function launchBrowser() {
@@ -161,38 +161,38 @@ async function checkSynthPlayback({ url = DEFAULT_URL, synthPath = TARGET_SYNTH 
     const audioSignalAfterOff = await readAudioSignal(page);
     const stateAfterOff = await page.evaluate(() => window.getPlayerState?.() ?? null);
 
-    const noteOnForTopbarStop = await page.evaluate(
+    const noteOnForTransportStop = await page.evaluate(
       ({ pathValue, note, velocity }) => window.playSynthNote(pathValue, note, velocity),
       { pathValue: synthPath, note: TARGET_NOTE, velocity: TARGET_VELOCITY },
     );
-    if (noteOnForTopbarStop === false) {
-      throw new Error(`playSynthNote returned false before topbar stop for ${synthPath}`);
+    if (noteOnForTransportStop === false) {
+      throw new Error(`playSynthNote returned false before transport stop for ${synthPath}`);
     }
-    const audioSignalBeforeTopbarStop = await waitForAudioSignal(page, AUDIO_SIGNAL_TIMEOUT_MS);
-    const topbarStopDisabled = await page.evaluate(
-      () => document.querySelector('#topbar-controls button:nth-of-type(2)')?.disabled ?? null,
+    const audioSignalBeforeTransportStop = await waitForAudioSignal(page, AUDIO_SIGNAL_TIMEOUT_MS);
+    const transportStopDisabled = await page.evaluate(
+      () => document.querySelector('.transport .stop')?.disabled ?? null,
     );
-    if (topbarStopDisabled !== false) {
-      throw new Error(`topbar stop button should stay enabled, got disabled=${topbarStopDisabled}`);
+    if (transportStopDisabled !== false) {
+      throw new Error(`transport stop button should stay enabled, got disabled=${transportStopDisabled}`);
     }
-    await page.locator('#topbar-controls button').nth(1).click();
-    const audioSignalAfterTopbarStop = await waitForAudioSilence(page, AUDIO_SIGNAL_TIMEOUT_MS);
-    const stateAfterTopbarStop = await page.evaluate(() => window.getPlayerState?.() ?? null);
+    await page.locator('.transport .stop').click();
+    const audioSignalAfterTransportStop = await waitForAudioSilence(page, AUDIO_SIGNAL_TIMEOUT_MS);
+    const stateAfterTransportStop = await page.evaluate(() => window.getPlayerState?.() ?? null);
 
     status.ok = true;
     status.errors = errors;
     status.preload = preload;
     status.noteOn = noteOn;
     status.noteOff = noteOff;
-    status.noteOnForTopbarStop = noteOnForTopbarStop;
+    status.noteOnForTransportStop = noteOnForTransportStop;
     status.transport = transport;
     status.audioSignal = audioSignal;
     status.audioSignalAfterOff = audioSignalAfterOff;
-    status.audioSignalBeforeTopbarStop = audioSignalBeforeTopbarStop;
-    status.audioSignalAfterTopbarStop = audioSignalAfterTopbarStop;
+    status.audioSignalBeforeTransportStop = audioSignalBeforeTransportStop;
+    status.audioSignalAfterTransportStop = audioSignalAfterTransportStop;
     status.stateDuringSynth = stateDuringSynth;
     status.stateAfterOff = stateAfterOff;
-    status.stateAfterTopbarStop = stateAfterTopbarStop;
+    status.stateAfterTransportStop = stateAfterTransportStop;
   } catch (error) {
     status.errors.push(error instanceof Error ? error.message : String(error));
   } finally {
