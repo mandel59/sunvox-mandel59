@@ -44,21 +44,21 @@ Vocal filter に入れた。低音の芯を保ったまま母音が動く。タ�
 初稿では二度目のドロップが一度目に似すぎていた。そこで63小節目は、リバーブやエコーの戻りも含めて
 **Tape brake** に通し、2オクターブ下まで落とした。ここだけ変えるなら **16 Trap Door / Machines** の
 Pitch shifter の列を編集する。拍子を詰める処理は23〜24小節と63〜64小節の2組。
-4/4拍子の2小節から合計1拍を抜いている。
+どちらの組も、4/4拍子の2小節から四分音符二つ分を抜いている。
 
 ## 再生成
 
 リポジトリのルートで実行する。
 
 ```sh
-node recipes/research/yokai-overdrive/build.mjs
-node tools/sunvox-render-audio.mjs --bit-depth 24 --tail 1.75 --out "var/yokai-overdrive/song.wav" "var/yokai-overdrive/Yokai Overdrive.sunvox"
+npm run generated:build
+node tools/sunvox-render-audio.mjs --bit-depth 24 --tail 1.75 --out "var/yokai-overdrive/song.wav" "generated/music/yokai-overdrive.sunvox"
 ```
 
-- [patches.mjs](patches.mjs) で5つのMetaModuleを構成し、演奏用のコントローラーを割り当てる。
+- [5音色のレシピ](../../sunvox-edit/yokai-overdrive.mjs) でMetaModuleを構成し、演奏用のコントローラーを割り当てる。
 - [festival.mjs](festival.mjs) で打楽器、掛け声、効果音を合成する。
 - [score.mjs](score.mjs) で12段の譜面を作る。16分音符を6行に分けて、三連符や打点のずれを書き込む。
-- [build.mjs](build.mjs) でモジュールを配線し、外部音色と埋め込み音色の一致、各音色の音符、再エンコードの一致を検査する。
+- [曲のレシピ](../../music/yokai-overdrive.mjs) で、同じビルドで生成した5音色を読み込み、モジュールを配線する。
 
-`var/yokai-overdrive/` に曲、5音色、各セクションの開始秒と小節番号を記した `plan.json` ができる。
 プロジェクトは約1分51秒。試聴用音源は約1分52秒で、残響の末尾だけをフェードアウトした。
+[制作ノート](../../../../music-notes/yokai-overdrive.md) と [制作・配布記録 #112](https://github.com/mandel59/sunvox-mandel59/issues/112) に制作経緯を記載した。

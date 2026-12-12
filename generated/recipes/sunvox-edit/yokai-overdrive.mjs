@@ -1,6 +1,6 @@
 // Five instruments for YOKAI OVERDRIVE. Controllers are exposed in performance order.
-const out = "var/yokai-overdrive";
-export const names = {
+const out = "generated/instruments";
+const names = {
   oni: "Oni Throat",
   fox: "Foxfire Reed",
   koto: "Wire Koto",
@@ -347,4 +347,7 @@ const chip = voice("chip", "#3cf8bc", 192, ({ node, input, osc, finish, expose }
   expose("Wing", wing, "dutyCycle");
   expose("Shell", ping, "freq");
 });
-export default { schemaVersion: 1, outputs: { oni, fox, koto, pad, chip } };
+/** @satisfies {import("../../../tools/sunvox-edit-recipe.d.ts").SunVoxEditRecipe} */
+export const recipe = { schemaVersion: 1, issue: 112, outputs: { oni, fox, koto, pad, chip } };
+
+export default recipe;

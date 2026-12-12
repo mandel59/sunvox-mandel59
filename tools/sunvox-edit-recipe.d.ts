@@ -154,6 +154,7 @@ export type SunVoxEditRecipeOutput = SunSynthOutputSpec | SunVoxOutputSpec;
 
 export interface SunVoxEditRecipe {
   schemaVersion: 1;
+  issue?: number;
   inputs?: Record<string, RecipeInputAsset>;
   outputs: Record<string, SunVoxEditRecipeOutput>;
 }

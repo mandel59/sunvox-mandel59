@@ -138,7 +138,7 @@ async function collectGeneratedSourceRecipes({
       if (output.kind !== "sunsynth" || extname(output.file).toLowerCase() !== ".sunsynth") {
         continue;
       }
-      addRecipeSource(sources, recipePath, `generated/instruments/${basename(output.file)}`);
+      addRecipeSource(sources, recipePath, `generated/instruments/${basename(output.file)}`, recipe.issue);
     }
   }
   for (const recipeFile of musicRecipeFiles) {
