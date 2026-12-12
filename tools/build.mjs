@@ -2,6 +2,7 @@ import { cp, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { build } from "vite";
 
+import { playerFiles } from "./player-data.mjs";
 import { writeSiteData } from "./generate-site-data.mjs";
 
 import { buildGeneratedAssets, GENERATED_MANIFEST_DIRECTORY } from "./build-generated-assets.mjs";
@@ -13,7 +14,7 @@ const manifestDirectory = resolve(root, GENERATED_MANIFEST_DIRECTORY);
 const staticDirectories = ["js", "music", "instruments", "generated", "sunvox", "sunvox_lib", "site-data"];
 
 const manifest = await buildGeneratedAssets({ ifMissing: true });
-await writeSiteData();
+const data = await writeSiteData();
 
 await build({
   configFile: resolve(root, "tools/vite.config.mjs"),
@@ -29,5 +30,6 @@ await Promise.all(
 );
 await writeFile(resolve(outDir, "generated/manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 
+await Promise.all([...playerFiles(data)].map(([path, content]) => writeFile(resolve(outDir, path), content)));
 await compressSunVoxAssets(outDir);
 await writeFile(resolve(outDir, "_headers"), "/*\n  Cross-Origin-Opener-Policy: same-origin\n  Cross-Origin-Embedder-Policy: require-corp\n");

@@ -1,14 +1,10 @@
+import { playerFiles } from "./player-data.mjs";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  collectSiteData,
-  DEFAULT_ROOTS,
-  mergeRootLists,
-  parsePreviewRoots,
-} from "./generate-site-data.mjs";
+import { collectSiteData, DEFAULT_ROOTS, mergeRootLists, parsePreviewRoots } from "./generate-site-data.mjs";
 import { createAsyncRootsCache } from "./async-roots-cache.mjs";
 import { GENERATED_MANIFEST_DIRECTORY } from "./build-generated-assets.mjs";
 
@@ -76,10 +72,9 @@ function readLocalServerConfig() {
     viteServerConfig.strictPort = server.strictPort;
   }
   if (server.allowedHosts !== undefined) {
-    viteServerConfig.allowedHosts =
-      server.allowedHosts === true
-        ? true
-        : assertStringArray(server.allowedHosts, `${LOCAL_SERVER_CONFIG_PATH} server.allowedHosts`);
+    viteServerConfig.allowedHosts = server.allowedHosts === true
+      ? true
+      : assertStringArray(server.allowedHosts, `${LOCAL_SERVER_CONFIG_PATH} server.allowedHosts`);
   }
 
   return viteServerConfig;
@@ -123,7 +118,10 @@ function localPreviewSiteDataPlugin() {
   return {
     name: "local-preview-site-data",
     configureServer(server) {
-      const siteDataCache = createAsyncRootsCache(collectSiteData, { pathAffectsRoots: siteDataPathAffectsRoots });
+      const siteDataCache = createAsyncRootsCache(async (roots) => {
+        const data = await collectSiteData(roots);
+        return { data, files: playerFiles(data) };
+      }, { pathAffectsRoots: siteDataPathAffectsRoots });
       server.watcher.add(SITE_DATA_WATCH_PATHS.map(resolveWorkspacePath));
       const notifySiteDataUpdate = (filePath) => {
         if (isSiteDataInput(filePath)) {
@@ -136,7 +134,11 @@ function localPreviewSiteDataPlugin() {
       server.watcher.on("unlink", notifySiteDataUpdate);
       server.middlewares.use(async (req, res, next) => {
         const requestUrl = req.url ? new URL(req.url, "http://127.0.0.1") : null;
-        if (requestUrl?.pathname !== PROJECT_INDEX_PATH) {
+        const name = requestUrl?.pathname.slice(1) ?? "";
+        if (
+          requestUrl?.pathname !== PROJECT_INDEX_PATH &&
+          !/^site-data\/(library|project-[a-f0-9]{24})\.json$/u.test(name)
+        ) {
           next();
           return;
         }
@@ -148,10 +150,15 @@ function localPreviewSiteDataPlugin() {
           const roots = normalizeSiteDataRoots(
             mergeRootLists(DEFAULT_ROOTS, environmentPreviewRoots, requestPreviewRoots),
           );
-          const data = await siteDataCache.get(roots);
+          const { data, files } = await siteDataCache.get(roots);
           res.setHeader("Content-Type", "application/json; charset=utf-8");
           res.setHeader("Cache-Control", "no-store");
-          res.end(`${JSON.stringify(data, null, 2)}\n`);
+          if (requestUrl.pathname === PROJECT_INDEX_PATH) res.end(JSON.stringify(data));
+          else if (files.has(name)) res.end(files.get(name));
+          else {
+            res.statusCode = 404;
+            res.end("{}");
+          }
         } catch (error) {
           next(error);
         }

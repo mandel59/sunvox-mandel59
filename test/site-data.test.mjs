@@ -14,6 +14,7 @@ import {
   parsePreviewRoots,
   writeSiteData,
 } from "../tools/generate-site-data.mjs";
+import { playerFiles } from "../tools/player-data.mjs";
 import { runMusicRecipe } from "../tools/sunvox-music-recipe.mjs";
 
 function pngRows(dataUrl) {
@@ -43,6 +44,17 @@ test("site data is generated deterministically from checked-in SunVox files", as
 
   assert.deepEqual(written, actual);
   assert.deepEqual(actual, expected);
+  const files = playerFiles(actual);
+  const { projects } = JSON.parse(files.get("site-data/library.json"));
+  assert.equal(projects.length, actual.projects.length);
+  assert.equal(projects.find(p => p.title === "DOUBLE TAKE")?.duration, 123.75);
+  for (const [i, summary] of projects.entries()) {
+    const {note, ...detail} = expected.projects[i];
+    assert.deepEqual(summary.note, note);
+    assert.equal(summary.path, detail.path);
+    assert.ok(!("modules" in summary) && !("patterns" in summary));
+    assert.deepEqual(JSON.parse(files.get(summary.detail)), detail);
+  }
 });
 
 test("site data summarizes project structure without embedding full event grids", async () => {
