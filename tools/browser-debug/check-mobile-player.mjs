@@ -81,8 +81,14 @@ export async function checkMobilePlayer(browser, url) {
     await page.locator(".graph-picker button").first().tap();
     assert.ok(await page.locator(".graph-panel").first().evaluate((el) => el.scrollWidth > el.clientWidth));
 
-    for (const [width, height] of [[320, 640], [390, 844], [844, 390], [768, 1024]]) {
+    const github = page.getByRole("link", { name: "GitHub", exact: true });
+    await github.waitFor();
+    assert.equal(await github.getAttribute("href"), "https://github.com/mandel59/sunvox-mandel59");
+    for (const [width, height] of [[320, 640], [390, 844], [430, 932], [844, 390], [768, 1024]]) {
       await page.setViewportSize({ width, height });
+      const link = await github.boundingBox();
+      assert.ok(link && link.x >= 0 && link.x + link.width <= width && link.height >= 44, "GitHub at " + width);
+      await github.tap({ trial: true });
       assert.ok(
         await page.evaluate(() =>
           ["html", ".details", ".player"].every((s) => {

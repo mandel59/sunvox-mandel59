@@ -999,7 +999,6 @@ dialog button {
   }
   .library:not(.is-open),
   .browsing .details,
-  .site-links a,
   .site-links button span {
     display: none;
   }
@@ -1021,7 +1020,7 @@ dialog button {
   }
   .topbar {
     min-height: calc(60px + env(safe-area-inset-top));
-    padding-inline: 16px 8px;
+    padding-inline: 12px 8px;
     gap: 4px;
   }
   h1 {
@@ -1044,8 +1043,16 @@ dialog button {
     margin-left: auto;
     min-height: 44px;
   }
+  .site-links {
+    gap: 0;
+    font-size: 13px;
+  }
   .site-links button {
-    width: 40px;
+    width: 44px;
+  }
+  .site-links a {
+    gap: 2px;
+    padding-inline: 3px;
   }
   .player {
     padding: 0 12px calc(9px + env(safe-area-inset-bottom));
@@ -1128,10 +1135,17 @@ dialog button {
     width: 40px;
   }
 }
-@media (max-width:374px) {
+@media (max-width:415px) {
   h1 span {
     display: none;
   }
+}
+@media (max-width:345px) {
+  .library-toggle svg {
+    display: none;
+  }
+}
+@media (max-width:374px) {
   .transport .icon:not(.primary),
   .mixer > .icon,
   .queue {
