@@ -26,12 +26,15 @@ window.stopSynthNote = player.stopSynthNote;
 window.stopInstrumentNotes = player.stopInstrumentNotes;
 window.setSynthController = player.setSynthController;
 window.configureSynthControllers = player.configureSynthControllers;
-window.loadAndPlay = player.loadAndPlay;
+window.positionSeconds = player.positionSeconds;
+window.seekProject = player.seekProject;
+window.pauseProject = player.pauseProject;
+window.resumeProject = player.resumeProject;
 window.getPlayerState = player.getPlayerState;
 
 // Preserve the site's volume hook used by its UI and playback checks.
-window.loadAndPlay = async (url) => {
-  const result = await player.loadAndPlay(url);
+window.loadAndPlay = async (url, seconds) => {
+  const result = await player.loadAndPlay(url, seconds);
   try { await window.setMasterVolume(player.getMasterVolume()); } catch { /* non-fatal */ }
   return result;
 };

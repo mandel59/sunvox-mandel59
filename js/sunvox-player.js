@@ -1,4 +1,4 @@
-import { createSunVoxEngine } from "@mandel59/sunvox-web";
+import { createSunVoxEngine, SV_TIME_MAP_FRAMECNT } from "@mandel59/sunvox-web";
 
 // Music playback must survive Worker timer jitter and batched device callbacks.
 // Instrument-only output keeps the Engine's smaller interactive buffer.
@@ -10,7 +10,7 @@ export function createSunVoxPlayer(options = {}) {
   const engine = createSunVoxEngine(options);
   const resourceBase = new URL(options.resourceBaseUrl ?? globalThis.location?.href ?? import.meta.url);
   const abort = new AbortController();
-  const state = { ready: false, isPlaying: false, isLoading: false, loadedPath: "", loadingPath: "" };
+  const state = { ready: false, isPlaying: false, isPaused: false, isLoading: false, loadedPath: "", loadingPath: "" };
   const slots = Array.from({ length: 6 }, (_, slot) => ({ slot, url: "", loaded: false, moduleIndex: -1, notes: new Map(), lastUsed: 0 }));
   const [project, staging, ...synths] = slots;
   const presets = new Map();
@@ -18,6 +18,25 @@ export function createSunVoxPlayer(options = {}) {
   let disposed = false, initialization, queue = Promise.resolve();
   let masterVolume = 256, loadSerial = 0, tailDraining = false;
 
+  let timeMap, sampleRate;
+  async function readTimeMap() {
+    const lines = await engine.sv_get_song_length_lines(project.slot);
+    // Bound Worker transfers even for unusually long local preview projects.
+    if (lines <= 0 || lines > 1_000_000) return;
+    sampleRate = await engine.sv_get_sample_rate();
+    const map = await engine.sv_get_time_map(project.slot, 0, lines, SV_TIME_MAP_FRAMECNT);
+    if (map.result >= 0) timeMap = map.data;
+  }
+  function lineAt(seconds) {
+    const frame = Math.max(0, seconds) * sampleRate;
+    let start = 0, end = timeMap.length;
+    while (start + 1 < end) {
+      const mid = (start + end) >>> 1;
+      if (timeMap[mid] <= frame) start = mid;
+      else end = mid;
+    }
+    return start;
+  }
   function assertAlive() { if (disposed) throw new Error("SunVox player is disposed"); }
   function emit(patch = {}) {
     if (disposed) return;
@@ -103,23 +122,28 @@ export function createSunVoxPlayer(options = {}) {
       if (slot === project) {
         if (slot.loaded) await stopSlot(slot, tailDraining);
         tailDraining = false;
-        emit({ isPlaying: false });
+        timeMap = undefined;
+        emit({ isPlaying: false, isPaused: false, loadedPath: "" });
         await engine.pauseAudio();
       }
       await reopen(slot);
       checked(await engine.sv_load_from_memory(slot.slot, bytes), "sv_load_from_memory");
       Object.assign(slot, { loaded: true, url });
-      if (slot === project) emit({ loadedPath: url });
+      if (slot === project) {
+        await readTimeMap();
+        emit({ loadedPath: url });
+      }
       await armIdleStop();
       return true;
     } finally { emit({ isLoading: false, loadingPath: "" }); }
   }
-  async function playProject(fromBeginning) {
+  async function playProject(fromBeginning, seconds = 0) {
     if (!project.loaded) throw new Error("No project loaded");
     tailDraining = false;
     checked(await (fromBeginning ? engine.sv_play_from_beginning(project.slot) : engine.sv_play(project.slot)), "sv_play");
+    if (seconds > 0 && timeMap) checked(await engine.sv_rewind(project.slot, lineAt(seconds)), "sv_rewind");
     await engine.startAudio({ bufferFrames: PROJECT_BUFFER_FRAMES });
-    emit({ isPlaying: true, loadedPath: project.url });
+    emit({ isPaused: false, isPlaying: true, loadedPath: project.url });
     return { playing: true, loadedPath: project.url, slot: project.slot };
   }
   function controllerIndex(value) { return Math.max(0, Math.min(126, Math.round(value))); }
@@ -170,7 +194,7 @@ export function createSunVoxPlayer(options = {}) {
       disposed = true;
       abort.abort();
       engine.dispose();
-      Object.assign(state, { ready: false, isPlaying: false, isLoading: false, loadedPath: "", loadingPath: "" });
+      Object.assign(state, { ready: false, isPlaying: false, isPaused: false, isLoading: false, loadedPath: "", loadingPath: "" });
       options.onStateChange?.({ ...state });
     },
     getPlayerState: () => ({ ...state }),
@@ -182,13 +206,13 @@ export function createSunVoxPlayer(options = {}) {
       await engine.setOutputGain(masterVolume / 256);
       return masterVolume;
     },
-    async loadAndPlay(url) {
+    async loadAndPlay(url, seconds = 0) {
       const serial = ++loadSerial;
       await initialize();
       return enqueue(async () => {
         if (serial !== loadSerial || !await loadProject(project, url, serial)) return { cancelled: true };
         if (serial !== loadSerial) return { cancelled: true };
-        await playProject(true);
+        await playProject(true, seconds);
         return { loadedPath: url, slot: project.slot };
       });
     },
@@ -197,9 +221,38 @@ export function createSunVoxPlayer(options = {}) {
       return booleanResult(() => enqueue(() => loadProject(staging, url)));
     },
     async playLoadedProject() { await initialize(); return enqueue(() => playProject(false)); },
+    async positionSeconds() {
+      const map = timeMap;
+      if (!map || (!state.isPlaying && !state.isPaused)) return 0;
+      const line = await engine.sv_get_current_line(project.slot);
+      return (map[Math.max(0, Math.min(map.length - 1, line))] ?? 0) / sampleRate;
+    },
+    seekProject(seconds) {
+      return enqueue(async () => {
+        if (!timeMap || !Number.isFinite(seconds) || (!state.isPlaying && !state.isPaused)) return;
+        checked(await engine.sv_rewind(project.slot, lineAt(seconds)), "sv_rewind");
+      });
+    },
+    pauseProject() {
+      return enqueue(async () => {
+        if (!state.isPlaying) return;
+        checked(await engine.sv_pause(project.slot), "sv_pause");
+        emit({ isPlaying: false, isPaused: true });
+        await armIdleStop();
+      });
+    },
+    async resumeProject() {
+      await initialize();
+      return enqueue(async () => {
+        if (!state.isPaused) return;
+        checked(await engine.sv_resume(project.slot), "sv_resume");
+        await engine.startAudio({ bufferFrames: PROJECT_BUFFER_FRAMES });
+        emit({ isPlaying: true, isPaused: false });
+      });
+    },
     async stopPlayback() {
-      if (!state.ready) return false;
       ++loadSerial;
+      if (!state.ready) return false;
       cancelNotes();
       return booleanResult(async () => {
         await stopSynths();
@@ -211,6 +264,7 @@ export function createSunVoxPlayer(options = {}) {
           status("Stopping...");
         } else {
           if (project.loaded) await stopSlot(project, true);
+          emit({ isPaused: false });
           tailDraining = false;
           await engine.pauseAudio();
           status("Stopped");

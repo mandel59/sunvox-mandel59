@@ -184,3 +184,21 @@ test("project buffering persists through preloads and notes, then returns to ins
   await player.playSynthNote("voice.sunsynth", 62, 128);
   assert.equal(starts().at(-1).bufferFrames, undefined, "instrument-only output uses the interactive default");
 });
+
+test("pause and resume keep the same loaded project and stop clears paused state", async (t) => {
+  const { workers, requests } = browser(t);
+  const player = createSunVoxPlayer(options);
+  t.after(() => player.dispose());
+  await player.loadAndPlay("song.sunvox");
+  await player.pauseProject();
+  assert.equal(player.getPlayerState().isPaused, true);
+  assert.equal(player.getPlayerState().isPlaying, false);
+  await player.resumeProject();
+  assert.equal(player.getPlayerState().isPlaying, true);
+  assert.equal(requests.length, 1);
+  await player.pauseProject();
+  await player.stopPlayback();
+  assert.equal(player.getPlayerState().isPaused, false);
+  const calls = workers[0].messages.map((m) => m.command?.method);
+  assert.ok(calls.includes("sv_pause") && calls.includes("sv_resume"));
+});

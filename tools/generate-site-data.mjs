@@ -6,6 +6,7 @@ import { deflateSync } from "node:zlib";
 
 import { readMusicNotes, renderMusicNote } from "./music-notes.mjs";
 import { analyzeSunsynthFile, parseProbe } from "./sunsynth-characterize.mjs";
+import { withSunVoxSlot, loadProjectFromBuffer } from "./sunvox-node.mjs";
 import { buildOutlineFromFile } from "./sunvox-outline.mjs";
 import { loadEditRecipe } from "./sunvox-edit-recipe.mjs";
 import { loadMusicRecipe } from "./sunvox-music-recipe.mjs";
@@ -532,6 +533,11 @@ export async function collectSiteData(paths = DEFAULT_ROOTS, options = {}) {
     const sourceRecipe = generatedSourceRecipes.get(path);
     const project = documentSummary(outline, path);
     if (project.type === "project") {
+      const bytes = await readFile(file);
+      project.duration = await withSunVoxSlot({}, ({ module, slot, sampleRate }) => {
+        loadProjectFromBuffer(module, bytes, { slot });
+        return (module._sv_get_song_length_frames(slot) >>> 0) / sampleRate;
+      });
       if (notes.has(path)) project.note = renderMusicNote(notes.get(path));
       if (sourceRecipe) project.sourceRecipe = sourceRecipe;
       const createdOn = musicDates.get(path) ?? originalMusicDate(project);

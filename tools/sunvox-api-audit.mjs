@@ -161,6 +161,32 @@ const REVIEW_NOTES = {
       slot: { meaning: "SunVox slot index" },
     },
   },
+  sv_pause: {
+    priority: "high",
+    notes: ["Pauses the audio stream for one slot, preserving the playback position."],
+    argumentSemantics: { slot: { meaning: "SunVox slot index" } },
+  },
+  sv_resume: {
+    priority: "high",
+    notes: ["Resumes a paused slot independently of the browser audio context."],
+    argumentSemantics: { slot: { meaning: "SunVox slot index" } },
+  },
+  sv_get_current_line: {
+    priority: "medium",
+    notes: ["Returns the current project line, not a frame or wall-clock time."],
+    argumentSemantics: {
+      slot: { meaning: "SunVox slot index" },
+      returnValue: { meaning: "current line number", unit: "lines" },
+    },
+  },
+  sv_get_song_length_lines: {
+    priority: "medium",
+    notes: ["Provides the line count needed to request the project time map."],
+    argumentSemantics: {
+      slot: { meaning: "SunVox slot index" },
+      returnValue: { meaning: "project length", unit: "lines" },
+    },
+  },
   sv_rewind: {
     priority: "medium",
     notes: ["Rewinds the project to the given line number."],
