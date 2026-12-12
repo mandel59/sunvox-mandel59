@@ -63,6 +63,7 @@
     "packages/*"
   ],
   "dependencies": {
-    "@mandel59/sunvox-web": "file:packages/sunvox-web"
+    "@mandel59/sunvox-web": "file:packages/sunvox-web",
+    "lucide-react": "^1.91.0"
   }
 }

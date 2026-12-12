@@ -5,7 +5,9 @@
 Read [二度見 / DOUBLE TAKE](music-notes/double-take.md) or use the
 [writing guide and template](music-notes/README.md) to add a Markdown note
 about a track. A single note can cover multiple versions of the same song.
-Notes live in the repository and are excluded from the site build.
+The player shows notes alongside the track. A listening link identifies both
+the project and the start time, so readers can compare versions without
+losing their place. See the [player guide](research/web-player.md).
 
 ## SunVox text codec
 
@@ -298,8 +300,8 @@ print `no validation issues`; warnings are used for values that can still
 round-trip but may be clamped or ignored by SunVox at runtime.
 
 `site:data:generate` builds `site-data/sunvox-projects.json` from distributed
-`.sunvox` and `.sunsynth` files, including regenerated outputs. The Cloudflare frontend uses this generated
-index to show project modules, graph links, patterns, event previews, and
+`.sunvox` and `.sunsynth` files, including regenerated outputs. The frontend build splits this index into a small
+`site-data/library.json` and on-demand per-project JSON files to show project modules, graph links, patterns, event previews, and
 embedded MetaModule containers without decoding binary files in the browser.
 The inspector UI is a Vite/React app under [src/](src/) while the SunVox
 JS/WASM player bridge remains a small classic script under [js/](js/). Project
@@ -309,7 +311,7 @@ same generated index.
 For generated music, set `createdOn` to a calendar date in `YYYY-MM-DD` format
 in the output's JSON file under `generated/manifests/music/`. Music under
 `music/` uses the date in the original project name or filename.
-In the Files browser, `Sort` offers creation date in either direction. Music
+The library offers both creation date orders and grouping by file path. Music
 without a date appears after dated music.
 
 Run the local quality gate before committing codec, DB, or frontend changes:
