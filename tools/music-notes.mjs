@@ -1,3 +1,4 @@
+import MarkdownIt from "markdown-it";
 import { readdir, readFile } from "node:fs/promises";
 import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -6,7 +7,7 @@ import { readGeneratedManifest } from "./build-generated-assets.mjs";
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
 // The note header has just one field, a block list of unquoted project paths.
-// Keep the Markdown (including its heading) intact for a future renderer.
+// Keep the Markdown (including its heading) intact for the site renderer.
 export function parseMusicNote(path, text) {
   const source = text.replace(/^\uFEFF/u, "").replaceAll("\r\n", "\n");
   const header = /^---\nprojects:\n([\s\S]*?)\n---(?:\n|$)/u.exec(source);
@@ -55,4 +56,26 @@ export async function readMusicNotes(root = ROOT) {
     }
   }
   return byProject;
+}
+
+// Only the build step renders repository-authored Markdown. Keep raw HTML and
+// embedded media disabled and resolve source links independently of the player URL.
+const markdown = new MarkdownIt({ html: false }).disable("image");
+markdown.renderer.rules.link_open = (tokens, index, options, env, renderer) => {
+  const token = tokens[index];
+  const href = token.attrGet("href");
+  const url = new URL(href, new URL(env.path, "https://github.com/mandel59/sunvox-mandel59/blob/main/"));
+  if (url.protocol === "https:" || url.protocol === "http:") {
+    token.attrSet("href", url.href);
+    token.attrSet("target", "_blank");
+    token.attrSet("rel", "noopener noreferrer");
+  } else {
+    token.attrs = [];
+  }
+  return renderer.renderToken(tokens, index, options);
+};
+
+export function renderMusicNote({ path, title, markdown: source }) {
+  const body = source.slice(source.indexOf("\n") + 1);
+  return { title, html: markdown.render(body, { path }) };
 }

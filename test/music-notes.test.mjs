@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { parseMusicNote, readMusicNotes } from "../tools/music-notes.mjs";
+import { parseMusicNote, readMusicNotes, renderMusicNote } from "../tools/music-notes.mjs";
 
 const source = (project) => `---
 projects:
@@ -73,4 +73,17 @@ test("resolve originals and manifest-only projects by full path, rejecting typos
   await assert.rejects(readMusicNotes(root), /two\.md: unknown music project music\/b\.sunvox/u);
   await writeFile(second, source("music/a.sunvox"));
   await assert.rejects(readMusicNotes(root), /two\.md: music\/a\.sunvox already listed in music-notes\/one\.md/u);
+});
+
+test("production notes render Markdown once and preserve repository links without executable content", () => {
+  const note = parseMusicNote("music-notes/a.md", source("music/a.sunvox") +
+    "\n**0:30** [譜面](../generated/score.mjs) [Issue](https://example.com/1)\n" +
+    "<script>alert(1)</script> [bad](javascript:alert(1)) ![image](https://example.com/test.png)");
+  const result = renderMusicNote(note);
+  assert.equal(result.title, "制作ノート");
+  assert.match(result.html, /<h2>結果<\/h2>/);
+  assert.match(result.html, /<strong>0:30<\/strong>/);
+  assert.ok(result.html.includes('href="https://github.com/mandel59/sunvox-mandel59/blob/main/generated/score.mjs"'));
+  assert.ok(result.html.includes('href="https://example.com/1"'));
+  assert.doesNotMatch(result.html, /<h1|<script|<img|href="javascript:/i);
 });

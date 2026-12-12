@@ -40,13 +40,8 @@ projects:
 
 ## サイトとの関係
 
-今はリポジトリで読むための原稿です。サイトのビルドには本文を含めません。
-将来はサイトのデータ生成時に [readMusicNotes](../tools/music-notes.mjs) を呼び出し、曲ごとに記事を参照できます。
+サイトのデータ生成時に [readMusicNotes](../tools/music-notes.mjs) が対象曲を照合し、タイトルとレンダリング済みの本文を曲のデータに加えます。対象曲を開くと「制作ノート」が表示されます。ノートのない曲にはこのタブは出ません。
 
-```js
-const notes = await readMusicNotes();
-const note = notes.get(project.path); // ノートがない曲は undefined
-```
+本文は Markdown で書きます。リンクは別タブで開き、相対リンクは GitHub の main 上で原稿からの相対位置をたどります。生の HTML と画像埋め込みは無効です。公開してよい内容だけを置いてください。
 
-`note.path` はリポジトリ内の原稿のパス、`note.title` は曲名、`note.markdown` は曲名の見出しを含む本文です。
-制作ノートの追加で楽曲のレシピ、配布マニフェスト、公開状態が変わることはありません。
+`npm run dev` で対象曲を選び、本文とリンクを確認できます。楽曲のレシピや配布マニフェストには変更が要りません。

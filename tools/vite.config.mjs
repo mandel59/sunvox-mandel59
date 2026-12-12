@@ -16,6 +16,7 @@ const PROJECT_INDEX_PATH = "/site-data/sunvox-projects.json";
 const SITE_DATA_UPDATE_EVENT = "sunvox-site-data:update";
 const LOCAL_SERVER_CONFIG_PATH = "var/local-server.config.json";
 const SITE_DATA_WATCH_PATHS = [
+  "music-notes",
   "music",
   "instruments",
   "generated/music",
@@ -91,6 +92,7 @@ function isSiteDataInput(filePath) {
     relativePath.startsWith("instruments/") ||
     relativePath.startsWith("generated/music/") ||
     relativePath.startsWith("generated/instruments/") ||
+    relativePath.startsWith("music-notes/") ||
     relativePath.startsWith("generated/recipes/sunvox-edit/") ||
     relativePath.startsWith("generated/recipes/music/") ||
     relativePath.startsWith(`${GENERATED_MANIFEST_DIRECTORY}/`) ||
@@ -107,6 +109,7 @@ function normalizeSiteDataRoots(roots) {
 function siteDataPathAffectsRoots(filePath, roots) {
   const relativePath = relative(WORKSPACE_ROOT, filePath).replaceAll("\\", "/");
   if (
+    relativePath.startsWith("music-notes/") ||
     relativePath.startsWith("generated/recipes/sunvox-edit/") ||
     relativePath.startsWith("generated/recipes/music/") ||
     relativePath.startsWith(`${GENERATED_MANIFEST_DIRECTORY}/`)

@@ -4,6 +4,7 @@ import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { deflateSync } from "node:zlib";
 
+import { readMusicNotes, renderMusicNote } from "./music-notes.mjs";
 import { analyzeSunsynthFile, parseProbe } from "./sunsynth-characterize.mjs";
 import { buildOutlineFromFile } from "./sunvox-outline.mjs";
 import { loadEditRecipe } from "./sunvox-edit-recipe.mjs";
@@ -516,10 +517,11 @@ function originalMusicDate(project) {
 }
 
 export async function collectSiteData(paths = DEFAULT_ROOTS, options = {}) {
-  const [files, generatedSourceRecipes, manifest] = await Promise.all([
+  const [files, generatedSourceRecipes, manifest, notes] = await Promise.all([
     findSunVoxFiles(paths),
     collectGeneratedSourceRecipes(options),
     readGeneratedManifest(WORKSPACE_ROOT),
+    readMusicNotes(WORKSPACE_ROOT),
   ]);
   const musicDates = new Map(manifest.assets.map(({ path, createdOn }) => [path, createdOn]));
   const projects = [];
@@ -530,6 +532,7 @@ export async function collectSiteData(paths = DEFAULT_ROOTS, options = {}) {
     const sourceRecipe = generatedSourceRecipes.get(path);
     const project = documentSummary(outline, path);
     if (project.type === "project") {
+      if (notes.has(path)) project.note = renderMusicNote(notes.get(path));
       if (sourceRecipe) project.sourceRecipe = sourceRecipe;
       const createdOn = musicDates.get(path) ?? originalMusicDate(project);
       if (createdOn) project.createdOn = createdOn;
