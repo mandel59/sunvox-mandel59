@@ -195,6 +195,33 @@ export async function checkMobilePlayer(browser, url) {
       assert.equal(await page.locator("#project-file-search").inputValue(), "二度見");
       await page.locator(".queue").tap();
     }
+
+    // Keep the instrument's stop and buffer preference available over a playing song.
+    await page.setViewportSize({ width: 411, height: 764 });
+    await play.tap();
+    await at(full, 0);
+    await page.locator(".queue").tap();
+    await page.locator(".file-filter-tab", { hasText: "すべて" }).tap();
+    await search.fill("SuperSaw");
+    await page.locator(".project-button", { hasText: "mandel59 SuperSaw.sunsynth" }).tap();
+    const instrument = page.locator(".instrument");
+    await instrument.locator(".hold").tap();
+    await instrument.locator('[data-note="48"]').tap();
+    await page.waitForFunction(() => document.querySelector(".instrument-status output").textContent === "C4");
+    if (await page.evaluate(() => window.getAudioTransportState().shared)) {
+      const stable = instrument.getByRole("checkbox", { name: "安定優先" });
+      await stable.tap();
+      assert.equal(await stable.isChecked(), true);
+    }
+    const songPosition = await position();
+    await instrument.getByRole("button", { name: "楽器の演奏を停止" }).tap();
+    await instrument.locator(".piano-key.is-active").waitFor({ state: "hidden" });
+    assert.equal(await instrument.locator(".hold").getAttribute("aria-pressed"), "false");
+    await page.waitForFunction(async (pos) => await window.positionSeconds() > pos, songPosition);
+    assert.equal((await state()).loadedPath, full);
+    assert.equal((await state()).isPlaying, true);
+    await page.locator(".transport .stop").tap();
+    await page.waitForFunction(() => !window.getPlayerState().isPlaying);
     assert.deepEqual(errors, []);
     return { versions: [short, full], paused, errors };
   } finally {

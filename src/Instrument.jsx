@@ -302,7 +302,7 @@ function Fader({ control, value, onChange, hidden }) {
     </div>
   );
 }
-export default function Instrument({ project, visible }) {
+export default function Instrument({ project, visible, player }) {
   const [activeNotes, setActiveNotes] = useState(() => new Set());
   const [keyboardStatus, setKeyboardStatus] = useState("Ready");
   const [keyboardStartNote, setKeyboardStartNote] = useState(SYNTH_KEYBOARD_BASE_START_NOTE);
@@ -564,18 +564,10 @@ export default function Instrument({ project, visible }) {
     publishActiveNotes();
   }
 
-  function stopAllInputNotes() {
-    const notes = new Set([
-      ...activeNotesRef.current,
-      ...pendingStartsRef.current.keys(),
-      ...releaseTimersRef.current.keys(),
-    ]);
+  function resetKeyboard() {
     for (const timer of releaseTimersRef.current.values()) window.clearTimeout(timer);
     releaseTimersRef.current.clear();
     pendingStartsRef.current.clear();
-    for (const note of notes) {
-      window.stopSynthNote?.(note);
-    }
     latched.current.clear();
     setHold(false);
     activeInputNotesRef.current.clear();
@@ -583,6 +575,16 @@ export default function Instrument({ project, visible }) {
     activeNotesRef.current.clear();
     setActiveNotes(new Set());
     setKeyboardStatus("Ready");
+  }
+
+  function stopAllInputNotes() {
+    const notes = new Set([
+      ...activeNotesRef.current,
+      ...pendingStartsRef.current.keys(),
+      ...releaseTimersRef.current.keys(),
+    ]);
+    resetKeyboard();
+    for (const note of notes) window.stopSynthNote?.(note);
   }
 
   function shiftKeyboardOctave(direction) {
@@ -639,9 +641,21 @@ export default function Instrument({ project, visible }) {
   return (
     <section hidden={!visible} aria-label="楽器" className={"instrument" + (expanded ? " expanded" : "")}>
       <div className="instrument-header">
-        <div className="instrument-status" data-active={activeNotes.size > 0}>
-          <AudioLines size={21} />
-          <output>{status}</output>
+        <div className="instrument-feedback">
+          <div className="instrument-status" data-active={activeNotes.size > 0}>
+            <AudioLines size={21} />
+            <output>{status}</output>
+          </div>
+          {player.stableAudio != null && (
+            <label className="stable-audio" title="楽器単独で演奏するときの先読みを増やします。曲の再生中は曲の設定を使います。">
+              <input
+                type="checkbox"
+                checked={player.stableAudio}
+                onChange={(e) => player.setStableAudio(e.target.checked)}
+              />
+              安定優先
+            </label>
+          )}
         </div>
         {expanded && <strong className="patch-title">{project.title}</strong>}
         {pageCount > 1 && (
@@ -669,11 +683,17 @@ export default function Instrument({ project, visible }) {
           <RotateCcw size={16} />
           <span>初期値</span>
         </button>
-        {expanded && (
-          <button aria-label="演奏を停止" onClick={stopAllInputNotes}>
-            <Square fill="currentColor" size={15} />
-          </button>
-        )}
+        <button
+          className="stop-instrument"
+          aria-label="楽器の演奏を停止"
+          title="楽器の音だけを停止"
+          onClick={() => {
+            resetKeyboard();
+            window.stopInstrumentNotes?.();
+          }}
+        >
+          <Square fill="currentColor" size={15} />
+        </button>
         <button
           className="expand-instrument"
           aria-label={expanded ? "拡大を終了" : "楽器を拡大"}

@@ -178,9 +178,8 @@ export function Player({ player, selected, onSelect, queue, onToggle, libraryOpe
         <button className="icon" aria-label="次の曲" disabled={!queue.length} onClick={() => skip(1)}>
           <SkipForward fill="currentColor" size={19} />
         </button>
-        <button className="icon stop" aria-label="停止" title="停止（もう一度押すと余韻を消去）" onClick={player.stop}>
+        <button className="icon stop" aria-label="すべて停止" title="曲と楽器を停止（もう一度押すと余韻を消去）" onClick={player.stop}>
           <Square size={16} fill="currentColor" />
-          {!current && "停止"}
         </button>
       </div>
       <Progress
@@ -198,16 +197,6 @@ export function Player({ player, selected, onSelect, queue, onToggle, libraryOpe
           if (e.key === "Escape") setVolumeOpen(false);
         }}
       >
-        {!current && player.stableAudio != null && (
-          <label className="stable-audio" title="先読みを増やして音飛びを減らします。鍵盤の反応が少し遅くなります。">
-            <input
-              type="checkbox"
-              checked={player.stableAudio}
-              onChange={(e) => player.setStableAudio(e.target.checked)}
-            />
-            安定優先
-          </label>
-        )}
         <button
           className="icon mobile"
           aria-label="音量"

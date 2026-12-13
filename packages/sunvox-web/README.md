@@ -191,8 +191,11 @@ UI work does not run in either audio processing path.
   Player uses 4096 frames (about 93 ms at 44.1 kHz) for music and retains that
   target for simultaneous synth notes. For standalone instruments the site
   queues 1024 shared frames (about 23 ms), or 2048 (about 46 ms) with
-  **安定優先** enabled next to the volume control. The preference is saved
-  locally. MessagePort always uses the 2048-frame instrument default.
+  **安定優先** enabled in the instrument header. This local preference takes
+  effect when playing the instrument on its own. The square button in that
+  header releases only the keyboard, including held notes. The footer stop
+  button stops both music and instruments. MessagePort always uses the
+  2048-frame instrument default.
 - `pauseAudio()` stops rendering and discards queued output, retaining the
   AudioContext and slots. `startAudio()` resumes it.
 - `pauseAudioWhenSilent({ seconds = 0.75, threshold = 0.00003 })` arms a

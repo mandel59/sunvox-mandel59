@@ -21,6 +21,7 @@ import {
 import { Lines, Sleeve } from "./Art.jsx";
 import { groupProjectsByCreationDate, Library } from "./Library.jsx";
 import { clock, Player, PlayIcon, usePlayer } from "./Player.jsx";
+import Instrument from "./Instrument.jsx";
 import Inspector from "./Inspector.jsx";
 import "./styles.css";
 import Licenses, { projectLicense } from "./Licenses.jsx";
@@ -132,7 +133,7 @@ function ProjectActions({ project, player }) {
   );
 }
 
-function ProjectInspector({ summary, panel, focusRequest, onPanel }) {
+function ProjectInspector({ summary, panel, focusRequest, onPanel, player }) {
   const [project, setProject] = useState(null);
   const [failed, setFailed] = useState(false);
   // Load lazily, then keep the data so returning from notes can restore a deep scroll position.
@@ -154,7 +155,12 @@ function ProjectInspector({ summary, panel, focusRequest, onPanel }) {
   if (panel === "notes") return null;
   if (failed) return <p role="alert">作品の詳細を読み込めませんでした。ページを再読み込みしてください。</p>;
   if (!project) return <p role="status" className="muted">詳細を読み込んでいます…</p>;
-  return <Inspector project={project} panel={panel} focusRequest={focusRequest} onPanel={onPanel} />;
+  return (
+    <>
+      {project.type === "synth" && <Instrument project={project} visible={panel === "instrument"} player={player} />}
+      <Inspector project={project} panel={panel} focusRequest={focusRequest} onPanel={onPanel} />
+    </>
+  );
 }
 
 function Details({ project, player, onCue }) {
@@ -271,6 +277,7 @@ function Details({ project, player, onCue }) {
         <ProjectInspector
           key={project.detail}
           summary={project}
+          player={player}
           panel={panel}
           focusRequest={view.focusRequest}
           onPanel={showPanel}

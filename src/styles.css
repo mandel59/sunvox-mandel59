@@ -1170,51 +1170,14 @@ h1 span {
   height: auto;
   aspect-ratio: 16/9;
 }
-.instrument-player .transport button:not(.stop),
+.instrument-player .transport,
 .instrument-player .progress {
   display: none;
-}
-.instrument-player .stop {
-  width: auto;
-  background: var(--tint);
-  padding: 0 18px;
-  border-radius: 24px;
-  color: var(--accent);
-  font-size: 14px;
 }
 .instrument-player .mixer {
   margin-left: auto;
 }
-.stable-audio {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  margin-right: 6px;
-  gap: 5px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--muted);
-  cursor: pointer;
-  white-space: nowrap;
-}
-.stable-audio input {
-  accent-color: var(--accent);
-  width: 16px;
-  height: 16px;
-  margin: 0;
-}
-.stable-audio:has(:checked) {
-  color: var(--accent);
-}
 .instrument-player {
+  grid-template-columns: minmax(0,1fr) auto auto;
   padding-block: 14px calc(14px + env(safe-area-inset-bottom));
-}
-@media (max-width:880px) {
-  .instrument-player .transport {
-    margin-inline: 8px;
-  }
-  .instrument-player .stop {
-    padding: 0 12px;
-    width: auto!important;
-  }
 }

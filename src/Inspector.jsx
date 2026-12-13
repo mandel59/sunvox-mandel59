@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { buildGraphLayout, graphNodeSize } from "./project-graph.js";
-import Instrument from "./Instrument.jsx";
 import "./inspector.css";
 
 const GRAPH_LABEL_INSET = 2;
@@ -1218,7 +1217,6 @@ function EmbeddedProject(
 }
 
 export default function Inspector({ project, panel, focusRequest, onPanel }) {
-  const synth = project.type === "synth";
 
   function selectModuleTarget(module) {
     if (module?._sectionId) {
@@ -1234,7 +1232,6 @@ export default function Inspector({ project, panel, focusRequest, onPanel }) {
   const properties = <ProjectPropertiesSection project={project} onSelectModuleTarget={selectModuleTarget} />;
   return (
     <>
-      {synth && <Instrument project={project} visible={panel === "instrument"} />}
       <div hidden={panel !== "info"}>
         <div className="section-grid">
           {properties}
