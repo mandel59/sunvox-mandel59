@@ -118,11 +118,12 @@ function ProjectActions({ project, player }) {
       {project.type === "project" && (
         <button
           className="primary"
+          aria-label={playText}
           onClick={() => player.toggle(project)}
           disabled={player.loading(project)}
         >
           <PlayIcon player={player} project={project} />
-          {playText}
+          <span>{playText}</span>
         </button>
       )}
       <a

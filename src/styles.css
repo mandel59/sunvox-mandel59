@@ -509,14 +509,14 @@ h1 span {
   flex-wrap: wrap;
 }
 .actions > * {
-  height: 46px;
+  height: 50px;
   font-size: 14px;
   font-weight: 650;
   border-radius: 44px;
 }
 .actions .primary {
-  min-width: 108px;
-  padding: 0 20px;
+  width: 120px;
+  white-space: nowrap;
 }
 .actions .download,
 .project-permalink {
@@ -525,7 +525,7 @@ h1 span {
   box-shadow: 0 1px 4px #31235c10;
 }
 .download {
-  padding: 0 18px;
+  padding: 0 22px;
   white-space: nowrap;
 }
 .download small {
@@ -537,6 +537,7 @@ h1 span {
 @container (max-width:900px) {
   .headline .download:has(small) {
     display: inline-grid;
+    padding-inline: 18px 24px;
     grid-template-columns: auto auto;
     align-content: center;
     line-height: 1.2;
@@ -547,7 +548,7 @@ h1 span {
   }
 }
 .project-permalink {
-  width: 46px;
+  width: 50px;
 }
 .project-permalink [role="status"] {
   position: absolute;
@@ -904,11 +905,8 @@ h1 span {
   .actions {
     gap: 8px;
   }
-  .download {
-    padding: 0 14px;
-  }
   .actions .primary {
-    min-width: 93px;
+    width: 104px;
   }
 }
 @container (max-width:625px) {
@@ -937,10 +935,6 @@ h1 span {
   .actions > * {
     font-size: 13px;
   }
-  .actions .primary {
-    min-width: 88px;
-    padding: 0 13px;
-  }
   .panels,
   .content {
     --tabs-height: 59px;
@@ -965,6 +959,14 @@ h1 span {
   }
   .notes h2 {
     font-size: 1.1rem;
+  }
+}
+@container (max-width:480px) {
+  .actions .primary {
+    width: 50px;
+  }
+  .actions .primary span {
+    display: none;
   }
 }
 @media (max-width:880px) {

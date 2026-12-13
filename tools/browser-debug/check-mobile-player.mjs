@@ -127,8 +127,18 @@ export async function checkMobilePlayer(browser, url) {
     await credits.waitFor({ state: "hidden" });
     assert.ok(await trigger.evaluate((el) => document.activeElement === el));
     assert.equal(await progress.inputValue(), "3");
+    const actions = page.locator(".headline .actions");
+    const actionLayout = () => actions.locator(":scope > *").evaluateAll((items) =>
+      items.map((item) => [item.offsetLeft, item.offsetTop, item.offsetWidth])
+    );
+    const start = actions.getByRole("button", { name: "再生", exact: true });
+    await start.waitFor();
+    assert.equal(await start.locator("span").isVisible(), false);
+    const idleLayout = await actionLayout();
     await play.tap();
     await at(short, 3);
+    await actions.getByRole("button", { name: "一時停止" }).waitFor();
+    assert.deepEqual(await actionLayout(), idleLayout, "keep action buttons in place on play");
 
     const cue = page.locator(".cue", { hasText: "フル版 0:30" });
     await cue.scrollIntoViewIfNeeded();
@@ -140,8 +150,11 @@ export async function checkMobilePlayer(browser, url) {
     assert.doesNotMatch(await page.locator(".generation-tools").textContent(), /15秒/);
     assert.ok(Math.abs(before - (await cue.boundingBox()).y) < 3, "keep the paragraph in view");
     assert.equal(new URLSearchParams(new URL(page.url()).hash.slice(1)).get("file"), full);
+    const playingLayout = await actionLayout();
     await play.tap();
     await page.waitForFunction(() => window.getPlayerState().isPaused);
+    await actions.getByRole("button", { name: "再開" }).waitFor();
+    assert.deepEqual(await actionLayout(), playingLayout, "keep action buttons in place on pause");
     const paused = await position();
     await page.waitForTimeout(260);
     assert.ok(Math.abs((await position()) - paused) < .2);
