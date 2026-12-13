@@ -132,10 +132,14 @@ function ProjectActions({ project, player }) {
   );
 }
 
-function ProjectInspector({ summary, panel, onPanel }) {
+function ProjectInspector({ summary, panel, focusRequest, onPanel }) {
   const [project, setProject] = useState(null);
   const [failed, setFailed] = useState(false);
+  // Load lazily, then keep the data so returning from notes can restore a deep scroll position.
+  const needsDetail = panel !== "notes" && !project;
   useEffect(() => {
+    if (!needsDetail) return;
+    setFailed(false);
     const controller = new AbortController();
     fetch(siteDataUrl(summary.detail), { signal: controller.signal }).then(async (response) => {
       if (!response.ok) throw Error("HTTP " + response.status);
@@ -146,16 +150,48 @@ function ProjectInspector({ summary, panel, onPanel }) {
       if (!controller.signal.aborted) setFailed(true);
     });
     return () => controller.abort();
-  }, [summary.detail, summary.path]);
+  }, [needsDetail, summary.detail, summary.path]);
+  if (panel === "notes") return null;
   if (failed) return <p role="alert">作品の詳細を読み込めませんでした。ページを再読み込みしてください。</p>;
   if (!project) return <p role="status" className="muted">詳細を読み込んでいます…</p>;
-  return <Inspector project={project} panel={panel} onPanel={onPanel} />;
+  return <Inspector project={project} panel={panel} focusRequest={focusRequest} onPanel={onPanel} />;
 }
 
 function Details({ project, player, onCue }) {
   const synth = project.type === "synth";
-  const [panel, setPanel] = useState(synth ? "instrument" : project.note ? "notes" : "info");
+  const [view, setView] = useState({ panel: synth ? "instrument" : project.note ? "notes" : "info" });
+  const { panel } = view;
   const nav = useRef(null);
+  const offsets = useRef(new Map());
+
+  function showPanel(next, focusRequest) {
+    const detail = nav.current.closest(".details");
+    const headerHeight = detail.querySelector(".details-header").offsetHeight;
+    let scrollTop = detail.scrollTop;
+    const offset = scrollTop - headerHeight;
+    offsets.current.set(panel, Math.max(0, offset));
+    // Keep a visible header in place. Once pinned, restore the panel's own reading position.
+    // scrollTop can be fractional while offsetHeight is rounded.
+    if (next === "instrument") scrollTop = 0;
+    else if (offset > -1) scrollTop = headerHeight + (offsets.current.get(next) ?? 0);
+    setView({ panel: next, focusRequest, scrollTop });
+  }
+
+  function selectTab(button, key) {
+    const bar = nav.current;
+    if (bar.scrollWidth > bar.clientWidth) {
+      const tab = button.getBoundingClientRect();
+      const bounds = bar.getBoundingClientRect();
+      if (tab.left < bounds.left) bar.scrollLeft += tab.left - bounds.left;
+      else if (tab.right > bounds.right) bar.scrollLeft += tab.right - bounds.right;
+    }
+    if (key !== panel) showPanel(key);
+  }
+
+  useLayoutEffect(() => {
+    if (view.scrollTop !== undefined) nav.current.closest(".details").scrollTop = view.scrollTop;
+  }, [view]);
+
   const info = project.project;
   const tabs = [
     ...(project.note ? [["notes", "制作ノート", BookOpen]] : []),
@@ -210,16 +246,7 @@ function Details({ project, player, onCue }) {
             key={key}
             data-panel={key}
             aria-pressed={panel === key}
-            onClick={(e) => {
-              setPanel(key);
-              e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
-              const detail = nav.current.closest(".details");
-              const headerHeight = detail.querySelector(".details-header").offsetHeight;
-              if (key === "instrument") detail.scrollTop = 0;
-              else if (detail.scrollTop > headerHeight || matchMedia("(max-width:880px)").matches) {
-                detail.scrollTop = headerHeight;
-              }
-            }}
+            onClick={(event) => selectTab(event.currentTarget, key)}
           >
             <Icon size={18} />
             {label}
@@ -241,9 +268,13 @@ function Details({ project, player, onCue }) {
             <div dangerouslySetInnerHTML={{ __html: project.note.html }} />
           </article>
         )}
-        {panel !== "notes" && (
-          <ProjectInspector key={project.detail} summary={project} panel={panel} onPanel={setPanel} />
-        )}
+        <ProjectInspector
+          key={project.detail}
+          summary={project}
+          panel={panel}
+          focusRequest={view.focusRequest}
+          onPanel={showPanel}
+        />
       </div>
     </>
   );

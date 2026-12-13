@@ -1217,8 +1217,7 @@ function EmbeddedProject(
   );
 }
 
-export default function Inspector({ project, panel, onPanel }) {
-  const [graphFocusRequest, setGraphFocusRequest] = useState();
+export default function Inspector({ project, panel, focusRequest, onPanel }) {
   const synth = project.type === "synth";
 
   function selectModuleTarget(module) {
@@ -1227,12 +1226,11 @@ export default function Inspector({ project, panel, onPanel }) {
       requestAnimationFrame(() => document.getElementById(module._sectionId)?.scrollIntoView({ block: "start" }));
     } else if (Number.isInteger(module?.index)) {
       const graphId = module._graphId ?? MAIN_MODULE_GRAPH_ID;
-      onPanel(graphId === MAIN_MODULE_GRAPH_ID ? "graph" : "embedded");
-      setGraphFocusRequest({ graphId, moduleIndex: module.index });
+      onPanel(graphId === MAIN_MODULE_GRAPH_ID ? "graph" : "embedded", { graphId, moduleIndex: module.index });
     }
   }
 
-  const graphProps = { project, focusRequest: graphFocusRequest, onSelectModuleTarget: selectModuleTarget };
+  const graphProps = { project, focusRequest, onSelectModuleTarget: selectModuleTarget };
   const properties = <ProjectPropertiesSection project={project} onSelectModuleTarget={selectModuleTarget} />;
   return (
     <>

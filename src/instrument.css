@@ -2,7 +2,6 @@
 .details:has(> .performance) {
   display: flex;
   flex-direction: column;
-  scroll-padding-top: 0;
 }
 .details-header.is-synth,
 .is-synth + .panels {
@@ -42,8 +41,8 @@
 .is-synth + .panels {
   padding-inline: 4cqw;
 }
-.is-synth + .panels button {
-  min-height: 54px;
+.is-synth ~ :is(.panels,.content) {
+  --tabs-height: 54px;
 }
 .performance {
   flex: 1;
@@ -719,8 +718,8 @@
     margin: 2px 0;
     line-height: 1.13;
   }
-  .is-synth + .panels button {
-    min-height: 44px;
+  .is-synth ~ :is(.panels,.content) {
+    --tabs-height: 44px;
   }
   .performance {
     padding: 6px;
@@ -740,7 +739,6 @@
     display: none;
   }
   .is-synth + .panels button {
-    min-height: 44px;
     flex-direction: row;
   }
   .details:has(> .performance) {

@@ -1,5 +1,51 @@
 import assert from "node:assert/strict";
 
+export async function checkPanelScroll(page) {
+  const details = page.locator(".details");
+  const tab = (key) => page.locator(`[data-panel="${key}"]`);
+  const scrollTo = (top) => details.evaluate((el, y) => { el.scrollTop = y; }, top);
+  const expectTop = async (expected, action) => {
+    const top = await details.evaluate((el) => el.scrollTop);
+    assert.ok(Math.abs(top - expected) <= 1, `${action}: expected ${expected}, got ${top}`);
+  };
+
+  await page.locator(".notes").waitFor();
+  const header = await page.locator(".details-header").evaluate((el) => el.offsetHeight);
+  await scrollTo(header + 240);
+  await tab("notes").tap();
+  await expectTop(header + 240, "tap the active tab");
+
+  // Hold the first inspector request so a jump during loading cannot go unnoticed.
+  const pending = Promise.withResolvers();
+  await page.route("**/site-data/project-*.json*", async (route) => {
+    await pending.promise;
+    await route.continue();
+  }, { times: 1 });
+  try {
+    await tab("info").tap();
+    await details.locator(".content > [role=status]").waitFor();
+    await expectTop(header, "loading with pinned tabs");
+  } finally {
+    pending.resolve();
+  }
+  await page.locator("#properties-heading").waitFor();
+  await expectTop(header, "loaded panel with pinned tabs");
+  await tab("notes").focus();
+  await expectTop(header, "focus a pinned tab");
+  await page.keyboard.press("Enter");
+  await expectTop(header + 240, "return to the reading position");
+
+  await scrollTo(header - 80);
+  await tab("score").tap();
+  await page.locator("#patterns-heading").waitFor();
+  await expectTop(header - 80, "partly visible header");
+  await scrollTo(header + 420);
+  await tab("notes").tap();
+  await expectTop(header, "keep tabs pinned when returning to a panel last viewed near the top");
+  await tab("score").tap();
+  await expectTop(header + 420, "return to the timeline");
+}
+
 export async function checkMobilePlayer(browser, url) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   page.setDefaultTimeout(8500);
@@ -121,6 +167,7 @@ export async function checkMobilePlayer(browser, url) {
     assert.equal(await page.locator(".headline h2").textContent(), "DOUBLE TAKE");
     await page.locator(".transport .stop").tap();
     await page.waitForFunction(() => !window.getPlayerState().isPlaying);
+    await checkPanelScroll(page);
     await page.locator('[data-panel="graph"]').tap();
     await page.locator(".graph-picker select").first().waitFor();
     assert.ok(requests.some((path) => path.startsWith("/site-data/project-")));
