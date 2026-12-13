@@ -358,10 +358,9 @@ SunVox runtime and instrument data retain the separate licenses described below.
 
 For all CC0 notices below, the dedication covers only copyright and related
 rights held by Ryusei Yamaguchi, if any. Third-party rights are unaffected.
-For example, AI-generated audio that reproduces a melody from an existing
-song or copies part of a recording may require separate permission to use
-in a video or redistribute as samples. See the [TIDEWIRE sample banks](recipes/samples/tidewire/)
-for examples and information about their source.
+Please review the [tools listed for each track](music-notes/tools.json)
+and their terms of use, then decide for yourself whether to use the track.
+See the [TIDEWIRE sample banks](recipes/samples/tidewire/) for their source.
 
 ### Human-authored instruments under [instruments/](instruments/)
 

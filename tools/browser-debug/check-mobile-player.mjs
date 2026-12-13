@@ -83,11 +83,7 @@ export async function checkMobilePlayer(browser, url) {
     assert.match(await credits.locator(".license-scope").textContent(), /Ryusei Yamaguchi.*第三者/);
     await credits.locator(".license-badge").tap();
     const cc0 = credits.locator("#license-zero[open]");
-    await cc0.getByRole("heading", { name: "AI 生成音源を使うときの注意" }).waitFor();
-    const guidance = await cc0.innerText();
-    assert.match(guidance, /メロディー.*元の曲の著作権/);
-    assert.match(guidance, /録音そのもの.*著作隣接権/);
-    assert.match(guidance, /別途許諾.*公開や配布の停止/);
+    await cc0.getByText(/「基本情報」.*生成・制作ツール.*ご自身の判断でご利用ください/).waitFor();
     assert.equal(await credits.locator("summary a").count(), 0);
     const disclosures = credits.locator("details");
     const count = await disclosures.count();

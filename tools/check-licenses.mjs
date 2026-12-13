@@ -63,10 +63,8 @@ const requiredPageTexts = [
   "Some music/ project files use modules by Aden Cheney (ACheney). Those modules are distributed under the ACheney modules MIT License.",
   "Ryusei Yamaguchi が保有する権利のみ",
   "第三者の権利はこの宣言の対象外です。",
-  "元の曲の著作権",
-  "演奏者やレコード製作者の著作隣接権",
-  "公開や配布の停止",
-  "Using those parts in a video or redistributing them as samples may require separate permission.",
+  "楽曲の「基本情報」に記載した生成・制作ツールとその利用規約をご確認のうえ、ご自身の判断でご利用ください。",
+  "Please review the tools listed under “基本情報” (Track Info) and their terms of use, then decide for yourself whether to use the track.",
   "For files under instruments/, generated/instruments/, and generated/music/, CC0 1.0 applies only to copyright and related rights held by Ryusei Yamaguchi, if any. Third-party rights are unaffected.",
 ];
 
