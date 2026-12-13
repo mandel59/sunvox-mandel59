@@ -71,6 +71,8 @@ export async function checkMobilePlayer(browser, url) {
   try {
     await page.goto(new URL("#file=" + short + "&t=3", url).href);
     await page.locator(".notes").waitFor();
+    assert.doesNotMatch(await page.locator(".headline").textContent(), /CC0|CC BY/);
+    assert.match(await page.locator(".generation-tools").textContent(), /Codex.*15秒/);
     assert.equal((await state()).isPlaying, false);
     assert.equal(await progress.inputValue(), "3");
     assert.ok(!requests.some((path) => /\/site-data\/(project-|sunvox-projects)/.test(path)));
@@ -78,6 +80,7 @@ export async function checkMobilePlayer(browser, url) {
     const trigger = page.getByRole("button", { name: "ライセンス", exact: true });
     await trigger.tap();
     assert.equal(await credits.locator(".license-selection strong").textContent(), "DOUBLE TAKE / 15s");
+    assert.match(await credits.locator(".license-scope").textContent(), /Ryusei Yamaguchi.*第三者/);
     await credits.locator(".license-badge").tap();
     assert.equal(await credits.locator("#license-zero").getAttribute("open"), "");
     assert.equal(await credits.locator("summary a").count(), 0);
@@ -128,6 +131,7 @@ export async function checkMobilePlayer(browser, url) {
     const before = (await cue.boundingBox()).y;
     await cue.tap();
     await at(full, 30);
+    assert.doesNotMatch(await page.locator(".generation-tools").textContent(), /15秒/);
     assert.ok(Math.abs(before - (await cue.boundingBox()).y) < 3, "keep the paragraph in view");
     assert.equal(new URLSearchParams(new URL(page.url()).hash.slice(1)).get("file"), full);
     await play.tap();

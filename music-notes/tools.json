@@ -1,0 +1,23 @@
+{
+  "generated/music/double-take.sunvox": [
+    {
+      "name": "Codex",
+      "role": "作曲と SunVox レシピの作成",
+      "url": "https://openai.com/codex/"
+    }
+  ],
+  "generated/music/double-take-15s.sunvox": [
+    {
+      "name": "Codex",
+      "role": "作曲と15秒ループのレシピ作成",
+      "url": "https://openai.com/codex/"
+    }
+  ],
+  "generated/music/yokai-overdrive.sunvox": [
+    {
+      "name": "Codex",
+      "role": "作曲と SunVox レシピの作成",
+      "url": "https://openai.com/codex/"
+    }
+  ]
+}

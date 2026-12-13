@@ -9,7 +9,7 @@ import flac from "../sunvox_lib/sunvox_lib/docs/license/libflac.txt?raw";
 import tremor from "../sunvox_lib/sunvox_lib/docs/license/tremor.txt?raw";
 import "./licenses.css";
 
-export function projectLicense(project) {
+function projectLicense(project) {
   if (project.path.startsWith("music/")) return "CC BY 4.0";
   if (/^(generated\/)?(music|instruments)\//.test(project.path)) return "CC0";
   return "Preview";
@@ -65,11 +65,16 @@ export default function Licenses({ project }) {
           </div>
           {selected
             ? (
-              <button className="license-badge" onClick={showSelected} aria-controls={selected} title="利用条件を表示">
+              <button className="license-badge" onClick={showSelected} aria-controls={selected} aria-describedby={license === "CC0" ? "selected-license-scope" : undefined} title="利用条件を表示">
                 {license === "CC0" ? "CC0 1.0" : license}
               </button>
             )
             : <span className="license-badge">プレビュー</span>}
+          {license === "CC0" && (
+            <p className="license-scope" id="selected-license-scope">
+              CC0 の対象は、Ryusei Yamaguchi が保有する著作権・著作隣接権に限られます。第三者の権利は含みません。
+            </p>
+          )}
         </div>,
         document.getElementById("license-selection"),
       )}

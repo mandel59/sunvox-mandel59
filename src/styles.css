@@ -486,14 +486,6 @@ h1 span {
   font-size: .78rem;
   letter-spacing: 1.35px;
 }
-.format span {
-  color: #605d78;
-  font-weight: 600;
-  letter-spacing: .3px;
-  border-left: 1px solid #c2bfd9;
-  padding-left: 12px;
-  margin-left: 5px;
-}
 .headline h2 {
   font-size: clamp(31px,5.25cqw,63px);
   line-height: 1.12;
@@ -605,6 +597,41 @@ h1 span {
 }
 .content .section-grid {
   grid-template-columns: minmax(0,1fr);
+}
+.notes + .generation-tools {
+  margin-top: 2rem;
+  max-width: 48rem;
+}
+.generation-tools dl {
+  margin: 12px 0 0;
+  border-block: 1px solid var(--line);
+  font-size: .92rem;
+}
+.generation-tools dl > div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 1rem;
+  padding-block: 11px;
+}
+.generation-tools dl > div + div {
+  border-top: 1px solid var(--line);
+}
+.generation-tools dt {
+  flex: 0 1 13rem;
+  font-weight: 650;
+}
+.generation-tools a {
+  text-underline-offset: .2em;
+}
+.generation-tools svg {
+  margin-left: .2em;
+  vertical-align: text-top;
+}
+.generation-tools dd {
+  flex: 1 1 15rem;
+  margin: 0;
+  color: #56546e;
 }
 .project-files {
   display: flex;

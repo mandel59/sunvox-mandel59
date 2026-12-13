@@ -29,14 +29,14 @@ export function parseMusicNote(path, text) {
 
 // Generated binaries may be absent in a fresh checkout. Use their distribution
 // records and match the exact repository paths used by the project index.
-export async function readMusicNotes(root = ROOT) {
+export async function readMusicMetadata(root = ROOT) {
   const directory = resolve(root, "music-notes");
   const [files, originals, manifest] = await Promise.all([
     readdir(directory),
     readdir(resolve(root, "music"), { recursive: true, withFileTypes: true }),
     readGeneratedManifest(root),
   ]);
-  const known = new Set(manifest.assets.map((asset) => asset.path));
+  const known = new Set(manifest.assets.filter(asset => asset.path.startsWith("generated/music/")).map(asset => asset.path));
   for (const entry of originals) {
     if (entry.isFile() && entry.name.endsWith(".sunvox")) {
       known.add(relative(root, resolve(entry.parentPath, entry.name)).replaceAll("\\", "/"));
@@ -55,7 +55,35 @@ export async function readMusicNotes(root = ROOT) {
       byProject.set(project, note);
     }
   }
-  return byProject;
+  const tools = new Map();
+  if (files.includes("tools.json")) {
+    const data = JSON.parse(await readFile(resolve(directory, "tools.json"), "utf8"));
+    if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("music-notes/tools.json: expected a project map");
+    for (const [path, list] of Object.entries(data)) {
+      const at = "music-notes/tools.json: " + path;
+      if (!known.has(path)) throw new Error(at + " is not a known music project");
+      if (!Array.isArray(list) || !list.length) throw new Error(at + " requires at least one tool");
+      const names = new Set();
+      for (const tool of list) {
+        if (typeof tool?.name !== "string" || !tool.name.trim() || names.has(tool.name.trim())) {
+          throw new Error(at + " requires unique, non-empty tool names");
+        }
+        names.add(tool.name.trim());
+        if (tool.role !== undefined && (typeof tool.role !== "string" || !tool.role.trim())) {
+          throw new Error(at + " has an invalid tool role");
+        }
+        if (tool.url !== undefined && (typeof tool.url !== "string" || !URL.canParse(tool.url) || new URL(tool.url).protocol !== "https:")) {
+          throw new Error(at + " requires an HTTPS tool URL");
+        }
+      }
+      tools.set(path, list);
+    }
+  }
+  return { notes: byProject, tools, manifest };
+}
+
+export async function readMusicNotes(root = ROOT) {
+  return (await readMusicMetadata(root)).notes;
 }
 
 // Only the build step renders repository-authored Markdown. Keep raw HTML and

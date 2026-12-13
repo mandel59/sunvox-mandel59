@@ -24,7 +24,8 @@ import { clock, Player, PlayIcon, usePlayer } from "./Player.jsx";
 import Instrument from "./Instrument.jsx";
 import Inspector from "./Inspector.jsx";
 import "./styles.css";
-import Licenses, { projectLicense } from "./Licenses.jsx";
+import Licenses from "./Licenses.jsx";
+import GenerationTools from "./GenerationTools.jsx";
 
 const PROJECT_INDEX_PATH = "site-data/library.json";
 const SITE_DATA_UPDATE_EVENT = "sunvox-site-data:update";
@@ -207,7 +208,6 @@ function Details({ project, player, onCue }) {
     ...(project.hasGraph ? [["graph", "モジュール", Workflow]] : []),
     ...(project.hasEmbedded ? [["embedded", "埋め込み", Layers]] : []),
   ];
-  const license = projectLicense(project);
   return (
     <>
       <div className={"details-header" + (synth ? " is-synth" : "")}>
@@ -216,8 +216,7 @@ function Details({ project, player, onCue }) {
           <Sleeve project={project} active={player.playing(project)} />
           <div className="headline">
             <div className="format">
-              {synth ? <Piano size={16} /> : <Music2 size={16} />} {synth ? "SUNSYNTH" : "SUNVOX"}{" "}
-              <span>{license}</span>
+              {synth ? <Piano size={16} /> : <Music2 size={16} />} {synth ? "SUNSYNTH" : "SUNVOX"}
             </div>
             <h2>{project.title}</h2>
             <div className="metadata">
@@ -274,6 +273,7 @@ function Details({ project, player, onCue }) {
             <div dangerouslySetInnerHTML={{ __html: project.note.html }} />
           </article>
         )}
+        {panel === "notes" && <GenerationTools tools={project.generationTools} />}
         <ProjectInspector
           key={project.detail}
           summary={project}

@@ -4,13 +4,13 @@ import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { deflateSync } from "node:zlib";
 
-import { readMusicNotes, renderMusicNote } from "./music-notes.mjs";
+import { readMusicMetadata, renderMusicNote } from "./music-notes.mjs";
 import { analyzeSunsynthFile, parseProbe } from "./sunsynth-characterize.mjs";
 import { withSunVoxSlot, loadProjectFromBuffer } from "./sunvox-node.mjs";
 import { buildOutlineFromFile } from "./sunvox-outline.mjs";
 import { loadEditRecipe } from "./sunvox-edit-recipe.mjs";
 import { loadMusicRecipe } from "./sunvox-music-recipe.mjs";
-import { isMusicCreationDate, readGeneratedManifest } from "./build-generated-assets.mjs";
+import { isMusicCreationDate } from "./build-generated-assets.mjs";
 
 const WORKSPACE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -518,11 +518,10 @@ function originalMusicDate(project) {
 }
 
 export async function collectSiteData(paths = DEFAULT_ROOTS, options = {}) {
-  const [files, generatedSourceRecipes, manifest, notes] = await Promise.all([
+  const [files, generatedSourceRecipes, { manifest, notes, tools }] = await Promise.all([
     findSunVoxFiles(paths),
     collectGeneratedSourceRecipes(options),
-    readGeneratedManifest(WORKSPACE_ROOT),
-    readMusicNotes(WORKSPACE_ROOT),
+    readMusicMetadata(WORKSPACE_ROOT),
   ]);
   const musicDates = new Map(manifest.assets.map(({ path, createdOn }) => [path, createdOn]));
   const projects = [];
@@ -538,6 +537,7 @@ export async function collectSiteData(paths = DEFAULT_ROOTS, options = {}) {
         loadProjectFromBuffer(module, bytes, { slot });
         return (module._sv_get_song_length_frames(slot) >>> 0) / sampleRate;
       });
+      if (tools.has(path)) project.generationTools = tools.get(path);
       if (notes.has(path)) project.note = renderMusicNote(notes.get(path));
       if (sourceRecipe) project.sourceRecipe = sourceRecipe;
       const createdOn = musicDates.get(path) ?? originalMusicDate(project);

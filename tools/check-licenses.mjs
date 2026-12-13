@@ -61,7 +61,9 @@ const requiredPageTexts = [
   "Files under generated/instruments/ are generated SunSynth assets. Codex and/or Claude Code produced the recipes under generated/recipes/, and project tooling builds the distributed .sunsynth files from those recipes.",
   "music/ files are distributed under CC BY 4.0.",
   "Some music/ project files use modules by Aden Cheney (ACheney). Those modules are distributed under the ACheney modules MIT License.",
-  "Files under instruments/, generated/instruments/, and generated/music/ are distributed under CC0 1.0.",
+  "Ryusei Yamaguchi が保有する権利のみ",
+  "第三者の権利はこの宣言の対象外です。",
+  "For files under instruments/, generated/instruments/, and generated/music/, CC0 1.0 applies only to copyright and related rights held by Ryusei Yamaguchi, if any. Third-party rights are unaffected.",
 ];
 
 if (!noticeMatch) {

@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { parseMusicNote, readMusicNotes, renderMusicNote } from "../tools/music-notes.mjs";
+import { parseMusicNote, readMusicMetadata, readMusicNotes, renderMusicNote } from "../tools/music-notes.mjs";
 
 const source = (project) => `---
 projects:
@@ -98,4 +98,29 @@ test("only explicit cues link to playback, preserving the version even at zero s
   assert.throws(() => invalid("&t=-1"), /invalid project or timestamp/);
   assert.throws(() => renderMusicNote({...article, projects: []}), /invalid project or timestamp/);
   assert.doesNotMatch(renderMusicNote({...article, markdown: "# title\n**0:30**"}).html, /<a /);
+});
+
+test("tool credits work without a note and validate project paths, names and links", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "music-tools-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const dir = join(root, "music-notes");
+  await Promise.all(["music", "music-notes", "generated/manifests/music"].map(d => mkdir(join(root, d), { recursive: true })));
+  await writeFile(join(root, "music/original.sunvox"), "");
+  await writeFile(join(root, "generated/manifests/music/a.json"), JSON.stringify({
+    path: "generated/music/a.sunvox", outputId: "a", recipe: "generated/recipes/music/a.mjs",
+    sha256: "b".repeat(64), bytes: 1,
+  }));
+  const put = data => writeFile(join(dir, "tools.json"), JSON.stringify(data));
+  const list = [{ name: "Sampler" }, { name: "FX", role: "編集", url: "https://example.org/" }];
+  await put({ "music/original.sunvox": list });
+  const { notes, tools } = await readMusicMetadata(root);
+  assert.equal(notes.size, 0);
+  assert.deepEqual(tools.get("music/original.sunvox"), list);
+  assert.equal(tools.has("generated/music/a.sunvox"), false);
+  await put({ "music/missing.sunvox": list });
+  await assert.rejects(readMusicMetadata(root), /not a known music project/);
+  for (const bad of [[], [{}], [{ name: " " }], [...list, list[0]], [{ name: "x", role: 3 }], [{ name: "x", url: "javascript:bad()" }]]) {
+    await put({ "generated/music/a.sunvox": bad });
+    await assert.rejects(readMusicMetadata(root), /tools\.json/);
+  }
 });

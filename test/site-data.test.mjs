@@ -47,10 +47,15 @@ test("site data is generated deterministically from checked-in SunVox files", as
   const files = playerFiles(actual);
   const { projects } = JSON.parse(files.get("site-data/library.json"));
   assert.equal(projects.length, actual.projects.length);
+  const credits = path => projects.find(p => p.path === path).generationTools;
+  assert.equal(credits("generated/music/double-take.sunvox")[0].name, "Codex");
+  assert.match(credits("generated/music/double-take-15s.sunvox")[0].role, /15秒/);
+  assert.equal(credits("instruments/mandel59 SuperSaw.sunsynth"), undefined);
   assert.equal(projects.find(p => p.title === "DOUBLE TAKE")?.duration, 123.75);
   for (const [i, summary] of projects.entries()) {
     const {note, ...detail} = expected.projects[i];
     assert.deepEqual(summary.note, note);
+    assert.deepEqual(summary.generationTools, detail.generationTools);
     assert.equal(summary.path, detail.path);
     assert.ok(!("modules" in summary) && !("patterns" in summary));
     assert.deepEqual(JSON.parse(files.get(summary.detail)), detail);

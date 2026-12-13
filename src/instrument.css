@@ -70,10 +70,6 @@
     font-size: 10px;
     letter-spacing: 1px;
   }
-  .is-synth .format span {
-    margin: 0;
-    padding-left: 8px;
-  }
   .is-synth .format svg {
     display: none;
   }

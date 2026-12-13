@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { buildGraphLayout, graphNodeSize } from "./project-graph.js";
+import GenerationTools from "./GenerationTools.jsx";
 import "./inspector.css";
 
 const GRAPH_LABEL_INSET = 2;
@@ -1235,6 +1236,7 @@ export default function Inspector({ project, panel, focusRequest, onPanel }) {
       <div hidden={panel !== "info"}>
         <div className="section-grid">
           {properties}
+          <GenerationTools tools={project.generationTools} />
           <CatalogSection catalog={project.catalog} />
           <div className="project-files">
             <code>{project.path}</code>

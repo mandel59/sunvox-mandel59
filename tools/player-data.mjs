@@ -18,6 +18,7 @@ export function playerFiles({ projects }) {
       createdOn,
       duration,
       note,
+      generationTools: item.generationTools,
       detail,
       project: project && { bpm: project.bpm },
       synth: synth && { type: synth.type },
