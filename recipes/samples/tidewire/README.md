@@ -17,6 +17,18 @@
 ## 権利の範囲
 
 この5音源とプロジェクトについて、Ryusei Yamaguchi が保有する著作権・著作隣接権に限り [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/legalcode.ja) を適用します。
-AI 生成音源には第三者が権利を持つ部分が含まれる可能性があります。第三者の権利はこの宣言の対象外です。
+第三者の権利はこの宣言の対象外です。
 
-[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) applies only to copyright and related rights held by Ryusei Yamaguchi, if any, in the project and these five recordings. AI-generated audio may contain material subject to third-party rights. Those rights are unaffected.
+### AI 生成音源を使うときの注意
+
+たとえば、AI が学習した曲をもとにサビの特徴的なメロディーを再現した場合、**元の曲の著作権**が関係します。
+
+AI が市販の音源からギターソロの録音そのものを複製した場合は、**演奏者やレコード製作者の著作隣接権**も関係します。
+
+こうした部分を動画の BGM に使ったり、サンプルとして再配布したりするには、別途許諾が必要な場合があります。必要な許諾を得ていないと、権利者から公開や配布の停止を求められることがあります。
+
+### Rights in AI-generated audio
+
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) applies only to copyright and related rights held by Ryusei Yamaguchi, if any, in the project and these five recordings. Third-party rights are unaffected.
+
+If AI reproduces a distinctive chorus melody from a song in its training data, the copyright in that song may apply. If AI copies the actual recording of a guitar solo from a commercial release, the performers and the producer of the recording may also have rights in that recording. Using those parts in a video or redistributing them as samples may require separate permission. Without it, rights holders may ask you to take down the video or stop distributing the samples.
