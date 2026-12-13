@@ -7,7 +7,27 @@ export async function checkMobileInstrument(browser, url) {
   page.on("pageerror", (error) => errors.push(error.message));
 
   try {
+    await page.addInitScript(() => {
+      window.bufferTargets = [];
+      const post = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = function(message, ...args) {
+        if (message.payload?.type === "engineStartAudio") window.bufferTargets.push(message.payload.bufferFrames);
+        return post.call(this, message, ...args);
+      };
+    });
     await page.goto(new URL("#file=instruments%2Fmandel59%20SuperSaw.sunsynth", url).href);
+    const stable = page.getByRole("checkbox", { name: "安定優先" });
+    const shared = await page.evaluate(() => crossOriginIsolated && typeof SharedArrayBuffer === "function");
+    if (shared) {
+      await stable.waitFor();
+      assert.equal(await stable.isChecked(), false);
+      assert.equal(await page.evaluate(() => window.bufferTargets.at(-1)), 1024);
+      await stable.tap();
+      await page.reload();
+      await stable.waitFor();
+      assert.equal(await stable.isChecked(), true);
+      assert.equal(await page.evaluate(() => window.bufferTargets.at(-1)), 2048);
+    }
     const keyboard = page.locator(".virtual-keyboard");
     const status = page.locator(".instrument-status output");
     const active = page.locator(".piano-key.is-active");
@@ -36,6 +56,10 @@ export async function checkMobileInstrument(browser, url) {
     const rail = await detune.locator(".fader-rail").boundingBox();
     const finger = { id: 3, x: rail.x + rail.width * .25, y: rail.y + rail.height / 2 };
     await touch("touchStart", c);
+    if (shared) {
+      await page.waitForFunction(() => window.testNotes.length > 0);
+      assert.equal(await page.evaluate(() => window.bufferTargets.at(-1)), 2048);
+    }
     await touch("touchStart", c, e);
     await touch("touchStart", c, e, finger);
     await touch("touchMove", c, e, { ...finger, x: rail.x + rail.width * .8, y: finger.y + 10 });
@@ -43,6 +67,7 @@ export async function checkMobileInstrument(browser, url) {
     assert.equal(await active.count(), 2);
     await touch("touchEnd");
     await page.locator(".piano-key.is-active").waitFor({ state: "hidden" });
+    if (shared) await stable.tap();
 
     // Engage Hold with another finger while C is still down. Browsers may suppress click.
     const hold = page.locator(".hold");
@@ -52,6 +77,7 @@ export async function checkMobileInstrument(browser, url) {
     await touch("touchEnd");
     assert.equal(await hold.getAttribute("aria-pressed"), "true");
     await page.waitForFunction(() => document.querySelector(".instrument-status output").textContent === "C4");
+    if (shared) assert.equal(await page.evaluate(() => window.bufferTargets.at(-1)), 1024);
     await value.fill("12345");
     await value.press("Enter");
     assert.equal(await detune.getAttribute("aria-valuenow"), "12345");

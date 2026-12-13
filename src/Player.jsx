@@ -61,7 +61,10 @@ export function usePlayer(projects, selected, cue) {
     if (playing(current) || paused(current)) return run(() => window.seekProject(seconds));
     if (current) return start(current, seconds);
   }
-  return { current, playing, paused, loading, toggle, stop, volume, setVolume, seek, start, error, setError };
+  const stableAudio = state.ready && window.getAudioTransportState?.().shared ? state.stableInstrumentAudio : null;
+  const setStableAudio = (enabled) => window.setStableInstrumentAudio(enabled)
+    .catch(() => setError("演奏設定を変更できませんでした。"));
+  return { current, playing, paused, loading, toggle, stop, volume, setVolume, stableAudio, setStableAudio, seek, start, error, setError };
 }
 
 export function PlayIcon({ player, project, size = 19 }) {
@@ -195,6 +198,16 @@ export function Player({ player, selected, onSelect, queue, onToggle, libraryOpe
           if (e.key === "Escape") setVolumeOpen(false);
         }}
       >
+        {!current && player.stableAudio != null && (
+          <label className="stable-audio" title="先読みを増やして音飛びを減らします。鍵盤の反応が少し遅くなります。">
+            <input
+              type="checkbox"
+              checked={player.stableAudio}
+              onChange={(e) => player.setStableAudio(e.target.checked)}
+            />
+            安定優先
+          </label>
+        )}
         <button
           className="icon mobile"
           aria-label="音量"

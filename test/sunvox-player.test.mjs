@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createSunVoxPlayer } from "../js/sunvox-player.js";
 
-function browser(t, { addModule = async () => {}, failWorker = false, suspended = false } = {}) {
+function browser(t, { addModule = async () => {}, failWorker = false, suspended = false, shared = false } = {}) {
   const workers = [], contexts = [], requests = [];
   class Context {
     state = suspended ? "suspended" : "running"; sampleRate = 44100; destination = {};
@@ -30,7 +30,7 @@ function browser(t, { addModule = async () => {}, failWorker = false, suspended 
     connect() {}
     disconnect() {}
   }
-  for (const [key, value] of Object.entries({ AudioContext: Context, Worker, AudioWorkletNode: Worklet, fetch: async (url) => { requests.push(String(url)); return { ok: true, arrayBuffer: async () => new TextEncoder().encode(String(url).endsWith("sunsynth") ? "SSYN" : "SVOX").buffer }; } })) {
+  for (const [key, value] of Object.entries({ crossOriginIsolated: shared, AudioContext: Context, Worker, AudioWorkletNode: Worklet, fetch: async (url) => { requests.push(String(url)); return { ok: true, arrayBuffer: async () => new TextEncoder().encode(String(url).endsWith("sunsynth") ? "SSYN" : "SVOX").buffer }; } })) {
     const descriptor = Object.getOwnPropertyDescriptor(globalThis, key);
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
     t.after(() => descriptor ? Object.defineProperty(globalThis, key, descriptor) : delete globalThis[key]);
@@ -169,7 +169,31 @@ test("cached notes and controller presets use native values and Worker batches",
   ]);
 });
 
-test("project buffering persists through preloads and notes, then returns to instrument latency", async (t) => {
+test("shared instruments keep their buffer preference across preloads, held keys and project playback", async (t) => {
+  const { workers } = browser(t, { shared: true });
+  const player = createSunVoxPlayer(options);
+  t.after(() => player.dispose());
+  const starts = () => workers[0].messages.filter((m) => m.type === "engineStartAudio").map((m) => m.bufferFrames);
+  await player.preloadSynth("voice.sunsynth");
+  assert.deepEqual(starts(), [1024]);
+  await player.setStableInstrumentAudio(true);
+  assert.equal(player.getPlayerState().stableInstrumentAudio, true);
+  assert.deepEqual(starts(), [1024], "changing the preference while idle must not start audio");
+  await player.playSynthNote("voice.sunsynth", 60);
+  assert.ok(starts().slice(1).every((size) => size === 2048));
+  await player.setStableInstrumentAudio(false);
+  assert.equal(starts().at(-1), 1024);
+  await player.loadAndPlay("song.sunvox");
+  const before = starts().length;
+  await player.setStableInstrumentAudio(true);
+  await player.playSynthNote("voice.sunsynth", 64);
+  assert.ok(starts().slice(before).every((size) => size === 4096));
+  await player.stopPlayback();
+  await player.playSynthNote("voice.sunsynth", 65);
+  assert.equal(starts().at(-1), 2048);
+});
+
+test("MessagePort uses project buffering through preloads and notes, then its own instrument default", async (t) => {
   const { workers } = browser(t);
   const player = createSunVoxPlayer(options);
   t.after(() => player.dispose());

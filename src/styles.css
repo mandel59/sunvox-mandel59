@@ -1185,6 +1185,27 @@ h1 span {
 .instrument-player .mixer {
   margin-left: auto;
 }
+.stable-audio {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-right: 6px;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.stable-audio input {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.stable-audio:has(:checked) {
+  color: var(--accent);
+}
 .instrument-player {
   padding-block: 14px calc(14px + env(safe-area-inset-bottom));
 }

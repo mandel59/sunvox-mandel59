@@ -1,6 +1,13 @@
 import { createSunVoxPlayer } from "./sunvox-player.js";
 
+const stableAudioKey = "sunvox.stableInstrumentAudio";
+function readStableAudio() {
+  try { return localStorage.getItem(stableAudioKey) === "true"; }
+  catch { return false; }
+}
+
 const player = createSunVoxPlayer({
+  stableInstrumentAudio: readStableAudio(),
   runtimeBaseUrl: new URL("sunvox_lib/sunvox_lib/js/lib/", window.location.href),
   onStateChange: (detail) => window.dispatchEvent(new CustomEvent("sunvox-player-state", { detail })),
   onReady: () => window.dispatchEvent(new Event("sunvox-player-api-ready")),
@@ -19,6 +26,11 @@ window.stopPlayback = player.stopPlayback;
 window.setMasterVolume = player.setMasterVolume;
 window.getMasterVolume = player.getMasterVolume;
 window.getAudioTransportState = player.getAudioTransportState;
+window.setStableInstrumentAudio = async (enabled) => {
+  await player.setStableInstrumentAudio(enabled);
+  try { localStorage.setItem(stableAudioKey, String(enabled)); }
+  catch { /* Keep the setting for this session when storage is unavailable. */ }
+};
 window.preloadProject = player.preloadProject;
 window.preloadSynth = player.preloadSynth;
 window.playSynthNote = player.playSynthNote;

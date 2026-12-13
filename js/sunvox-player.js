@@ -1,8 +1,9 @@
 import { createSunVoxEngine, SV_TIME_MAP_FRAMECNT } from "@mandel59/sunvox-web";
 
 // Music playback must survive Worker timer jitter and batched device callbacks.
-// Instrument-only output keeps the Engine's smaller interactive buffer.
 const PROJECT_BUFFER_FRAMES = 4096;
+const INSTRUMENT_BUFFER_FRAMES = 1024;
+const STABLE_BUFFER_FRAMES = 2048;
 
 /** Site playback policy. The Engine and all six slots belong exclusively to this instance. */
 export function createSunVoxPlayer(options = {}) {
@@ -10,7 +11,10 @@ export function createSunVoxPlayer(options = {}) {
   const engine = createSunVoxEngine(options);
   const resourceBase = new URL(options.resourceBaseUrl ?? globalThis.location?.href ?? import.meta.url);
   const abort = new AbortController();
-  const state = { ready: false, isPlaying: false, isPaused: false, isLoading: false, loadedPath: "", loadingPath: "" };
+  const state = {
+    ready: false, isPlaying: false, isPaused: false, isLoading: false, loadedPath: "", loadingPath: "",
+    stableInstrumentAudio: options.stableInstrumentAudio === true,
+  };
   const slots = Array.from({ length: 6 }, (_, slot) => ({ slot, url: "", loaded: false, moduleIndex: -1, notes: new Map(), lastUsed: 0 }));
   const [project, staging, ...synths] = slots;
   const presets = new Map();
@@ -68,10 +72,17 @@ export function createSunVoxPlayer(options = {}) {
     }));
     for (const result of await engine.batch(commands)) checked(result, "sv_set_module_ctl_value");
   }
+  function startOutput() {
+    if (state.isPlaying || tailDraining) return engine.startAudio({ bufferFrames: PROJECT_BUFFER_FRAMES });
+    // MessagePort already queues 2048 frames. Choose the shared target even on the first start.
+    if (!globalThis.crossOriginIsolated || typeof SharedArrayBuffer !== "function") return engine.startAudio();
+    const bufferFrames = state.stableInstrumentAudio ? STABLE_BUFFER_FRAMES : INSTRUMENT_BUFFER_FRAMES;
+    return engine.startAudio({ bufferFrames });
+  }
   function initialize() {
     assertAlive();
     // Retry resume synchronously in each caller's gesture, even after automatic preload.
-    const audio = engine.startAudio({ bufferFrames: state.isPlaying || tailDraining ? PROJECT_BUFFER_FRAMES : undefined });
+    const audio = startOutput();
     if (!initialization) {
       initialization = (async () => {
         await audio;
@@ -200,6 +211,12 @@ export function createSunVoxPlayer(options = {}) {
     getPlayerState: () => ({ ...state }),
     getMasterVolume: () => masterVolume,
     getAudioTransportState: () => engine.getAudioTransportState(),
+    async setStableInstrumentAudio(enabled) {
+      assertAlive();
+      emit({ stableInstrumentAudio: enabled });
+      // Apply to held keys without waking idle output or cancelling silence detection.
+      if (!state.isPlaying && !tailDraining && synths.some((s) => s.notes.size)) await startOutput();
+    },
     async setMasterVolume(volume) {
       assertAlive();
       masterVolume = Number.isFinite(volume) ? Math.max(0, Math.min(256, Math.round(volume))) : 256;
@@ -297,7 +314,7 @@ export function createSunVoxPlayer(options = {}) {
         await clearTail();
         if (noteRequests.get(key) !== request) return;
         // Schedule at the next render position in the Worker, without a clock round trip.
-        await engine.startAudio({ bufferFrames: state.isPlaying ? PROJECT_BUFFER_FRAMES : undefined });
+        await startOutput();
         if (noteRequests.get(key) !== request) { await armIdleStop(); return; }
         slot.notes.set(key, note);
         const nativeNote = Math.max(1, Math.min(127, Math.round(note) + 1));

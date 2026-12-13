@@ -185,7 +185,10 @@ UI work does not run in either audio processing path.
   at the cost of input latency. Omitting the option restores the interactive
   default (512 frames with shared memory, 2048 over MessagePort). The site's
   Player uses 4096 frames (about 93 ms at 44.1 kHz) for music and retains that
-  target for simultaneous synth notes; instrument-only output uses the default.
+  target for simultaneous synth notes. For standalone instruments the site
+  queues 1024 shared frames (about 23 ms), or 2048 (about 46 ms) with
+  **安定優先** enabled next to the volume control. The preference is saved
+  locally. MessagePort always uses the 2048-frame instrument default.
 - `pauseAudio()` stops rendering and discards queued output, retaining the
   AudioContext and slots. `startAudio()` resumes it.
 - `pauseAudioWhenSilent({ seconds = 0.75, threshold = 0.00003 })` arms a
