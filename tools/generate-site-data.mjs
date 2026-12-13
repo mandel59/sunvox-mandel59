@@ -7,7 +7,8 @@ import { deflateSync } from "node:zlib";
 import { readMusicMetadata, renderMusicNote } from "./music-notes.mjs";
 import { analyzeSunsynthFile, parseProbe } from "./sunsynth-characterize.mjs";
 import { withSunVoxSlot, loadProjectFromBuffer } from "./sunvox-node.mjs";
-import { buildOutlineFromFile } from "./sunvox-outline.mjs";
+import { parseContainer } from "./sunvox-codec.mjs";
+import { buildOutline } from "./sunvox-outline.mjs";
 import { loadEditRecipe } from "./sunvox-edit-recipe.mjs";
 import { loadMusicRecipe } from "./sunvox-music-recipe.mjs";
 import { isMusicCreationDate } from "./build-generated-assets.mjs";
@@ -527,12 +528,13 @@ export async function collectSiteData(paths = DEFAULT_ROOTS, options = {}) {
   const projects = [];
   const catalogEntries = [];
   for (const file of files) {
-    const outline = await buildOutlineFromFile(file);
     const path = relativeWorkspacePath(file);
+    const bytes = await readFile(file);
+    const outline = buildOutline(parseContainer(bytes), { sourceName: path });
     const sourceRecipe = generatedSourceRecipes.get(path);
     const project = documentSummary(outline, path);
+    project.bytes = bytes.byteLength;
     if (project.type === "project") {
-      const bytes = await readFile(file);
       project.duration = await withSunVoxSlot({}, ({ module, slot, sampleRate }) => {
         loadProjectFromBuffer(module, bytes, { slot });
         return (module._sv_get_song_length_frames(slot) >>> 0) / sampleRate;

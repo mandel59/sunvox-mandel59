@@ -89,7 +89,16 @@ function readLocation(hash = location.hash) {
   return { path: params.get("file"), seconds: Number.isFinite(seconds) && seconds >= 0 ? seconds : 0 };
 }
 
+function downloadSize(bytes) {
+  if (!Number.isSafeInteger(bytes) || bytes < 0) return "";
+  if (bytes < 1000) return `${bytes} B`;
+  const kb = Math.round(bytes / 100) / 10;
+  if (kb < 1000) return `${kb} KB`;
+  return `${(bytes / 1_000_000).toFixed(2)} MB`;
+}
+
 function ProjectActions({ project, player }) {
+  const size = downloadSize(project.bytes);
   const [copyLabel, setCopyLabel] = useState("");
   const timer = useRef();
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -116,9 +125,16 @@ function ProjectActions({ project, player }) {
           {playText}
         </button>
       )}
-      <a className="download" aria-label="ダウンロード" download href={project.path} title={project.path}>
+      <a
+        className="download"
+        aria-label={size ? `ダウンロード ${size}` : "ダウンロード"}
+        download
+        href={project.path}
+        title={size ? `${project.path} (${project.bytes.toLocaleString("ja-JP")} バイト)` : project.path}
+      >
         <Download size={18} />
         <span>ダウンロード</span>
+        {size && <small>{size}</small>}
       </a>
       <button
         className="project-permalink icon"

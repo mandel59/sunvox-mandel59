@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
@@ -57,6 +57,7 @@ test("site data is generated deterministically from checked-in SunVox files", as
     assert.deepEqual(summary.note, note);
     assert.deepEqual(summary.generationTools, detail.generationTools);
     assert.equal(summary.path, detail.path);
+    assert.equal(summary.bytes, statSync(summary.path).size, summary.path);
     assert.ok(!("modules" in summary) && !("patterns" in summary));
     assert.deepEqual(JSON.parse(files.get(summary.detail)), detail);
   }

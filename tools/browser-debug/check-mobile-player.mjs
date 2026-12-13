@@ -71,6 +71,9 @@ export async function checkMobilePlayer(browser, url) {
   try {
     await page.goto(new URL("#file=" + short + "&t=3", url).href);
     await page.locator(".notes").waitFor();
+    const download = page.locator(".actions .download");
+    assert.equal(await download.getAttribute("href"), short);
+    assert.equal(await download.locator("small").innerText(), "5.42 MB");
     assert.doesNotMatch(await page.locator(".headline").textContent(), /CC0|CC BY/);
     assert.match(await page.locator(".generation-tools").textContent(), /Codex.*15秒/);
     assert.equal((await state()).isPlaying, false);
@@ -132,6 +135,8 @@ export async function checkMobilePlayer(browser, url) {
     const before = (await cue.boundingBox()).y;
     await cue.tap();
     await at(full, 30);
+    assert.equal(await download.getAttribute("href"), full);
+    assert.equal(await download.locator("small").innerText(), "6.46 MB");
     assert.doesNotMatch(await page.locator(".generation-tools").textContent(), /15秒/);
     assert.ok(Math.abs(before - (await cue.boundingBox()).y) < 3, "keep the paragraph in view");
     assert.equal(new URLSearchParams(new URL(page.url()).hash.slice(1)).get("file"), full);

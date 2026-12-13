@@ -526,6 +526,25 @@ h1 span {
 }
 .download {
   padding: 0 18px;
+  white-space: nowrap;
+}
+.download small {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+@container (max-width:900px) {
+  .headline .download:has(small) {
+    display: inline-grid;
+    grid-template-columns: auto auto;
+    align-content: center;
+    line-height: 1.2;
+    row-gap: 1px;
+  }
+  .headline .download svg {
+    grid-row: span 2;
+  }
 }
 .project-permalink {
   width: 46px;

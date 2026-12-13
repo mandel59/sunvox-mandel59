@@ -13,6 +13,7 @@ export function playerFiles({ projects }) {
     const positions = new Set(item.modules.filter((m) => m.position).map((m) => m.index));
     return {
       path,
+      bytes: item.bytes,
       title,
       type,
       createdOn,
