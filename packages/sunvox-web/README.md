@@ -180,6 +180,10 @@ UI work does not run in either audio processing path.
 - `startAudio()` starts/resumes continuous output and cancels a pending silence
   stop. Call it directly in a user gesture. Preparing audio while autoplay is
   suspended does not wait for permission; later calls retry resume.
+- `resumeAudio()` retries playback on an existing suspended AudioContext without
+  starting a render loop or changing the queue. Its promise can stay pending
+  until a user gesture allows playback. Call it again on touch release if the
+  initial press did not grant playback. Keep preloading independent of this wait.
 - `startAudio({ bufferFrames })` selects a target queue of 256..8192 frames.
   Larger queues tolerate Worker scheduling delays and batched device callbacks,
   at the cost of input latency. Omitting the option restores the interactive

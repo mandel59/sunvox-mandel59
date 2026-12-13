@@ -9,9 +9,18 @@ export async function checkMobileInstrument(browser, url) {
   try {
     await page.addInitScript(() => {
       window.bufferTargets = [];
+      window.noteEvents = [];
+      const connect = AudioWorkletNode.prototype.connect;
+      AudioWorkletNode.prototype.connect = function(...args) {
+        window.instrumentContext = this.context;
+        return connect.apply(this, args);
+      };
       const post = Worker.prototype.postMessage;
       Worker.prototype.postMessage = function(message, ...args) {
         if (message.payload?.type === "engineStartAudio") window.bufferTargets.push(message.payload.bufferFrames);
+        for (const { method, args } of message.payload?.commands ?? []) {
+          if (method === "sv_send_event") window.noteEvents.push(args[2]);
+        }
         return post.call(this, message, ...args);
       };
     });
@@ -53,13 +62,40 @@ export async function checkMobileInstrument(browser, url) {
     }
     const c = await keyPoint(1, 48);
     const e = await keyPoint(2, 52);
+    // On Android, the first press can leave audio suspended until pointerup.
+    await page.waitForFunction(() => window.getPlayerState().ready);
+    await page.evaluate(async () => {
+      const ctx = window.instrumentContext;
+      await ctx.suspend();
+      const allowed = Promise.withResolvers();
+      document.addEventListener("pointerup", () => {
+        ctx.resume = () => AudioContext.prototype.resume.call(ctx).then(allowed.resolve);
+      }, { capture: true, once: true });
+      ctx.resume = () => allowed.promise;
+      window.noteEvents = [];
+    });
+    await touch("touchStart", e);
+    await active.waitFor();
+    await touch("touchCancel");
+    await active.waitFor({ state: "hidden" });
+    await touch("touchStart", c);
+    await active.waitFor();
+    await touch("touchEnd");
+    await page.waitForFunction(() => window.noteEvents.includes(128));
+    assert.deepEqual(await page.evaluate(() => window.noteEvents), [49, 128]);
+    await page.evaluate(() => {
+      delete window.instrumentContext.resume;
+      window.testNotes = [];
+    });
+    if (shared) {
+      assert.equal(await page.evaluate(() => window.bufferTargets.at(-1)), 2048);
+      await stable.tap();
+      assert.equal(await stable.isChecked(), false);
+    }
+
     const rail = await detune.locator(".fader-rail").boundingBox();
     const finger = { id: 3, x: rail.x + rail.width * .25, y: rail.y + rail.height / 2 };
     await touch("touchStart", c);
-    if (shared) {
-      await page.waitForFunction(() => window.testNotes.length > 0);
-      assert.equal(await page.evaluate(() => window.bufferTargets.at(-1)), 2048);
-    }
     await touch("touchStart", c, e);
     await touch("touchStart", c, e, finger);
     await touch("touchMove", c, e, { ...finger, x: rail.x + rail.width * .8, y: finger.y + 10 });
@@ -67,7 +103,6 @@ export async function checkMobileInstrument(browser, url) {
     assert.equal(await active.count(), 2);
     await touch("touchEnd");
     await page.locator(".piano-key.is-active").waitFor({ state: "hidden" });
-    if (shared) await stable.tap();
 
     // Engage Hold with another finger while C is still down. Browsers may suppress click.
     const hold = page.locator(".hold");

@@ -558,6 +558,8 @@ export default function Instrument({ project, visible }) {
       return;
     }
     activeNotesRef.current.delete(note);
+    // Only a normal release should replay a short tap after audio unlocks.
+    if (!allowHold) pendingStartsRef.current.delete(note);
     if (!pendingStartsRef.current.has(note)) window.stopSynthNote?.(note);
     publishActiveNotes();
   }
@@ -776,7 +778,10 @@ export default function Instrument({ project, visible }) {
                 startInputNote(pointerSourceId(event.pointerId), note);
               }}
               onPointerMove={handlePointerMove}
-              onPointerUp={(event) => stopInputNote(pointerSourceId(event.pointerId))}
+              onPointerUp={(event) => {
+                if (pendingStartsRef.current.size) void window.resumeInstrumentAudio?.().catch(() => {});
+                stopInputNote(pointerSourceId(event.pointerId));
+              }}
               onPointerCancel={(event) => stopInputNote(pointerSourceId(event.pointerId), false)}
               onLostPointerCapture={(event) => stopInputNote(pointerSourceId(event.pointerId), false)}
               onKeyDown={(event) => {

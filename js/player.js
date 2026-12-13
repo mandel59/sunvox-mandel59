@@ -33,6 +33,7 @@ window.setStableInstrumentAudio = async (enabled) => {
 };
 window.preloadProject = player.preloadProject;
 window.preloadSynth = player.preloadSynth;
+window.resumeInstrumentAudio = player.resumeAudio;
 window.playSynthNote = player.playSynthNote;
 window.stopSynthNote = player.stopSynthNote;
 window.stopInstrumentNotes = player.stopInstrumentNotes;

@@ -107,6 +107,8 @@ export interface SunVoxEngine extends EngineMethods {
   render(frames: number, options?: { input?: Float32Array; latency?: number; time?: number }): Promise<BufferResult<Float32Array>>;
   /** Connect/resume output. Target queue: 256..8192 frames; default 512 shared / 2048 MessagePort. */
   startAudio(options?: { bufferFrames?: number }): Promise<void>;
+  /** Resume an existing suspended context. May wait for user activation. Leaves rendering unchanged. */
+  resumeAudio(): Promise<void>;
   /** Disconnect output; this does not change any slot's transport state. */
   stopAudio(): Promise<void>;
   /** Stop rendering and clear queued audio, retaining the context for a later startAudio(). */

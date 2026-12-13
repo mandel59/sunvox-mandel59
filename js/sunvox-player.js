@@ -211,6 +211,7 @@ export function createSunVoxPlayer(options = {}) {
     getPlayerState: () => ({ ...state }),
     getMasterVolume: () => masterVolume,
     getAudioTransportState: () => engine.getAudioTransportState(),
+    resumeAudio: engine.resumeAudio,
     async setStableInstrumentAudio(enabled) {
       assertAlive();
       emit({ stableInstrumentAudio: enabled });
@@ -269,8 +270,8 @@ export function createSunVoxPlayer(options = {}) {
     },
     async stopPlayback() {
       ++loadSerial;
-      if (!state.ready) return false;
       cancelNotes();
+      if (!state.ready) return false;
       return booleanResult(async () => {
         await stopSynths();
         if (state.isPlaying) {
@@ -308,6 +309,10 @@ export function createSunVoxPlayer(options = {}) {
       const request = (noteRequests.get(key) ?? 0) + 1;
       noteRequests.set(key, request);
       await initialize();
+      // Keep note-on pending until the context can consume it. Do not block
+      // preloads, other keys or stop requests on browser autoplay permission.
+      await engine.resumeAudio();
+      if (disposed || noteRequests.get(key) !== request) return false;
       return booleanResult(() => enqueue(async () => {
         const slot = await loadSynth(url);
         if (noteRequests.get(key) !== request) return;

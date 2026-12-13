@@ -7,11 +7,13 @@ function browser(t, { addModule = async () => {}, failWorker = false, suspended 
   class Context {
     state = suspended ? "suspended" : "running"; sampleRate = 44100; destination = {};
     audioWorklet = { addModule };
+    waiting = [];
     constructor() { contexts.push(this); }
     async close() { this.closed = true; }
     async resume() {
-      if (suspended && !this.allowed) return new Promise(() => {});
+      if (suspended && !this.allowed) return new Promise((resolve) => this.waiting.push(resolve));
       this.state = "running";
+      for (const resolve of this.waiting.splice(0)) resolve();
     }
   }
   class Worker {
@@ -104,6 +106,41 @@ test("automatic preload prepares a suspended context and retries resume on later
   await player.loadAndPlay("music/song.sunvox");
   assert.equal(contexts[0].state, "running");
   await player.dispose();
+});
+
+test("a suspended first touch waits for release without blocking preparation or starting a second output", async (t) => {
+  const { contexts, workers } = browser(t, { suspended: true, shared: true });
+  const player = createSunVoxPlayer(options);
+  t.after(() => player.dispose());
+  await player.preloadSynth("voice.sunsynth");
+  const note = player.playSynthNote("voice.sunsynth", 60);
+  const events = () => workers[0].messages.flatMap((m) => m.commands ?? []).filter((c) => c.method === "sv_send_event");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(events().length, 0);
+  assert.equal(await player.preloadSynth("other.sunsynth"), true);
+  contexts[0].allowed = true;
+  await player.resumeAudio();
+  assert.equal(await note, true);
+  assert.deepEqual(events().map((c) => c.args[2]), [61]);
+  assert.equal(contexts.length, 1);
+  assert.equal(workers.length, 1);
+});
+
+test("a stop or a change of instrument cancels a touch waiting for audio permission", async (t) => {
+  const { contexts, workers } = browser(t, { suspended: true });
+  const player = createSunVoxPlayer(options);
+  t.after(() => player.dispose());
+  await player.preloadSynth("voice.sunsynth");
+  const first = player.playSynthNote("voice.sunsynth", 60);
+  await new Promise((resolve) => setImmediate(resolve));
+  await player.stopSynthNote(60);
+  const second = player.playSynthNote("voice.sunsynth", 62);
+  await new Promise((resolve) => setImmediate(resolve));
+  await player.stopPlayback();
+  contexts[0].allowed = true;
+  await player.resumeAudio();
+  assert.deepEqual(await Promise.all([first, second]), [false, false]);
+  assert.ok(!workers[0].messages.some((m) => m.commands?.some((c) => c.method === "sv_send_event" && c.args[2] < 128)));
 });
 
 test("Player owns its Engine, preserves project volume and sends only generic commands", async (t) => {

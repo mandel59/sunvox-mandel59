@@ -84,11 +84,18 @@ export function createSunVoxEngine(options = {}) {
     return request({ type: "call", command: { method, args } });
   }
 
+  // A touch may grant playback only on release. Retry in that gesture without
+  // restarting the render loop or changing its buffering and idle policy.
+  async function resumeAudio() {
+    if (disposed) throw new Error("SunVox engine disposed");
+    if (context?.state === "suspended") await context.resume();
+  }
+
   function ensureAudio() {
     if (disposed) return Promise.reject(new Error("SunVox engine disposed"));
     if (startingAudio) {
       // Retry directly in each caller's gesture, including after automatic preload.
-      if (context?.state === "suspended") void context.resume().catch(() => {});
+      void resumeAudio().catch(() => {});
       return startingAudio;
     }
     startingAudio = (async () => {
@@ -163,7 +170,7 @@ export function createSunVoxEngine(options = {}) {
   }
 
   const api = Object.freeze({
-    initialize, dispose, call, startAudio, pauseAudio, stopAudio, setOutputGain, getAudioTransportState,
+    initialize, dispose, call, startAudio, resumeAudio, pauseAudio, stopAudio, setOutputGain, getAudioTransportState,
     pauseAudioWhenSilent: ({ seconds = 0.75, threshold = 0.00003 } = {}) => request({ type: "pauseAudioWhenSilent", seconds, threshold }),
     batch: (commands, batchOptions = {}) => request({ type: "batch", commands, eventTime: batchOptions.eventTime }),
     render: (frames, renderOptions = {}) => request({ ...renderOptions, type: "render", frames }),
