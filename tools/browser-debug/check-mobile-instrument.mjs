@@ -155,17 +155,23 @@ export async function checkMobileInstrument(browser, url) {
       );
       const origin = await title.boundingBox();
       assert.ok(Math.abs(origin.x + origin.width / 2 - width / 2) < 1);
+      const icon = await page.locator(".instrument-status svg").boundingBox();
+      const checkbox = shared ? await stable.boundingBox() : null;
+      assert.ok(icon && icon.width > 0 && (!shared || icon.x + icon.width <= checkbox.x));
       await page.keyboard.down("s");
       await page.waitForFunction(() => document.querySelector(".instrument-status output").textContent === "C#4");
       assert.deepEqual(await title.boundingBox(), origin);
+      if (shared) assert.deepEqual(await stable.boundingBox(), checkbox);
       await page.keyboard.down("d");
       await page.keyboard.down("g");
       await page.waitForFunction(() =>
         document.querySelector(".instrument-status output").textContent === "C#4 D#4 F#4"
       );
       assert.deepEqual(await title.boundingBox(), origin);
+      if (shared) assert.deepEqual(await stable.boundingBox(), checkbox);
       for (const key of ["s", "d", "g"]) await page.keyboard.up(key);
       assert.equal(await status.textContent(), "演奏待機");
+      if (shared) assert.deepEqual(await stable.boundingBox(), checkbox);
     }
     await page.keyboard.press("Escape");
     assert.equal(await title.count(), 0);

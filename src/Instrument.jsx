@@ -3,6 +3,7 @@ import {
   AudioLines,
   ChevronLeft,
   ChevronRight,
+  CircleAlert,
   Hand,
   Maximize2,
   Minimize2,
@@ -642,9 +643,11 @@ export default function Instrument({ project, visible, player }) {
     <section hidden={!visible} aria-label="楽器" className={"instrument" + (expanded ? " expanded" : "")}>
       <div className="instrument-header">
         <div className="instrument-feedback">
-          <div className="instrument-status" data-active={activeNotes.size > 0}>
-            <AudioLines size={21} />
-            <output>{status}</output>
+          <div className="instrument-status" data-active={activeNotes.size > 0} title={status}>
+            {keyboardStatus === "Unavailable"
+              ? <CircleAlert size={20} color="#ffa99f" aria-hidden="true" />
+              : <AudioLines size={20} aria-hidden="true" />}
+            <output className="visually-hidden">{status}</output>
           </div>
           {player.stableAudio != null && (
             <label className="stable-audio" title="楽器単独で演奏するときの先読みを増やします。曲の再生中は曲の設定を使います。">

@@ -169,13 +169,14 @@
   color: #ffa99f;
 }
 .instrument-feedback {
-  margin-right: auto;
-  gap: 14px;
+  flex: 1;
+  container: feedback / inline-size;
 }
 .stable-audio {
   flex: none;
   display: flex;
   align-items: center;
+  margin-left: 12px;
   gap: 5px;
   min-height: 42px;
   cursor: pointer;
@@ -195,24 +196,34 @@
   color: var(--light);
 }
 .instrument-status {
+  flex: none;
   color: var(--light);
-  font-size: 13px;
-  gap: 10px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.instrument-status output,
-.patch-title {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 .instrument-status[data-active=true] {
   color: #6ff2ca;
 }
+@container feedback (max-width:104px) {
+  .instrument-status svg {
+    width: 16px;
+  }
+  .stable-audio {
+    margin-left: 6px;
+    gap: 3px;
+    font-size: 11px;
+  }
+}
+@container feedback (max-width:86px) {
+  .stable-audio {
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+  }
+}
 /* Reserve equal space on either side, independent of the current chord. */
 .patch-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   position: absolute;
   left: 50%;
   translate: -50% 0;
@@ -520,11 +531,6 @@
     gap: 5px;
     font-size: 12px;
   }
-  .instrument-status {
-    font-size: 12px;
-    gap: 6px;
-    padding-left: 4px;
-  }
   .expanded .instrument-header {
     padding-top: 24px;
     height: 78px;
@@ -710,38 +716,12 @@
   white-space: nowrap;
 }
 @container stage (max-width:470px) {
-  .instrument-feedback {
-    gap: 6px;
-  }
-  .instrument-status svg {
-    display: none;
-  }
   .instrument-header:has(.control-pages) button {
     width: 38px;
     padding: 0;
   }
   .instrument-header:has(.control-pages) button span {
     display: none;
-  }
-}
-@container stage (max-width:395px) or ((min-width:552px) and (max-height:339px)) {
-  .instrument-feedback:has(.stable-audio) {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
-    max-width: 100%;
-  }
-  .instrument-feedback .instrument-status {
-    max-width: 100%;
-    font-size: 11px;
-    padding: 0;
-  }
-  .instrument-feedback .instrument-status svg {
-    display: none;
-  }
-  .stable-audio {
-    min-height: 23px;
-    font-size: 11px;
   }
 }
 @container stage (max-width:335px) {
@@ -844,10 +824,6 @@
     padding-top: 0;
     height: 54px;
   }
-  .instrument-status {
-    font-size: 12px;
-    gap: 4px;
-  }
   .instrument-header button {
     padding: 0;
     width: 34px;
@@ -939,10 +915,6 @@
   }
   .instrument:not(.expanded) .control-pages {
     font-size: 11px;
-  }
-  .instrument:not(.expanded) .stable-audio {
-    font-size: 10px;
-    gap: 3px;
   }
   .instrument .hold svg {
     display: none;

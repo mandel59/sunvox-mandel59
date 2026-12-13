@@ -206,10 +206,13 @@ export async function checkMobilePlayer(browser, url) {
     await page.locator(".project-button", { hasText: "mandel59 SuperSaw.sunsynth" }).tap();
     const instrument = page.locator(".instrument");
     await instrument.locator(".hold").tap();
+    const stable = instrument.getByRole("checkbox", { name: "安定優先" });
+    const shared = await page.evaluate(() => window.getAudioTransportState().shared);
+    const beforeNote = shared ? await stable.boundingBox() : null;
     await instrument.locator('[data-note="48"]').tap();
     await page.waitForFunction(() => document.querySelector(".instrument-status output").textContent === "C4");
-    if (await page.evaluate(() => window.getAudioTransportState().shared)) {
-      const stable = instrument.getByRole("checkbox", { name: "安定優先" });
+    if (shared) {
+      assert.deepEqual(await stable.boundingBox(), beforeNote, "keep the checkbox still during Hold");
       await stable.tap();
       assert.equal(await stable.isChecked(), true);
     }
