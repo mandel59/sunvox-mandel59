@@ -8,7 +8,10 @@
 ## Branches and Deployment
 
 - `main` は Cloudflare Workers static assets (`https://sunvox-projects.ryusei.dev/`) のデプロイ対象として扱う。
-- Cloudflare への公開はローカルで `npm run cloudflare:deploy` を明示的に実行する。CI は品質チェック専用とし、push / merge で自動デプロイしない。
+- 公開方針の決定、配布権限の確認、ライセンスの選択、文面の了承、GitHub への push / merge は、いずれも本番デプロイの承認を兼ねない。「公開する」「CC0 で公開する」だけで本番に反映しない。
+- まずローカルで変更・検証し、対象サイト、候補コミット、変更内容、検証結果をユーザーに提示する。ユーザーがその候補を本番へデプロイすることを明示的に承認するまで、ここで止める。候補が変わったら変更点を提示して再度承認を待つ。
+- 承認を得た場合に限り、対象の `main` コミットの完全な SHA を指定して、ローカルで `npm run cloudflare:deploy -- --approved-commit=<SHA>` を実行する。承認を推測して引数を補ったり、Wrangler を直接実行して手順を迂回したりしない。
+- 承認前のデプロイ検証は `npm run cloudflare:deploy -- --dry-run` に限る。CI は品質チェック専用とし、push / merge で自動デプロイしない。
 - 旧 GitHub Pages は `main:/docs` の転送専用ページだけを branch publisher で公開する。custom domain は設定せず HTML から HTTPS の新 URL に転送する。Cloudflare の DNS は維持する。
 - デプロイ時は対象の main commit と Wrangler の Version ID、公開確認の結果を Issue に記録する。
 - `main` に入れる変更は、公開してよいサイト内容、配布物、ドキュメント、品質ゲートを通した実装に限定する。

@@ -474,16 +474,35 @@ the intended account locally with `CLOUDFLARE_ACCOUNT_ID`; this value does not
 need to be registered in GitHub. An API token is optional for local automation,
 using `CLOUDFLARE_API_TOKEN` in the local environment.
 
-For each release, choose the reviewed `main` commit and record its ID:
+### Review before deployment
+
+Prepare the candidate locally and run the checks without publishing.
 
 ```sh
-jj log -r main --no-graph
-# In the workspace containing that reviewed main revision:
+git rev-parse HEAD
 npm run cloudflare:deploy -- --dry-run
-npm run cloudflare:deploy
 ```
 
-`cloudflare:deploy` runs the local quality gate first, including full generated
+Show the site URL, candidate commit, changes and test results to the owner.
+Wait for explicit approval to deploy that revision to production. A decision
+to release a song, a license choice, a content review or a merge does not
+authorize deployment. If the candidate changes, present it for approval again.
+
+### Deploy the approved revision
+
+From a clean checkout of the approved `main` commit, replace the placeholder
+below with the full Git SHA the owner approved.
+
+```sh
+npm run cloudflare:deploy -- --approved-commit=FULL_APPROVED_SHA
+```
+
+The command checks the SHA against both `HEAD` and local `main`, and checks
+for uncommitted changes before and after the quality checks. The argument
+guards against accidental releases. The person running the command is
+responsible for obtaining approval.
+
+Both modes run the local quality gate, including full generated
 asset regeneration, manifest hash checks, tests, the frontend build and built
 license notices. Wrangler runs only after these checks succeed, deploying the
 fresh `dist/` and the Worker together. `--dry-run` checks the Worker bundle and

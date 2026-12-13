@@ -1,6 +1,6 @@
 # Generated Music Promotion
 
-`main` is deployed publicly. A music file is eligible for
+The public site is deployed from reviewed `main` commits. A music file is eligible for
 `generated/music/` only after its track or small coherent pack completes a
 focused promotion Issue. Draft location alone must never imply distribution
 approval.
@@ -38,6 +38,8 @@ and its manifest entries move to promoted paths:
    path to exactly one recipe and the focused source Issue.
 6. **Distribution approval:** record an explicit decision that the track may
    appear on the public site and in distributed repository artifacts.
+   Before deploying, obtain separate approval for the specific release as
+   described in the [deployment procedure](../README.md#generated-assets-and-deployment).
 
 Promotion should contain one track or a small pack with one purpose. Split the
 Issue when tracks need different listening decisions, provenance, or release
