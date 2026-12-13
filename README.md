@@ -356,6 +356,11 @@ The code in [sunvox-web](packages/sunvox-web/LICENSE) and
 Copyright (c) 2026 Ryusei Yamaguchi (@mandel59).
 SunVox runtime and instrument data retain the separate licenses described below.
 
+For all CC0 notices below, the dedication covers only copyright and related
+rights held by Ryusei Yamaguchi, if any. AI-generated material may be subject
+to third-party rights, which remain unaffected. See the [TIDEWIRE sample
+banks](recipes/samples/tidewire/) for their provenance and scope.
+
 ### Human-authored instruments under [instruments/](instruments/)
 
 Created by Ryusei Yamaguchi (@mandel59). Distributed under

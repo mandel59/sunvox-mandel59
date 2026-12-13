@@ -18,7 +18,7 @@ Human-authored recipes belong under `recipes/`.
 - `instruments/` and `music/`: rebuilt distribution outputs.
 
 The distributed files in `generated/instruments/` and `generated/music/` are
-released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) to the extent of the copyright and related rights held by Ryusei Yamaguchi, if any. Third-party rights are unaffected.
 
 ```sh
 npm run generated:build

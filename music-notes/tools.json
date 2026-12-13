@@ -19,5 +19,27 @@
       "role": "作曲と SunVox レシピの作成",
       "url": "https://openai.com/codex/"
     }
+  ],
+  "generated/music/tidewire.sunvox": [
+    {
+      "name": "ACE Music V1 Flash",
+      "role": "素材となる4曲をローカルで生成",
+      "url": "https://github.com/ACE-Music/ACE-Music-V1-Flash"
+    },
+    {
+      "name": "Codex",
+      "role": "サンプルの選定、配置、ミックスとレシピ作成",
+      "url": "https://openai.com/codex/"
+    },
+    {
+      "name": "FFmpeg / libvorbis",
+      "role": "音声の切り出し、速度調整、Ogg Vorbis 圧縮",
+      "url": "https://ffmpeg.org/"
+    },
+    {
+      "name": "SunVox Lib",
+      "role": "プロジェクトの再生検証と試聴音源の書き出し",
+      "url": "https://warmplace.ru/soft/sunvox/sunvox_lib.php"
+    }
   ]
 }
