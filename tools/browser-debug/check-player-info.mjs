@@ -17,12 +17,17 @@ export async function checkPlayerInfo(page, site, shot) {
     const url = site + "/video/" + slug + "/?t=4";
     await page.goto(url);
     await page.waitForFunction(() => document.querySelector("iframe")?.contentWindow.movie?.read().time === 4);
+    assert.match(await page.title(), / — Ryusei Video$/);
+    assert.ok(await page.getByRole("link", { name: "Ryusei Video ホーム" }).isVisible());
+    assert.doesNotMatch(await page.locator(".meta").innerText(), /Ryusei Yamaguchi/);
     assert.equal(await page.locator('a[href^="/video-media/"]').count(), 0);
     assert.ok(await open.locator("svg").isVisible());
     assert.equal(await open.locator("span").isVisible(), width > 680);
     assert.ok(await page.locator(".top").evaluate(el => el.scrollWidth <= el.clientWidth));
     await open.click();
     await info.waitFor();
+    assert.ok(await info.getByRole("heading", { name: "Ryusei Video", exact: true }).isVisible());
+    assert.ok(await info.getByText("Ryusei Yamaguchiの個人的なMV置き場です。", { exact: true }).isVisible());
     await shot("player-info-" + slug);
     assert.ok(await info.getByText("Powered by SunVox (modular synth & tracker)", { exact: true }).isVisible());
     const texts = await info.locator(".license-body").evaluateAll((items) =>

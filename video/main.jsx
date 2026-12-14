@@ -19,11 +19,11 @@ function readRoute() {
 function Header() {
   const help = useRef(null);
   return <header className="top">
-    <a className="brand" href="/video/" aria-label="SunVox Video ホーム">
+    <a className="brand" href="/video/" aria-label="Ryusei Video ホーム">
       <svg viewBox="0 0 40 36" aria-hidden="true">
         <path stroke="currentColor" strokeLinecap="round" strokeWidth="4.1" transform="skewX(-10)"
           d="M8 14v9 M14.5 8v21 M21 4v28 M27.5 9v18 M34 12v12 M40.5 16v5"/>
-      </svg>SunVox<span>Video</span>
+      </svg>Ryusei <span>Video</span>
     </a>
     <nav>
       <a href="/"><AudioLines size={18}/>楽曲プレイヤー<ArrowUpRight size={15}/></a>
@@ -130,10 +130,7 @@ function Viewing({ route, go, preferences, update }) {
         theater={theater} toggleTheater={() => update({ theater: !theater })}
         skip={videos.length > 1 ? (n) => move(n, player.playing) : null}/>
       <div className="meta">
-        <div className="byline">
-          <h1>{video.title}<span>{video.subtitle}</span></h1>
-          <p>{video.artist}</p>
-        </div>
+        <h1>{video.title}<span>{video.subtitle}</span></h1>
         <div className="actions">
           <a href={link} aria-label="楽曲を開く"><Music2/><span>楽曲を開く</span></a>
           <Share video={video}/>
@@ -166,7 +163,7 @@ function App() {
     return () => window.removeEventListener("popstate", change);
   }, []);
   useEffect(() => {
-    document.title = video ? video.title + " / " + video.subtitle + " — SunVox Video" : "SunVox Video";
+    document.title = (video ? video.title + " / " + video.subtitle + " — " : "") + "Ryusei Video";
     if (video) document.querySelector('meta[name="theme-color"]').content = video.theme.background;
   }, [video]);
   function go(item, autoplay, replace = false) {

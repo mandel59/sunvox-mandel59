@@ -51,8 +51,9 @@ export default function PlayerInfo() {
       </form>
       <div ref={body} className="info-body">
         <div className="info-intro">
-          <h3 lang="en">SunVox <span>Video</span></h3>
-          <p>ブラウザーで SunVox の楽曲を演奏し、音に合わせて WebGL 2 で映像を描きます。</p>
+          <h3 lang="en">Ryusei <span>Video</span></h3>
+          <p>Ryusei Yamaguchiの<span>個人的なMV置き場です。</span></p>
+          <p>ブラウザーで SunVox の楽曲を演奏し、<span>音に合わせて WebGL 2 で映像を描きます。</span></p>
           <div className="engine-credit" lang="en">
             <strong>Powered by SunVox (modular synth &amp; tracker)</strong>
             <p>Copyright (c) 2008 - 2026, Alexander Zolotov &lt;nightradio@gmail.com&gt;, WarmPlace.ru</p>

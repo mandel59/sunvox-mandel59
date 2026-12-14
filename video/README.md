@@ -1,4 +1,4 @@
-# SunVox Video
+# Ryusei Video
 
 [制作 #115](https://github.com/mandel59/sunvox-mandel59/issues/115) のローカル試写版。楽曲プレイヤーは `/`、動画プレイヤーは `/video/`。どの個別URLでも同一のReactアプリを読み込む。再生リストは通常のリンクなので、別タブで開く操作、URLのコピー、戻る・進むに対応する。
 

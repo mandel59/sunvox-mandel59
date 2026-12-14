@@ -169,7 +169,6 @@ input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border: none; b
 .meta { gap: 12px; margin-top: 22px; justify-content: space-between; }
 h1 { font-size: clamp(25px, 2.25vw, 36px); line-height: 1.35; letter-spacing: .015em; }
 h1 span { font-size: .57em; letter-spacing: .13em; font-weight: 550; margin-left: 16px; color: var(--accent); }
-.byline p { margin-top: 6px; color: var(--muted); font-size: 15px; }
 .actions { gap: 10px; }
 .actions > :is(button,a) {
   display: inline-flex; justify-content: center; align-items: center; gap: 8px;
@@ -296,7 +295,6 @@ kbd { background: #ffffff16; border-radius: 6px; padding: 4px 8px; font: inherit
   .actions span { display: none; }
   h1 { font-size: 22px; }
   h1 span { margin-left: 9px; font-size: 13px; letter-spacing: .075em; }
-  .byline p { font-size: 13px; margin-top: 4px; }
   .meta { margin-top: 16px; }
   aside, .wide aside { display: block; padding: 16px; margin-top: 22px; }
   .chapters, .wide .chapters { margin-top: 15px; padding-top: 18px; border-top: 1px solid var(--line); }
@@ -361,6 +359,8 @@ html:has(.player-info[open]) { overflow: hidden; }
 .info-intro h3 { margin: 0 0 7px; font-size: 25px; letter-spacing: -.03em; line-height: 1.2; }
 .info-intro h3 span { color: var(--accent); font-weight: 450; }
 .info-intro > p { color: #ffffffd9; }
+.info-intro > p span { display: inline-block; text-wrap: balance; }
+.info-intro > p + p { margin-top: 6px; color: var(--muted); font-size: 14px; }
 .engine-credit { border-left: 2px solid var(--accent); padding-left: 13px; margin-top: 18px; font-size: 14px; }
 .engine-credit p { font-size: 13px; line-height: 1.5; color: var(--muted); margin-top: 3px; }
 .info-body section { padding: 0 24px 14px; }
