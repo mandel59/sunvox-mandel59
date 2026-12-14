@@ -175,7 +175,7 @@ void wheel(P p,F r,F angle){
 }
 void wheels(F at){
   F y=859+3*bass,r=359+20*sinf(at*pi*.25f);
-  F phase=at*pi*1.5f;
+  F phase=at*pi*.87f;
   F pan=at*1600;
   for(int j=0;j<110;j++){
     F x=mod(rand1(j)*2200-pan*(.13f+rand1(j*11)),2250)-290;
@@ -213,12 +213,12 @@ void wheels(F at){
   }
   for(int j=0;j<4;j++){
     F x=o+j*872;
-    star({x,y},26+92*hiss,cream,.04,.46);
+    star({x,y},45+144*hiss,cream,.04,.46);
     for(int i=0;i<97;i++){
       F u=mod(at*(2.5f+rand1(i*4))+rand1(i*47+j),1);
-      F v=rand1(119+i)*530;
+      F v=rand1(119+i)*(490+220*hiss);
       auto pos=[&](F k){return P{x-635*k,y+237*k*k-v*k};};
-      line(pos(u),pos(u+.054f),1+4*hiss,(i%2?gold:pink)*(1-u),0);
+      line(pos(u),pos(u+.054f),2+5*hiss,(i%2?gold:pink)*(1-u),0);
       if(i%6==0)star(pos(u),12*(1-u)*hiss,cream);
     }
   }
