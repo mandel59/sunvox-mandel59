@@ -104,9 +104,12 @@ export default function Surface({ video, player, volume, adjust, theater, toggle
         <div className="notice" role="status">{notice || player.message || "読み込み中…"}</div>}
     <div className="transport">
       <div className="progress">
+        <div className="progress-track" aria-hidden="true" style={{ "--fill": (time / video.duration) * 100 + "%" }}>
+          {video.chapters.slice(1).map(([at]) =>
+            <i key={at} style={{ left: (at / video.duration) * 100 + "%" }}/>)}
+        </div>
         <input type="range" min="0" max={video.duration} value={time} step=".01"
           aria-label="再生位置" aria-valuetext={clock(time) + " / " + clock(video.duration)}
-          style={{ "--fill": (time / video.duration) * 100 + "%" }}
           onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); player.beginDrag(); }}
           onChange={(e) => (dragging ? player.setDrag : player.seek)(e.target.valueAsNumber)}
           onLostPointerCapture={(e) => player.finishDrag(e.currentTarget.valueAsNumber)}
@@ -116,8 +119,6 @@ export default function Surface({ video, player, volume, adjust, theater, toggle
               player.seek(time + (e.key === "ArrowLeft" ? -5 : 5));
             }
           }}/>
-        {video.chapters.slice(1).map(([at]) =>
-          <i key={at} style={{ left: (at / video.duration) * 100 + "%" }}/>)}
       </div>
       <div className="bar">
         {skip && <Action name="前の動画" onClick={() => skip(-1)}><SkipBack fill="currentColor"/></Action>}

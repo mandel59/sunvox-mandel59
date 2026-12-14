@@ -62,9 +62,20 @@ try {
   const pink = await accent();
   const chapters = page.locator(".chapters button");
   assert.equal(await chapters.count(), 14);
-  const markers = await page.locator(".progress i").evaluateAll(items => items.map(el => parseFloat(el.style.left)));
-  assert.equal(markers.length, 13);
-  markers.forEach((percent, i) => assert.ok(Math.abs(percent * 116 / 100 - (i + 1) * 8) < .001));
+  const checkMarkers = async () => {
+    const positions = await seek.evaluate(input => {
+      const bar = input.getBoundingClientRect();
+      const size = parseFloat(getComputedStyle(input).getPropertyValue("--thumb-size"));
+      return [...input.parentNode.querySelectorAll("i")].map(marker => {
+        const rect = marker.getBoundingClientRect();
+        const center = rect.left + rect.width / 2;
+        return (center - bar.left - size / 2) / (bar.width - size) * input.max;
+      });
+    });
+    assert.equal(positions.length, 13);
+    positions.forEach((time, i) => assert.ok(Math.abs(time - (i + 1) * 8) < .02, "marker at " + time));
+  };
+  await checkMarkers();
   await button("ミュート").click();
   await button("再生").click();
   await waitAt(.35);
@@ -107,6 +118,7 @@ try {
   const afterSeek = await playback();
   assert.ok(afterSeek.time > 27 && afterSeek.time < 31, "seek failed: " + afterSeek.time);
   await button("シアターモード").click();
+  await checkMarkers();
   await button("標準表示").click();
   if (await page.evaluate(() => document.fullscreenEnabled)) {
     await button("全画面").click();
