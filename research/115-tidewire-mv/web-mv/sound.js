@@ -2,6 +2,7 @@
 // at cue points. Render forward, retain the result in the host, never rewind a row.
 const RATE=44100, BLOCK=128, SLICE=441*BLOCK;
 let lib, ptr, base, ticks, total, end=0, target=0, busy=false;
+let renderedAt=-1;
 let lo=0,lo2=0,hi=0,bass=0,pluck=0,hiss=0;
 
 function check(n,name){
@@ -56,18 +57,26 @@ function pump(){
   busy=true;
   try{
     const start=end,n=Math.min(SLICE,total-end);
-    const left=new Float32Array(n),right=new Float32Array(n);
-    for(let j=0;j<n;j+=BLOCK){
-      const length=Math.min(BLOCK,n-j);
-      check(lib._sv_audio_callback(ptr,length,0,base+Math.floor((start+j)*ticks/RATE)),'callback');
-      const p=ptr>>2,pcm=lib.HEAPF32;
-      for(let i=0;i<length;i++){
+    // Keep two real samples past each boundary for Web Audio's resampler.
+    // The 128-frame callback that produced them remains at ptr and becomes
+    // the first block of the next slice. Never advance SunVox twice for it.
+    const padded=Math.min(n+2,total-start);
+    const left=new Float32Array(padded),right=new Float32Array(padded);
+    for(let j=0;j<padded;j+=BLOCK){
+      const at=start+j;
+      if(renderedAt!==at){
+        const length=Math.min(BLOCK,total-at);
+        check(lib._sv_audio_callback(ptr,length,0,base+Math.floor(at*ticks/RATE)),'callback');
+        renderedAt=at;
+      }
+      const p=ptr>>2,pcm=lib.HEAPF32,count=Math.min(BLOCK,padded-j);
+      for(let i=0;i<count;i++){
         left[j+i]=pcm[p+i*2];right[j+i]=pcm[p+i*2+1];
       }
     }
-    const control=levels(left,right);
+    const control=levels(left.subarray(0,n),right.subarray(0,n));
     end+=n;
-    postMessage({kind:'block',start,left,right,control},[left.buffer,right.buffer,control.buffer]);
+    postMessage({kind:'block',start,frames:n,left,right,control},[left.buffer,right.buffer,control.buffer]);
     if(end===total){
       lib._free(ptr);lib._sv_stop(0);lib._sv_close_slot(0);lib._sv_deinit();
       lib=null;close();return;

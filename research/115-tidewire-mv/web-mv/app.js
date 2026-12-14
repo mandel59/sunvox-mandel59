@@ -101,7 +101,11 @@ function queueBuffers(){
     const s=context.createBufferSource();s.buffer=buffer;s.connect(master);
     s.onended=()=>{live.delete(s);s.disconnect()};
     live.add(s);
+    // The right edge is exclusive. Leave the extra interpolation samples
+    // in the buffer, but never mix them with the next source.
+    const end=Math.min(at+span,total*rate);
     s.start(origin+(at+skip-startFrame)/rate,skip/rate);
+    s.stop(origin+(end-startFrame)/rate);
     nextIndex++;
   }
 }
@@ -123,7 +127,7 @@ function beginWhenReady(){
   statusText('');
   startFrame=Math.min(total*rate-1,Math.round(position*rate));
   nextIndex=Math.floor(startFrame/span);
-  origin=context.currentTime+.048;
+  origin=Math.ceil((context.currentTime+.048)*context.sampleRate)/context.sampleRate;
   queueBuffers();active=true;controls();showPosition(position,true);
   cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
 }
@@ -141,7 +145,7 @@ function receive({data:m}){
   buffer.copyToChannel(m.left,0);buffer.copyToChannel(m.right,1);
   envelope.set(m.control,Math.round(m.start*200/rate)*3);
   const exhausted=active&&context.currentTime>=origin+(generated-startFrame)/rate;
-  buffers.push(buffer);generated+=buffer.length;
+  buffers.push(buffer);generated+=m.frames;
   if(exhausted){
     position=m.start/rate;stopSources();
   }
