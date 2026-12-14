@@ -1,6 +1,5 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import MarkdownIt from "markdown-it";
 import { playPath } from "../src/play-routes.js";
 import { videoPath } from "../video/routes.js";
 
@@ -8,25 +7,9 @@ function cue(video, time) {
   const match = /^(\d+):([0-5]\d(?:\.\d+)?)$/.exec(time);
   const at = match ? Number(match[1]) * 60 + Number(match[2]) : NaN;
   if (!(at >= 0 && at < video.duration)) {
-    throw new Error(`Invalid timecode in ${video.slug} notes: ${time}`);
+    throw new Error(`Invalid timecode in ${video.slug} credits: ${time}`);
   }
   return { time, seconds: at, href: videoPath(video) + "?t=" + at };
-}
-
-// Keep the Markdown readable in the repository. Only the build turns the
-// timecodes into links, using the current site's base URL for shared scenes.
-const markdown = new MarkdownIt("zero").enable(["heading", "backticks"]);
-markdown.renderer.rules.code_inline = (tokens, index, options, video) => {
-  const { time, seconds, href } = cue(video, tokens[index].content);
-  return `<a href="${href}" data-seconds="${seconds}" aria-label="${time} の場面へ">${time}</a>`;
-};
-
-export function renderVideoNote(video, source) {
-  const text = source.replaceAll("\r\n", "\n").trim();
-  const [, title] = /^# (.+)\n/.exec(text) || [];
-  const body = text.slice(text.indexOf("\n") + 1).trim();
-  if (!title?.trim() || !body) throw new Error("Missing title or body in " + video.slug + " notes");
-  return { title: title.trim(), html: markdown.render(body, video) };
 }
 
 const fields = {
@@ -76,15 +59,10 @@ export function videoCredits(root, video, data) {
   return result;
 }
 
-export function withVideoNote(root, video) {
-  const base = resolve(root, "video-notes", video.slug);
-  const path = base + ".credits.json";
-  const credits = existsSync(path) ? videoCredits(root, video, JSON.parse(readFileSync(path, "utf8"))) : {};
-  const article = base + ".md";
-  const hasArticle = existsSync(article);
-  if (!hasArticle && !Object.keys(credits).length) return video;
-  const note = hasArticle
-    ? renderVideoNote(video, readFileSync(article, "utf8"))
-    : { title: "制作クレジット", html: "" };
-  return { ...video, note: { ...note, credits } };
+// Only the structured credits belong in the player. Markdown stays in Git.
+export function withVideoCredits(root, video) {
+  const path = resolve(root, "video-notes", video.slug + ".credits.json");
+  if (!existsSync(path)) return video;
+  const credits = videoCredits(root, video, JSON.parse(readFileSync(path, "utf8")));
+  return Object.keys(credits).length ? { ...video, credits } : video;
 }

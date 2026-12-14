@@ -10,7 +10,7 @@ import { updateCard, videoCard } from "../src/social-cards.js";
 import { usePlayback } from "./usePlayback.js";
 import Surface from "./Surface.jsx";
 import PlayerInfo from "./PlayerInfo.jsx";
-import VideoNotes from "./VideoNotes.jsx";
+import VideoCredits from "./VideoCredits.jsx";
 import "./video.css";
 
 const videos = __VIDEOS__;
@@ -158,7 +158,7 @@ function Viewing({ route, go, preferences, update, showTheme }) {
           <Share video={video}/>
         </div>
       </div>
-      {video.note && <VideoNotes note={video.note} player={player}/>}
+      {video.credits && <VideoCredits credits={video.credits} onSeek={jumpToScene}/>}
     </article>
     <aside>
       <Playlist video={video} select={(item) => go(item, player.playing)} playing={player.playing} auto={auto}
