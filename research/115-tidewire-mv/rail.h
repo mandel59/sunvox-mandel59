@@ -89,7 +89,6 @@ void car(F tail,F rail,F s,bool leading,bool back,bool pan){
     }
   }
   box(749,16,24,5,gold);box(32,109,18,6,gold);
-  if(s>.46f)glyphs(p(360,109),15*s,15*s,cream,{0,1,2,3});
 }
 void train(F nose,F rail,F s,int n){
   for(int i=n-1;i>=0;i--)car(nose-s*(816+831*i),rail,s,!i,i==n-1,s>1.5f&&i%2==0);

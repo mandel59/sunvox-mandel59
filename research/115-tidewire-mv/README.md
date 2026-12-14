@@ -7,8 +7,8 @@
 | 本編 | 映像 |
 | --- | --- |
 | 0:00 | 雨の車窓を先に見せる。朝の車窓と同じ位置に吊り革と電柱が来る |
-| 0:08 | 潮待ち駅に列車が入る。ホームの縁で台車を隠し、扉の下端を床に合わせた。路線名は窓の下の固定部分へ移した |
-| 0:16 | 夜の鉄橋を渡る。駅ではパンタグラフの上端に電線を通し、遠景ではパンタグラフを省略した |
+| 0:08 | 潮待ち駅に列車が入る。ホームの縁で台車を隠し、扉の下端を床に合わせた。車体の路線名を全車両から外し、駅名標は残した |
+| 0:16 | 窓の下の帯を無地にした列車が夜の鉄橋を渡る。駅ではパンタグラフの上端に電線を通し、遠景ではパンタグラフを省略した |
 | 0:32 | 車輪の径と軸を固定し、長い連結棒を外した。光の強弱に拍を移した |
 | 0:40 | 車輪の回転が鉄橋を一回転させる。海の水平線を残す |
 | 0:44 | 鉄橋から坑口へ切り替える。最初のフレームの露光に前のカットを含めない |
@@ -43,7 +43,7 @@ PowerShell でこのディレクトリから実行する。入力の参照先は
 
 ```powershell
 $root = Join-Path $HOME 'ws\sunvox-mandel59'
-$dest = Join-Path $root 'var\tidewire-mv\portal-print-review'
+$dest = Join-Path $root 'var\tidewire-mv\portal-plain-review'
 node portal-mix.mjs $root $dest
 if ($LASTEXITCODE -ne 0) { throw 'Mix failed' }
 $master = Join-Path $dest 'TIDEWIRE-Portal.wav'
