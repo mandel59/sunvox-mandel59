@@ -102,26 +102,36 @@ function assertDigest(asset, bytes) {
   }
 }
 
-async function assetsPresent(root, manifest) {
-  let present = true;
+async function restorePlan(root, manifest) {
+  const outputs = [];
+  const instruments = new Map();
   for (const asset of manifest.assets) {
     let bytes;
     try { bytes = await readFile(resolve(root, asset.path)); }
     catch (error) {
       if (error.code !== "ENOENT") throw error;
-      present = false;
+      outputs.push(asset);
       continue;
     }
     assertDigest(asset, bytes);
+    if (asset.path.endsWith(".sunsynth")) instruments.set(asset.path, bytes);
   }
+  return { outputs, instruments };
+}
+
+async function removeStaleOutputs(root, manifest) {
+  const keep = new Set(manifest.assets.map(asset => asset.path));
   for (const name of ASSET_DIRECTORIES) {
     const directory = `generated/${name}`;
     let files;
     try { files = await readdir(resolve(root, directory)); }
     catch (error) { if (error.code === "ENOENT") continue; throw error; }
-    if (files.some((file) => /\.(sunvox|sunsynth)$/u.test(file) && !manifest.assets.some((asset) => asset.path === `${directory}/${file}`))) present = false;
+    for (const file of files) {
+      if (/\.(sunvox|sunsynth)$/u.test(file) && !keep.has(`${directory}/${file}`)) {
+        await rm(resolve(root, directory, file));
+      }
+    }
   }
-  return present;
 }
 
 async function buildRecipeGroup(root, staging, recipePath, assets) {
@@ -154,22 +164,33 @@ export async function buildGeneratedAssets({ root = process.cwd(), outDir = root
   outDir = resolve(outDir);
   const manifest = await readGeneratedManifest(root);
   if (ifMissing && updateManifest) throw new Error("--if-missing and --update-manifest cannot be combined");
-  if (ifMissing && await assetsPresent(outDir, manifest)) return manifest;
+  const { outputs, instruments } = ifMissing
+    ? await restorePlan(outDir, manifest)
+    : { outputs: manifest.assets };
+  if (!outputs.length) {
+    await removeStaleOutputs(outDir, manifest);
+    return manifest;
+  }
   const staging = await mkdtemp(join(tmpdir(), "sunvox-generated-"));
   try {
     // Human-authored instrument inputs also belong to the isolated build root.
     try { await cp(resolve(root, "instruments"), resolve(staging, "instruments"), { recursive: true }); }
     catch (error) { if (error.code !== "ENOENT") throw error; }
-    // Instruments precede music; music reads dependencies only from staging.
+    // Restore verified dependencies into staging without running their recipes again.
+    if (instruments?.size) {
+      await mkdir(resolve(staging, "generated/instruments"), { recursive: true });
+      await Promise.all([...instruments].map(([path, bytes]) => writeFile(resolve(staging, path), bytes)));
+    }
+    // Instruments precede music. Music reads dependencies only from staging.
     const groups = new Map();
-    const ordered = [...manifest.assets].sort((a, b) => Number(a.path.endsWith(".sunvox")) - Number(b.path.endsWith(".sunvox")));
+    const ordered = [...outputs].sort((a, b) => Number(a.path.endsWith(".sunvox")) - Number(b.path.endsWith(".sunvox")));
     for (const asset of ordered) {
       if (!groups.has(asset.recipe)) groups.set(asset.recipe, []);
       groups.get(asset.recipe).push(asset);
     }
     for (const [recipe, assets] of groups) await buildRecipeGroup(root, staging, recipe, assets);
     const manifestUpdates = [];
-    for (const asset of manifest.assets) {
+    for (const asset of outputs) {
       const bytes = await readFile(resolve(staging, asset.path));
       if (!updateManifest) {
         assertDigest(asset, bytes);
@@ -181,17 +202,10 @@ export async function buildGeneratedAssets({ root = process.cwd(), outDir = root
         manifestUpdates.push(asset);
       }
     }
-    // Publish only after every build and hash check passes. Remove stale distributed outputs.
-    for (const name of ASSET_DIRECTORIES) {
-      const directory = `generated/${name}`;
-      await mkdir(resolve(outDir, directory), { recursive: true });
-      for (const file of await readdir(resolve(outDir, directory))) {
-        if (/\.(sunvox|sunsynth)$/u.test(file) && !manifest.assets.some((asset) => asset.path === `${directory}/${file}`)) {
-          await rm(resolve(outDir, directory, file));
-        }
-      }
-    }
-    for (const asset of manifest.assets) await copyFile(resolve(staging, asset.path), resolve(outDir, asset.path));
+    // Publish only after every build and hash check passes.
+    await removeStaleOutputs(outDir, manifest);
+    for (const name of ASSET_DIRECTORIES) await mkdir(resolve(outDir, "generated", name), { recursive: true });
+    for (const asset of outputs) await copyFile(resolve(staging, asset.path), resolve(outDir, asset.path));
     await writeManifestUpdates(root, manifestUpdates);
     return manifest;
   } finally {

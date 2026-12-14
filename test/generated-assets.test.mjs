@@ -4,7 +4,7 @@ import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
 
 const execFileAsync = promisify(execFile);
-import { cp, mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, mkdir, readFile, readdir, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import test from "node:test";
@@ -50,6 +50,28 @@ test("if-missing restores outputs, verifies existing bytes and rejects corruptio
   await buildGeneratedAssets({ root, ifMissing: true });
   await writeFile(resolve(root, asset.path), "corrupt");
   await assert.rejects(buildGeneratedAssets({ root, ifMissing: true }), /hash\/size mismatch/u);
+});
+
+test("if-missing restores only missing outputs and prunes stale files without rerunning valid recipes", async t => {
+  const { root, manifest } = await fixture(t, ["scratchAnalog", "scratchFMXTines"]);
+  const [kept, missing] = manifest.assets;
+  await buildGeneratedAssets({ root, ifMissing: true });
+  const original = await readFile(resolve(root, missing.path));
+  // An imported recipe can stay in Node's module cache even after removal.
+  const keptPath = resolve(root, kept.path);
+  await utimes(keptPath, 1_000_000_000, 1_000_000_000);
+  const mtime = (await stat(keptPath)).mtimeMs;
+  await rm(resolve(root, kept.recipe));
+  await rm(resolve(root, missing.path));
+  await buildGeneratedAssets({ root, ifMissing: true });
+  assert.deepEqual(await readFile(resolve(root, missing.path)), original);
+  assert.equal((await stat(keptPath)).mtimeMs, mtime);
+  const stale = resolve(root, "generated/instruments/stale.sunsynth");
+  await writeFile(stale, "old");
+  await rm(resolve(root, missing.recipe));
+  await buildGeneratedAssets({ root, ifMissing: true });
+  await assert.rejects(readFile(stale), { code: "ENOENT" });
+  assert.equal((await stat(keptPath)).mtimeMs, mtime);
 });
 
 test("mismatched regeneration leaves existing outputs and manifest entries untouched", async (t) => {

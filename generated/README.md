@@ -29,8 +29,10 @@ npm run generated:build -- --update-manifest
 
 The build runs only manifest-listed outputs, builds instruments before music,
 and checks all hashes in temporary staging before publishing outputs. It also
-removes stale distribution binaries. `--if-missing` verifies existing bytes
-and restores missing outputs; a mismatch fails and requires review.
+removes stale distribution binaries. `--if-missing` verifies existing bytes,
+stages verified instruments as dependencies and runs only missing outputs.
+A mismatch fails and requires review. The default command still rebuilds every
+listed output to verify the recipes.
 `--update-manifest` updates hashes and sizes for the explicit distribution
 list. It rewrites only records whose digest or size changes.
 
