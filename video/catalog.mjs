@@ -11,6 +11,7 @@ export const review = [
     artist: "Ryusei Yamaguchi",
     duration: 116,
     kind: "sunvox",
+    files: ["portal.sunvox", "scene.wasm", "sunvox.wasm", "sound-worker.js"],
     theme: { background: "#160f20", glow: "#833955", accent: "#ff98ba", secondary: "#ffca8c" },
     chapters: [
       [0, "雨の車窓"], [10, "潮待ち駅"], [25, "夜の鉄橋"], [44, "潮待隧道"],

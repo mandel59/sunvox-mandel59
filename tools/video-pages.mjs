@@ -23,6 +23,20 @@ export function validateVideos(videos) {
   }
 }
 
+export function videoFiles(video) {
+  if (video.kind === "sunvox" && !Array.isArray(video.files)) {
+    throw new Error("Missing video file list for " + video.slug);
+  }
+  const files = video.kind === "sunvox" ? ["index.html", ...video.files] : ["movie.mp4"];
+  files.push("poster.webp", "thumb.webp");
+  if (video.portrait) files.push("backdrop.webp");
+  if (files.some((file) => typeof file !== "string" || !/^[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)+$/.test(file)) ||
+      new Set(files).size !== files.length) {
+    throw new Error("Invalid or duplicate media filename for " + video.slug);
+  }
+  return files.sort();
+}
+
 function videoRequest(videos, dev) {
   return (req, res, next) => {
     const { pathname, search } = new URL(req.url, "http://localhost");
@@ -61,11 +75,7 @@ export function videoPages(root) {
       const publicDir = resolve(root, local ? "var/video-preview/public" : "public");
       for (const video of videos) {
         const media = resolve(publicDir, "video-media", video.slug);
-        const required = video.kind === "sunvox"
-          ? ["index.html", ...(video.files ?? ["portal.sunvox", "scene.wasm", "sunvox.wasm", "sound-worker.js"])]
-          : ["movie.mp4"];
-        if (video.portrait) required.push("backdrop.webp");
-        for (const file of [...required, "poster.webp", "thumb.webp"]) {
+        for (const file of videoFiles(video)) {
           if (!existsSync(resolve(media, file))) throw new Error("Missing video asset: " + video.slug + "/" + file);
         }
       }

@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite --config tools/vite.config.mjs",
     "build": "node tools/build.mjs",
-    "video:prepare": "node tools/browser-debug/prepare-video.mjs",
+    "video:prepare": "node --env-file-if-exists=var/video-tools.env tools/browser-debug/prepare-video.mjs",
+    "video:verify": "node tools/video-assets.mjs",
     "video:dev": "vite --config tools/vite.config.mjs --mode video-preview --host 127.0.0.1",
     "video:build": "node tools/build.mjs --video-preview",
     "video:preview": "vite preview --config tools/vite.config.mjs --mode video-preview --host 127.0.0.1",

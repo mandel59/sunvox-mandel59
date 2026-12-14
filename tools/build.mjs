@@ -16,6 +16,10 @@ const excluded = new Set([resolve(root, GENERATED_MANIFEST_DIRECTORY), resolve(r
 const staticDirectories = ["js", "music", "instruments", "generated", "sunvox", "sunvox_lib", "site-data"];
 
 const manifest = await buildGeneratedAssets({ ifMissing: true });
+if (videoPreview) {
+  const { verifyVideoAssets } = await import("./video-assets.mjs");
+  await verifyVideoAssets();
+}
 const data = await writeSiteData();
 
 await build({

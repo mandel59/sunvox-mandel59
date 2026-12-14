@@ -1,0 +1,8 @@
+# These source bytes are copied or embedded in hashed local MV packages.
+generated/recipes/video/**/*.js text eol=lf
+generated/recipes/video/**/*.html text eol=lf
+generated/recipes/video/**/*.css text eol=lf
+generated/recipes/video/**/*.frag text eol=lf
+generated/recipes/video/double-take/legacy/poster.cjs -text
+sunvox_lib/sunvox_lib/js/lib/sunvox.js text eol=lf
+sunvox_lib/sunvox_lib/docs/license/*.txt text eol=lf

@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "slug": "double-take",
+  "recipe": "generated/recipes/video/double-take/recipe.mjs",
+  "project": {
+    "path": "generated/music/double-take-15s.sunvox",
+    "sha256": "04a6cfb61dec7c7b7eee40ee4a5616afe3119a76d6aecdd4413f0b0a3daaae80",
+    "bytes": 5422713
+  },
+  "assets": [
+    {
+      "path": "video-media/double-take/atlas.js",
+      "sha256": "e5aaad7b241a807793fe34a62608fd137708b8e47fca7098e6472b95a72105b6",
+      "bytes": 4073
+    },
+    {
+      "path": "video-media/double-take/backdrop.webp",
+      "sha256": "6060b43fb9e99e6b478cb26dba6034cf7d193274294661861c96d9ec4de37580",
+      "bytes": 27070
+    },
+    {
+      "path": "video-media/double-take/graphics.js",
+      "sha256": "dc506babead2381fcf71661eaeda6696e5ff9b5a5802db4e3d035d297eaeac36",
+      "bytes": 5983
+    },
+    {
+      "path": "video-media/double-take/index.html",
+      "sha256": "784b22fa164245dc055300d2c7414ad3486c2e435ecac5473ea75d7d674e5f54",
+      "bytes": 1852
+    },
+    {
+      "path": "video-media/double-take/player.js",
+      "sha256": "c6de8eca2787c3e6391e37182c995ed43751198a85b21ea8882f96aef225a2ca",
+      "bytes": 5506
+    },
+    {
+      "path": "video-media/double-take/poster.webp",
+      "sha256": "f88b622966b239c38dda2ff3914e662ce88019bdf2651fbb01bb0384e2fb8393",
+      "bytes": 213716
+    },
+    {
+      "path": "video-media/double-take/scene.js",
+      "sha256": "ff289160e2af02352b1b45909e8b31428994a7e097295156ed7cef0963036524",
+      "bytes": 5599
+    },
+    {
+      "path": "video-media/double-take/sound-worker.js",
+      "sha256": "e669151ba7be3f46fc23b78e24707549482f8cd86fdf3281fbc887f0910885c3",
+      "bytes": 2489
+    },
+    {
+      "path": "video-media/double-take/thumb.webp",
+      "sha256": "3cb5e6fb9f59cec2bfcbe351ebd1f4218d05c54c1fd86da55d1f26b86054944a",
+      "bytes": 42764
+    }
+  ]
+}

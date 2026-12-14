@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "slug": "tidewire",
+  "recipe": "generated/recipes/video/tidewire/recipe.mjs",
+  "project": {
+    "path": "generated/music/tidewire.sunvox",
+    "sha256": "0cfc6e0bb91e6da921e4bace25021357dbaa99d8d02aaec6ab0e095230245f6a",
+    "bytes": 4003161
+  },
+  "assets": [
+    {
+      "path": "video-media/tidewire/index.html",
+      "sha256": "aad6c51cbcc5a26e83df433b24cc19f069d9f2f0291709a281fad2b1eaecba4f",
+      "bytes": 46970
+    },
+    {
+      "path": "video-media/tidewire/portal.sunvox",
+      "sha256": "4b9862a9232cfea27140eb99c956903a2fbc2e42fb36f7165faa7cf28ef5a1ce",
+      "bytes": 4207203
+    },
+    {
+      "path": "video-media/tidewire/poster.webp",
+      "sha256": "bf7ad85026179b428a5a832f67e8b818f2b050237db28def8b010b8a2103e13e",
+      "bytes": 526196
+    },
+    {
+      "path": "video-media/tidewire/scene.wasm",
+      "sha256": "3338bddbbbc305e2fceca8a902c1429e39a9e902f79e83553fd32cbaf511fc6d",
+      "bytes": 156639
+    },
+    {
+      "path": "video-media/tidewire/sound-worker.js",
+      "sha256": "06a6c56e596012393ea165c2423bdd5a80aa0c317cb88276814967e43686ee5a",
+      "bytes": 79092
+    },
+    {
+      "path": "video-media/tidewire/sunvox.wasm",
+      "sha256": "3c27c364ff4045519fd8d57831ebf7bdc148628a3e2f60b0797ad920f9a785c1",
+      "bytes": 699341
+    },
+    {
+      "path": "video-media/tidewire/thumb.webp",
+      "sha256": "a5955b0ee5d1ff04bb51dbd1205bd75e1c375b48d6faae1519812221cff9c21c",
+      "bytes": 50234
+    }
+  ]
+}
