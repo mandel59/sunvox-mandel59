@@ -36,6 +36,16 @@ test("deep links clamp playback time and display full minutes", () => {
   assert.equal(clock(104.2), "1:44");
 });
 
+test("Double Take uses the portrait WebGL runtime and the existing 15 s project", () => {
+  const take = review.find((video) => video.slug === "double-take");
+  assert.equal(take.kind, "sunvox");
+  assert.equal(take.portrait, true);
+  assert.equal(take.duration, 15);
+  assert.equal(take.project, "generated/music/double-take-15s.sunvox");
+  assert.ok(take.files.includes("sound-worker.js") && take.files.includes("graphics.js"));
+  assert.ok(!take.files.some((file) => /\.(mp4|wav|mp3)$/.test(file)));
+});
+
 test("normal builds select only the publication catalog", () => {
   const plugin = videoPages(process.cwd());
   const config = plugin.config({}, { mode: "production" });

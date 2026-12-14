@@ -18,7 +18,8 @@ try {
   page.on("response", (r) => { if (r.status() >= 400) errors.push(r.status() + " " + r.url()); });
   const shot = (name) => page.screenshot({ path: output + "/" + name + ".jpg", quality: 92, fullPage: true });
   const button = (name) => page.getByRole("button", { name, exact: true });
-  const video = page.locator(".surface video");
+  const requested = new Set();
+  page.on("request", (req) => requested.add(new URL(req.url()).pathname));
   const frame = page.locator(".surface iframe");
   const seek = page.getByRole("slider", { name: "再生位置" });
   const ready = () => page.waitForFunction(() => document.querySelector("iframe")?.contentWindow.movie?.read().ready);
@@ -26,8 +27,6 @@ try {
     Number(document.querySelector(".progress input").value) >= start, seconds);
   const accent = () => page.locator(".brand span").evaluate((el) => getComputedStyle(el).color);
   const playback = () => page.locator(".surface").evaluate((el) => {
-    const native = el.querySelector("video");
-    if (native) return { playing: !native.paused, muted: native.muted, time: native.currentTime };
     return el.querySelector("iframe").contentWindow.movie.read();
   });
   assert.equal((await page.request.get(site + "/video/no-such-video/")).status(), 404);
@@ -66,28 +65,42 @@ try {
   await waitAt(afterSeek.time + .25);
   await page.locator(".playlist a").last().click();
   await page.waitForURL(site + "/video/double-take/");
-  await video.waitFor();
-  assert.equal(await frame.count(), 0);
+  await frame.waitFor();
+  assert.equal(await frame.count(), 1);
+  assert.equal(await page.locator("video").count(), 0);
   await page.waitForFunction((color) => getComputedStyle(document.querySelector(".brand span")).color !== color, pink);
   const mid = await accent();
-  await page.waitForFunction(() => document.querySelector("video").currentTime > .9);
-  assert.ok((await playback()).muted);
+  await ready();
+  await page.waitForFunction(() => {
+    const state = document.querySelector("iframe").contentWindow.movie.read();
+    return state.playing && state.time > .9;
+  });
+  await button("ミュート解除").waitFor();
   const lime = await accent();
   assert.notEqual(pink, lime);
   assert.notEqual(mid, lime);
   assert.notEqual(mid, pink);
   await button("一時停止").click();
-  await page.getByLabel("再生速度", { exact: true }).selectOption("1.5");
-  assert.equal(await video.evaluate((el) => el.playbackRate), 1.5);
+  const canvas = page.frameLocator("iframe").locator("#art");
+  const quality = page.getByLabel("画質", { exact: true });
+  for (const width of [540, 720, 1080]) {
+    await quality.selectOption(String(width));
+    const size = await canvas.evaluate((el) => [el.width, el.height, !!el.getContext("webgl2")]);
+    assert.deepEqual(size, [width, width*16/9, true]);
+  }
+  assert.ok(requested.has("/generated/music/double-take-15s.sunvox"));
+  assert.ok(requested.has("/sunvox_lib/sunvox_lib/js/lib/sunvox.wasm"));
+  assert.ok(requested.has("/video-media/double-take/sound-worker.js"));
+  assert.ok(![...requested].some((p) => /\.(mp4|wav|mp3)$/i.test(p)));
   await shot("double-take");
-  console.log("MP4 switch, playback, volume and theme", pink, mid, lime);
+  console.log("Portrait WebGL, SunVox, playback, volume and theme", pink, mid, lime);
   await page.goBack();
   await ready();
-  assert.equal(await video.count(), 0);
+  assert.match(await frame.getAttribute("src"), /tidewire/);
   await page.goForward();
-  await video.waitFor();
+  await ready();
   await page.reload();
-  await video.waitFor();
+  await ready();
   assert.match(await page.title(), /DOUBLE TAKE/);
   await page.goto(site + "/video/tidewire?t=115.15");
   await ready();
@@ -96,7 +109,11 @@ try {
   await button("ミュート").click();
   await button("再生").click();
   await page.waitForURL(site + "/video/double-take/");
-  await page.waitForFunction(() => document.querySelector("video").currentTime > .15);
+  await ready();
+  await page.waitForFunction(() => {
+    const state = document.querySelector("iframe").contentWindow.movie.read();
+    return state.playing && state.time > .15;
+  });
   console.log("Back, forward, reload, linked time and autoplay OK");
   await button("前の動画").click();
   await ready();
@@ -112,9 +129,38 @@ try {
   }
   await page.emulateMedia({ reducedMotion: "reduce" });
   await button("次の動画").click();
-  await video.waitFor();
+  await ready();
   assert.equal(await accent(), lime);
   await shot("portrait");
+  await button("ミュート").click();
+  await button("再生").click();
+  await waitAt(.25);
+  await button("一時停止").click();
+  await seek.focus();
+  await page.keyboard.press("ArrowRight");
+  await waitAt(5);
+  const jumped = (await playback()).time;
+  assert.ok(jumped >= 5 && jumped < 8);
+  await seek.evaluate((el) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, "14.7");
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await waitAt(14.6);
+  await button("再生").click();
+  await button("もう一度再生").waitFor();
+  assert.equal((await playback()).time, 15);
+  await button("もう一度再生").click();
+  await page.waitForFunction(() => {
+    const state = document.querySelector("iframe").contentWindow.movie.read();
+    return state.playing && state.time >= .1 && state.time < 3;
+  });
+  await button("一時停止").click();
+  const bounds = await canvas.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return [r.width, r.height, innerWidth, innerHeight];
+  });
+  assert.ok(Math.abs(bounds[0]*16/9-bounds[1]) < 1 && bounds[0]<=bounds[2]+1 && bounds[1]<=bounds[3]+1);
+  console.log("Portrait auto sizing, seek, exact end and replay OK");
   await page.goto(site + "/");
   await page.locator(".topbar .video-link").waitFor();
   assert.ok(await page.evaluate(() => {
