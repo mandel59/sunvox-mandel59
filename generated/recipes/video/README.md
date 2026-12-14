@@ -22,7 +22,7 @@ Web版は描画に必要な輪郭だけを読み込む。「潮待ち線」は H
 | DOUBLE TAKE | [Bowlby One](https://fonts.google.com/specimen/Bowlby+One) | [英字と和文のロゴ](lettering/double-take.json) |
 | 二度見の和文ラベル | [Zen Maru Gothic Black](https://fonts.google.com/specimen/Zen+Maru+Gothic) | 同上 |
 
-TIDEWIRE の英字は引き続き [図形で描く](tidewire/coast.h)。旧書き出し版と既存ジャケットは対象外。書体の[著作権表示とライセンス](lettering/OFL.txt)はプレイヤー情報からも読める。
+TIDEWIRE の英字は引き続き [図形で描く](tidewire/coast.h)。旧書き出し版と既存ジャケットは対象外。書体の[著作権表示とライセンス](lettering/OFL.txt)は各作品の映像制作ノートの「使用素材」から読める。
 
 字形を変更するときだけ、FontTools 4.60.1 を入れた Python 3.10 以降で `python generated/recipes/video/lettering/outline.py` を実行する。スクリプトは [Google Fonts の固定リビジョン](https://github.com/google/fonts/tree/97b86ff6f36da243cc5de16185f9e82eebec2970/ofl) から必要な TTF を `var/mv-fonts/` にキャッシュし、SHA-256 を検証する。出力は上記の JSON 2点。書体を変更した場合はクレジットも確認する。
 
