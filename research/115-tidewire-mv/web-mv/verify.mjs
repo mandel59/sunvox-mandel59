@@ -128,8 +128,12 @@ try{
    assert.equal((await state()).ready,true);
    await page.evaluate(()=>{
     const stats=window.stats={times:[],gaps:0,played:[],last:0,rms:[],marks:[],dropouts:0};
-    const add=contextNode=>{const starting=contextNode.start.bind(contextNode);
-     contextNode.start=(when,skip)=>{stats.times.push([when,skip,contextNode.buffer.length]);return starting(when,skip)}};
+    const add=node=>{
+     const start=node.start.bind(node),stop=node.stop.bind(node);
+     const times=[];
+     node.start=(when,skip)=>{times[0]=when;stats.times.push(times);return start(when,skip)};
+     node.stop=when=>{if(when!==undefined)times[1]=when;return stop(when)};
+    };
     const original=AudioContext.prototype.createBufferSource;
     AudioContext.prototype.createBufferSource=function(){const s=original.call(this);add(s);return s};
    });
@@ -162,12 +166,16 @@ try{
    console.log('real time',Date.now()-click,'ms',await state());
    const scan=await page.evaluate(async()=>{
     let head=0,gap=0;
-    for(const [when,skip,n] of stats.times){if(head)gap=Math.max(gap,Math.abs(when-head));head=when-skip+n/rate}
+    for(const [when,end] of stats.times){
+      if(!(end>when))throw Error('Missing or invalid buffer end');
+      if(head)gap=Math.max(gap,Math.abs(when-head));
+      head=end;
+    }
     let k=0,peak=0,sum=0;
     const bytes=new Uint8Array(116*44100*6);
     for(const buf of buffers){
       const l=buf.getChannelData(0),r=buf.getChannelData(1);
-      for(let i=0;i<l.length;i++){
+      for(let i=0;i<Math.min(span,l.length);i++){
        for(let c=0;c<2;c++){
         const v=c?r[i]:l[i],s=Math.round(v*8388607);
         peak=Math.max(peak,Math.abs(v));sum+=v*v;
