@@ -100,6 +100,32 @@ try{
  await page.locator('#play').click();await page.waitForFunction(()=>position>97.21||failed);
  await page.locator('#play').click();
  assert.ok(await page.evaluate(()=>position>97&&initialized&&!failed));
+ // A viewer's blink covers the entire 1:44 cut, including the sun.
+ // Check actual composited pixels on both sides, including the chapter jump.
+ await page.locator('#chapters button').last().click();
+ const windowAt=await page.evaluate(()=>position);
+ assert.ok(windowAt>=104&&windowAt<105);
+ const light=await page.evaluate(start=>{
+   const ctx=new OffscreenCanvas(32,18).getContext('2d',{willReadFrequently:true});
+   return [103.85,103.94,103.99,104,104.01,104.08,start].map(at=>{
+     paint(at);
+     ctx.drawImage(art,0,0,32,18);
+     const rgba=ctx.getImageData(0,0,32,18).data;
+     const avg=(y,h)=>{
+       let sum=0;
+       for(let i=y*32*4;i<(y+h)*32*4;i+=4)sum+=(rgba[i]+2*rgba[i+1]+rgba[i+2])/4;
+       return sum/(32*h);
+     };
+     return {top:avg(0,3),middle:avg(8,3),bottom:avg(15,3),all:avg(0,18)};
+   });
+ },windowAt);
+ for(const i of [0,6])assert.ok(light[i].all>55,'eye or window obscured');
+ for(const i of [1,5]){
+   const {top,middle,bottom}=light[i];
+   assert.ok(middle>Math.max(top,bottom)+35,'blink should close from the edges');
+ }
+ for(const i of [2,3,4])assert.ok(light[i].all<18,'uncovered cut');
+ console.log('Blink and window cue OK',light.map(v=>Math.round(v.all)));
  for(const at of [5,11,18,27,34,42,44,47.9,51,64.5,75.3,81.45,92,100.77,106,111.3]){
    await page.evaluate(t=>seek(t,false),at);
    await page.locator('#art').screenshot({path:dest+'at-'+at+'.png'});

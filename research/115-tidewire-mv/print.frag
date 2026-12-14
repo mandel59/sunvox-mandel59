@@ -141,12 +141,30 @@ vec3 waterPass(vec2 p){
  }
  return col;
 }
+// A single blink from the viewer's point of view. The upper lid travels
+// farther, with soft peripheral occlusion before the centre goes dark.
+vec3 blink(vec3 col,vec3 soft){
+ float dt=t-104.;
+ float closed=s(-.13,-.013,dt)*s(.19,.013,dt);
+ float x=2.*uv.x-1.;
+ float meet=.60-.077*x*x+.012*x;
+ float pinch=closed*(1.-closed)*x*x;
+ float upper=mix(-.16,meet,closed)+.66*pinch;
+ float lower=mix(1.16,meet,closed)-.41*pinch;
+ float gap=min(uv.y-upper,lower-uv.y);
+ float sight=s(-.115,.135,gap)*s(1.,.79,closed);
+ // Let the sun go out of focus along the moving edge. The same layer
+ // masks both shots, including their highlights, before the print grain.
+ col=mix(col,soft,closed*(1.-.86*sight));
+ return mix(ink*.38,col,sight);
+}
 vec3 press(vec2 p){
  float lod=view.y;
  vec3 col=textureLod(img,uv,lod).rgb;
  vec3 glow=textureLod(img,uv,4.+lod).rgb;
  vec3 dust=textureLod(img,uv,6.+lod).rgb;
  col+=max(vec3(0),glow-.48)*.134+max(dust-.34,vec3(0))*.105;
+ if(t>103.87&&t<104.19)col=blink(col,mix(glow,dust,.16));
  // A fine, stable paper tooth under a moving layer of film grain.
  float fiber=hash(floor(p*.82))*.61+hash(floor(p*.356))*.39;
  float grain=hash(floor(p)+fract(t*17.)*54.)-.5;
