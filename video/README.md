@@ -40,7 +40,7 @@ npm run video:preview -- --port 43115 --strictPort
 - [潮待ち線](http://127.0.0.1:43115/video/tidewire/) ・ [まばたきの直前](http://127.0.0.1:43115/video/tidewire/?t=102.6)
 - [二度見](http://127.0.0.1:43115/video/double-take/)
 
-同じPCの別のターミナルで `npm run video:check -- http://127.0.0.1:43115` を実行すると、再生、シーク、画質、動画の切り替え、テーマの補間、履歴、連続再生、全体・単曲ループ、画面幅などを確認する。スクリーンショットは `var/video-preview/checks/` に保存する。URLとカタログは `node --test test/video-pages.test.mjs` で単独検査できる。
+同じPCの別のターミナルで `npm run video:check -- http://127.0.0.1:43115` を実行すると、再生、シーク、画質、動画の切り替え、テーマの補間、履歴、連続再生、全体・単曲ループ、画面幅、全画面解除後の余白の色などを確認する。スクリーンショットは `var/video-preview/checks/` に保存する。URLとカタログは `node --test test/video-pages.test.mjs` で単独検査できる。
 
 ## 二度見の再生と検証
 
@@ -56,7 +56,7 @@ node tools/browser-debug/check-double-take.mjs http://127.0.0.1:43115 /path/to/w
 
 ## 動画の追加
 
-[カタログ](catalog.mjs) の `review` に、重複しない英小文字・数字・ハイフンの `slug`、和英タイトル、作者、関連楽曲のパス、秒数、形式、テーマ4色、秒数と名前の組で表したチャプターを登録する。縦長の動画には `portrait: true` を付ける。空のチャプター配列も使える。全作品に `poster.webp` と `thumb.webp` を用意する。
+[カタログ](catalog.mjs) の `review` に、重複しない英小文字・数字・ハイフンの `slug`、和英タイトル、作者、関連楽曲のパス、秒数、形式、テーマ4色、秒数と名前の組で表したチャプターを登録する。縦長の動画には `portrait: true` を付ける。空のチャプター配列も使える。全作品に `poster.webp` と `thumb.webp` を用意する。縦動画では余白用に `backdrop.webp` も用意する。「二度見」では全画面解除時にぼかしが消えるのを防ぐため、ポスターと同じフレームからぼかした背景を事前に生成する。
 
 - `mp4` は `movie.mp4` をHTMLのvideo要素で再生する。
 - `sunvox` は同一オリジンのWebGLプレイヤーを読み込み、`window.movie` を介して音声時計、再生、シーク、音量、画質、後片付けを親アプリに公開する。TIDEWIREの[アダプター](tidewire-adapter.js)と「二度見」の[実装](double-take/player.js)がこの契約を使う。映像の必須ファイルは `files` で指定し、省略時はTIDEWIREの分割形式を想定する。

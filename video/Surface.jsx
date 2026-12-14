@@ -81,7 +81,7 @@ export default function Surface({ video, player, volume, adjust, theater, toggle
 
   return <section ref={stage} aria-label={video.title + " 動画プレイヤー"}
     className={"surface" + (hidden ? " idle" : "") + (video.portrait ? " portrait" : "")}
-    style={{ "--poster": 'url("' + movie + 'poster.webp")' }}
+    style={video.portrait ? { backgroundImage: 'url("' + movie + 'backdrop.webp")' } : undefined}
     onPointerMove={(e) => { if (e.pointerType === "mouse") show(); }}
     onFocus={show} onKeyDown={show}>
     {isFile ? <video ref={player.element} key={player.retry} src={movie + "movie.mp4"} preload="metadata"

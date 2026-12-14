@@ -71,7 +71,7 @@ try {
   page.on("console", (m) => { if (m.type() === "error") console.error(m.text()); });
   await page.goto("http://media.test/?surface");
   await page.waitForFunction(() => window.movie);
-  await save(join(take, "poster.webp"), await page.evaluate(async () => {
+  const { poster, backdrop } = await page.evaluate(async () => {
     const movie = window.movie;
     if (movie.read().error) throw Error(movie.read().error);
     movie.volume(0);
@@ -80,10 +80,26 @@ try {
     movie.pause();
     movie.setQuality("1080");
     movie.seek(1.3);
-    const still = document.querySelector("#art").toDataURL("image/webp", 0.93);
+    const art = document.querySelector("#art");
+    const poster = art.toDataURL("image/webp", 0.93);
+    // Bake the overscanned blur once. A live filtered layer can disappear on fullscreen exit.
+    const bg = document.createElement("canvas");
+    bg.width = 180;
+    bg.height = 320;
+    const ctx = bg.getContext("2d");
+    ctx.fillStyle = "#080710";
+    ctx.fillRect(0, 0, bg.width, bg.height);
+    ctx.globalAlpha = 0.87;
+    ctx.filter = "blur(13px) brightness(42%)";
+    ctx.drawImage(art, -18, -32, 216, 384);
+    const backdrop = bg.toDataURL("image/webp", 1);
     movie.dispose();
-    return still;
-  }));
+    return { poster, backdrop };
+  });
+  await Promise.all([
+    save(join(take, "poster.webp"), poster),
+    save(join(take, "backdrop.webp"), backdrop),
+  ]);
   await save(join(take, "thumb.webp"), await page.evaluate(async () => {
     const cover = new Image();
     cover.src = "/cover.jpg";

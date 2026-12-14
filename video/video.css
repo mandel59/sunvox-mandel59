@@ -84,12 +84,6 @@ article, aside { min-width: 0; }
   user-select: none;
   -webkit-user-select: none;
 }
-.surface.portrait::before {
-  content: ""; position: absolute; inset: -10%;
-  background: var(--poster) center/cover;
-  filter: blur(58px) brightness(.42);
-  opacity: .87;
-}
 /* The app stays mounted when the playlist advances in fullscreen. */
 .app:fullscreen { padding: 0; overflow: hidden; background: black; }
 .app:fullscreen :is(.top, .ambient, .meta, aside) { display: none; }
@@ -103,7 +97,12 @@ article, aside { min-width: 0; }
 .surface :is(video, iframe, .poster) { display: block; pointer-events: none; }
 /* Keep the frame inside the 9:16 image so opaque iframe backgrounds
    cannot cover the blurred side panels of the player. */
-.surface.portrait { container-type: size; }
+.surface.portrait {
+  container-type: size;
+  background-color: color-mix(in srgb, var(--glow) 25%, var(--background));
+  background-position: center;
+  background-size: cover;
+}
 .surface.portrait iframe {
   inset: 50% auto auto 50%;
   transform: translate(-50%,-50%);

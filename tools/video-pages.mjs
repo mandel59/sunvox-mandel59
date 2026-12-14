@@ -64,6 +64,7 @@ export function videoPages(root) {
         const required = video.kind === "sunvox"
           ? ["index.html", ...(video.files ?? ["portal.sunvox", "scene.wasm", "sunvox.wasm", "sound-worker.js"])]
           : ["movie.mp4"];
+        if (video.portrait) required.push("backdrop.webp");
         for (const file of [...required, "poster.webp", "thumb.webp"]) {
           if (!existsSync(resolve(media, file))) throw new Error("Missing video asset: " + video.slug + "/" + file);
         }
