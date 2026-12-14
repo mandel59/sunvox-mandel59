@@ -4,14 +4,17 @@ import {join} from 'node:path';
 import assert from 'node:assert/strict';
 
 const bytes=await readFile(join(process.argv[2],'player','scene.wasm'));
-let vertices;
+let vertices,reflected;
 const {instance}=await WebAssembly.instantiate(bytes,{env:{
   sin:Math.sin,cos:Math.cos,pow:Math.pow,exp:Math.exp,
-  batch(ptr,count){vertices=new Float32Array(api.memory.buffer,ptr,count*8)}
+  batch(ptr,count,x,y,r){
+    vertices=new Float32Array(api.memory.buffer,ptr,count*8);
+    if(r>0)reflected=vertices.slice();
+  }
 }});
 const api=instance.exports;
 function front(frame){
-  vertices=null;
+  vertices=reflected=null;
   api.frame(frame/60,.4,.5,.6);
   api.front();
   assert.ok(vertices);
@@ -62,8 +65,8 @@ console.log('Floor reflection and speed lines OK');
 
 // At the old seven-span limit, a new bay used to appear fully opaque.
 // Measure both uprights of that same bay on either side of the beat.
-function uprights(frame){
-  const v=front(frame),out=[];
+function uprights(v){
+  const out=[];
   for(let i=0;i+47<v.length;i+=24){
     const alpha=v[i+5];
     if(alpha<.8||alpha>.95)continue;
@@ -73,8 +76,8 @@ function uprights(frame){
   }
   return out;
 }
-for(const frame of [1650,1710,5520]){
-  const a=uprights(frame-1),b=uprights(frame);
+for(const frame of [1650,1710]){
+  const a=uprights(front(frame-1)),b=uprights(front(frame));
   assert.equal(a.length,2,'before '+frame);
   assert.equal(b.length,2,'after '+frame);
   assert.ok(Math.abs(a[0]-b[0])<.03);
@@ -82,6 +85,47 @@ for(const frame of [1650,1710,5520]){
 const cover=front(5280);
 assert.ok(vertex(cover,-80,0)&&vertex(cover,2000,1080),'cut at 1:28 is exposed');
 console.log('Distant trusses and chase transition OK');
+
+// Track the same 8.8 m masts in the portal, cab, broadside and eye shots.
+// The eye projection reverses x and only bends y, preserving vertical lengths.
+function morningBridge(v,side){
+  const poles=[],piers=[];
+  for(let i=0;i+47<v.length;i+=24){
+    if(v[i]!==v[i+24]||v[i+1]!==v[i+25])continue;
+    if(!near(v[i+2]*255,80)||!near(v[i+3]*255,20)||!near(v[i+4]*255,95))continue;
+    const x=v[i],dx=v[i+8]-x,dy=v[i+9]-v[i+1];
+    const width=side?Math.abs(dx):Math.hypot(dx,dy);
+    const height=Math.hypot(v[i+16]-v[i+8],v[i+17]-v[i+9]);
+    if(near(height/width,8.8/.16))poles.push(x+dx/2);
+    // Measure the tapered stem below the two arms. Its signed scale also
+    // tells us whether the entire span was mirrored with the train.
+    if(side&&near((v[i+16]-v[i+40])/dx,1.6/1.28)&&near((v[i+16]+v[i+40])/2,x+dx/2))
+      piers.push({x:x+dx/2,scale:dx/1.28});
+  }
+  return {poles,piers};
+}
+for(const [start,end] of [[3840,3955],[5280,5760]]){
+  for(let f=start;f<end;f++){
+    const v=front(f);
+    assert.ok(morningBridge(v,false).poles.length>=6,'open deck masts at '+f);
+    assert.equal(uprights(v).length,0,'night truss on morning bridge at '+f);
+  }
+}
+for(const [start,end,mirror] of [[4020,4800,false],[5940,6134,true]]){
+  for(let f=start;f<end;f++){
+    const view=front(f);
+    const {poles,piers}=morningBridge(mirror?reflected:view,true);
+    assert.ok(piers.length>=3,'missing piers at '+f);
+    for(const [i,{x,scale}] of piers.entries()){
+      assert.equal(scale<0,mirror,'reflection at '+f);
+      if(i)assert.ok(near(x-piers[i-1].x,24*scale),'span at '+f);
+      // During the pan out of the cab, both shots contribute masts.
+      for(const k of [-1,1])
+        assert.ok(poles.some(p=>near(p,x+k*3.36*.095*scale)),'mast over pier at '+f);
+    }
+  }
+}
+console.log('Open deck, 24 m spans and mirrored mast pairs OK');
 
 // Check painter order against the projected geometry, independently of the
 // coach-side test in crossing.h. A roof edge crosses the shaft above the

@@ -228,24 +228,105 @@ struct NightBridge {
     }
   }
 };
-void viaduct(F pan,F y,F span,F s){
-  int start=floorf(pan/span)-1;
-  C front=day>.8f?plum:ink;
-  for(int i=start;i<start+int(1920/span)+4;i++){
-    F x=i*span-pan;
-    rect(x-19*s,y,38*s,1080-y,front);
-    rect(x+10*s,y,9*s,1080-y,violet);
-    for(int j:{-1,1}){
-      line({x,y+92*s},{x+j*span*.19f,y+6*s},21*s,front);
-      line({x,y+58*s},{x+j*span*.22f,y+4*s},7*s,front);
+// Open girder viaduct at dawn. The same 24 m rhythm, twin cantilevers and
+// curved pier heads appear in the exit, broadside, chase, cab and cornea.
+struct DawnBridge {
+  static constexpr F span=24, half=3.36f, top=8.8f, wire=4.70f, carrier=5.07f;
+  static constexpr int panels=10;
+  static constexpr F rail=.112f, walk=2.61f, spacing=span/panels;
+  static constexpr F midBar=.49f, handrail=.91f, post=.97f;
+
+  // Project an individual mast, so that it can sit on either side of a car
+  // in the draw order. There is no rigid beam across the sky.
+  template<class View> static void mast(View at,int k,F s,F alpha,F shine){
+    F x=k*half;
+    C c=plum*alpha;
+    line(at(k*2.48f,.08f),at(x,.08f),.24f*s,c);
+    line(at(x,0),at(x,top),.16f*s,c);
+    line(at(x,top),at(k*1.91f,top),.12f*s,c);
+    line(at(x,top-1),at(k*2.16f,top),.071f*s,c);
+    line(at(x,top-1.34f),at(x,top-1.17f),.17f*s,gold*alpha);
+    P glow=at(k*3.11f,top-.35f);
+    dot(glow,.24f*s,c);dot(glow,.15f*s,gold*alpha);
+    star(glow,s*(.32f+.36f*bass)*shine,cream*alpha,0,1.32f);
+  }
+  template<class View> static void hanger(View at,F s,F alpha){
+    C c=plum*alpha;
+    line(at(-half,carrier),at(half,carrier),min(1.8f,.026f*s),c*.67f);
+    line(at(0,carrier),at(0,wire),min(2.8f,.04f*s),c);
+  }
+
+  F origin,level,carScale,left,right,bottom;
+  bool reflected;
+  F unit=244*carScale/(wire-rail),pitch=unit*span;
+  int first=int(floorf((left-origin)/pitch))-1;
+  int last=int(floorf((right-origin)/pitch))+1;
+  F node(int i)const{return origin+i*pitch;}
+  void pier(F x)const{
+    auto p=[&](F a,F b){return P{x+a*unit,level+b*unit};};
+    // A tapered stem opens into two swept arms under the continuous box.
+    F end=max(6.f,(bottom-level)/unit+.3f);
+    quad(p(-.64f,4.85f),p(.64f,4.85f),p(.80f,end),p(-.80f,end),plum);
+    line(p(.46f,4.91f),p(.61f,end),unit*.13f,iris);
+    for(int k:{-1,1}){
+      auto section=[&](F f,F h){
+        P o=bez(p(.64f*k,5.10f),p(.88f*k,3.22f),p(3.10f*k,2.01f),p(5.04f*k,1.52f),f);
+        P a=bez(p(0,4.12f),p(.25f*k,2.86f),p(1.55f*k,1.95f),p(2.54f*k,1.52f),f);
+        return mix(o,a,h);
+      };
+      for(int j=0;j<12;j++){
+        F a=j/12.f,b=(j+1)/12.f;
+        quad(section(a,0),section(b,0),section(b,1),section(a,1),plum);
+        line(section(a,.13f),section(b,.13f),.076f*unit,k>0?rose:iris);
+      }
+      rect(x+(k*3.72f-1.40f)*unit,level+1.26f*unit,2.8f*unit,.35f*unit,dark);
+      rect(x+(k*3.72f-1.31f)*unit,level+1.45f*unit,2.62f*unit,.064f*unit,peach);
     }
-    for(int j=0;j<20;j++){
-      F a=x+span*j/20;
-      rect(a,y-9*s,2.2f*s,35*s,plum);
+    tri(p(-.64f,5.11f),p(.64f,5.11f),p(0,4.10f),plum);
+  }
+  P side(F x,F d,F h)const{
+    return {x+unit*d*.095f,level+(rail-h)*unit};
+  }
+  void behind()const{
+    for(int i=first;i<=last;i++){
+      F x=node(i);
+      pier(x);
+      mast([&](F d,F h){return side(x,d,h);},1,unit,.62f,0);
+    }
+    // Short segments also follow the curvature of the reflection after projection.
+    for(int i=first;i<last;i++)for(int j=0;j<panels;j++){
+      F a=node(i)+unit*spacing*j,b=a+unit*spacing;
+      rect(a,level,b-a+.12f,1.34f*unit,plum);
+      rect(a,level+.17f*unit,b-a+.12f,.75f*unit,violet);
+      rect(a,level+.89f*unit,b-a+.12f,.10f*unit,peach);
+      rect(a,level,b-a+.12f,.12f*unit,gold);
+      F y=level-244*carScale;
+      line({a,y},{b,y},.075f*unit,plum*.84f);
     }
   }
-  rect(0,y+1,1920,25*s,front);rect(0,y,1920,3*s,pink);rect(0,y+19*s,1920,2*s,violet);
-}
+  void inFront()const{
+    for(int i=first;i<=last;i++){
+      F x=node(i);
+      auto view=[&](F d,F h){return side(x,d,h);};
+      // A slight oblique angle separates the near and far supports.
+      mast(view,-1,unit,1,reflected?.18f:.53f);
+      hanger(view,unit,1);
+      if(i==last)continue;
+      for(int j=0;j<panels;j++){
+        F a=x+unit*spacing*j,b=a+unit*spacing;
+        auto edge=[&](F x,F h){return side(x,-walk,h);};
+        line(edge(a,0),edge(a,post),.056f*unit,plum);
+        for(F h:{midBar,handrail})line(edge(a,h),edge(b,h),.04f*unit,plum);
+        dot(edge(a,handrail),.037f*unit,pink);
+      }
+    }
+  }
+  void crossing(F nose,int cars)const{
+    behind();
+    train(nose,level,carScale,cars,true);
+    inFront();
+  }
+};
 void station(F at){
   F dx=39*at+11*at*at;
   F y=platformHeight;

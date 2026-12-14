@@ -54,7 +54,7 @@ void landscape(){
     Voyager whale{{741,367},.942f,-.018f,20.72f};
     whale.stream();whale.draw();
     flock(.245f,515,38,9);flock(.57f,97,24,7,-1);
-    viaduct(65,747,463,1.56f);train(1305,747,.515f,4);
+    DawnBridge{-65,747,.515f,0,1920,1080,false}.crossing(1305,4);
     return;
   }
   if(portal()){

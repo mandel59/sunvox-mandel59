@@ -1,4 +1,4 @@
-// Project a curved guideway in metres. A 12 metre span passes on every quarter note.
+// Project a curved guideway in metres. Only the night bridge has overhead trusses.
 struct Crossing {
   F u,speed=24,dist,eye=1.76f,roll=0,vanish,bend,lift=0;
   bool chase,twist,run;
@@ -66,7 +66,7 @@ struct Crossing {
     }
     return track((lo+hi)*.5f);
   }
-  static constexpr F wireHeight=NightBridge::contact,mastPitch=24;
+  static constexpr F wireHeight=DawnBridge::wire,mastPitch=DawnBridge::span;
   void collector(P base,P forward)const{
     // Single-arm collector in the gap between the two roof ventilators.
     P across={forward.y,-forward.x};
@@ -94,15 +94,13 @@ struct Crossing {
     for(int i=int(farZ/mastPitch);i>=0;i--){
       F z=(i+1)*mastPitch-mod(dist,mastPitch);
       if(z<.15f||z>=farZ)continue;
-      C cable=plum*ss(farZ,87,z);
-      line(point(-3.36f,5.07f,z),point(3.36f,5.07f,z),min(1.8f,26.f/z),cable*.67f);
-      line(point(0,5.07f,z),point(0,wireHeight,z),min(2.8f,40.f/z),cable);
+      DawnBridge::hanger([&](F x,F y){return point(x,y,z);},1020/z*taper(z),ss(farZ,87,z));
     }
     // Use the same curve, height and camera as the shoes and their hangers.
     for(int i=243;i>=0;i--){
       F a=.32f+i*.5f,b=a+.5f;
       line(point(0,wireHeight,a),point(0,wireHeight,b),
-           min(2.4f,15.f/a),plum*(.66f*ss(farZ,91,a)),min(2.4f,15.f/b));
+           min(2.4f,15.f/a)*taper(a),plum*(.66f*ss(farZ,91,a)),min(2.4f,15.f/b)*taper(b));
     }
   }
   void lamp(int k,F z,F h,F s,C iron)const{
@@ -111,15 +109,14 @@ struct Crossing {
     star(p,s*(.32f+.36f*bass),cream*iron.a,roll,1.32);
   }
   void mast(int k,F z)const{
-    constexpr F top=8.8f;
-    F x=k*3.36f,a=max(1.06f,z-mastPitch),s=1020/z;
-    C iron=plum*ss(farZ,87,z);
-    line(point(k*2.48f,.08f,z),point(x,.08f,z),.24f*s,iron);
-    line(point(x,0,z),point(x,top,z),.16f*s,iron);
-    line(point(x,top,z),point(k*1.91f,top,z),.12f*s,iron);
-    line(point(x,top-1,z),point(k*2.16f,top,z),.071f*s,iron);
-    line(point(x,top,z),point(x,top,a),.022f*s,iron,.022f*1020/a);
-    lamp(k,z,top-.35f,s,iron);
+    DawnBridge::mast([&](F x,F y){return point(x,y,z);},k,1020/z*taper(z),ss(farZ,87,z),1);
+  }
+  void openDeck()const{
+    for(int i=int(farZ/mastPitch);i>=0;i--){
+      F z=(i+1)*mastPitch-mod(dist,mastPitch);
+      if(z<1.09f||z>=farZ)continue;
+      for(int k:{-1,1})mast(k,z);
+    }
   }
   void trainBack(){
     constexpr int count=5;
@@ -289,20 +286,24 @@ struct Crossing {
         rail(k*.79,.053,.24,z,b,ink);rail(k*.79,.082,.138,z,b,rose);
         rail(k*.79,.112,.118,z,b,gold);rail(k*.72,.112,.022,z,b,cream);
         rail(k*1.74,.083,.051,z,b,violet);
-        for(F a:{.49f,.91f})
-          line(point(k*2.6,a,z),point(k*2.6,a,b),34/z*taper(z),plum,34/b*taper(b));
+        F walk=k*(chase||run?DawnBridge::walk:2.6f);
+        for(F a:{DawnBridge::midBar,DawnBridge::handrail})
+          line(point(walk,a,z),point(walk,a,b),34/z*taper(z),plum,34/b*taper(b));
       }
     }
     for(int j=50;j>0;j--){
-      F z=j*2.4f-mod(dist,2.4);
+      F z=j*DawnBridge::spacing-mod(dist,DawnBridge::spacing);
       if(z<.9f)continue;
       for(int k:{-1,1}){
-        line(point(k*2.61,0,z),point(k*2.61,.97,z),46/z*taper(z),plum);
-        dot(point(k*2.58,.91,z),19/z*taper(z),pink);
+        F walk=k*DawnBridge::walk;
+        line(point(walk,0,z),point(walk,DawnBridge::post,z),46/z*taper(z),plum);
+        dot(point(chase||run?walk:k*2.58f,DawnBridge::handrail,z),19/z*taper(z),pink);
       }
     }
-    if(chase){trainBack();contactWire();}
-    else trusses();
+    if(chase||run){
+      if(chase)trainBack();else openDeck();
+      contactWire();
+    }else trusses();
     for(int i=1;i<66;i++){
       F phase=mod(rand1(i*39)+u*(.94f+.28f*rand1(i*83)),1);
       F a=rand1(i)*tau;P q=polar(a);

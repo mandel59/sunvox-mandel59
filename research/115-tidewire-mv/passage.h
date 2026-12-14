@@ -260,6 +260,7 @@ struct Passage {
   }
   void route()const{
     F pass=(t-44)*velocity;
+    auto wire=[&](F z){return q(0,mix(5.54f,DawnBridge::wire,ss(end,end+12,z)),z);};
     for(int i=155;i>=0;i--){
       F a=.74f+i*.75f,b=a+.75f,z=(a+b)*.5f;
       F outside=max(ss(start+1,start-1,z),ss(end-1,end+1,z));
@@ -288,32 +289,45 @@ struct Passage {
         strip(k*.79f,.204f,.073,a,b,ink);
         strip(k*.79f,.133f,.105,a,b,rail);
         strip(k*.74f,.034f,.127,a,b,mix(rose,cream,.49f+.48f*rise));
-        if(outside>.01f){
+        if(outside>.01f&&z>end-4){
+          F walk=k*DawnBridge::walk;
+          for(F h:{DawnBridge::midBar,DawnBridge::handrail})
+            line(q(walk,h,a),q(walk,h,b),35/a,plum*(outside*visibility(z)),35/b);
+        }else if(outside>.01f){
           line(q(k*2.61,.82,a),q(k*2.61,.82,b),51/a,dark*(outside*visibility(z)),51/b);
           line(q(k*2.61,.87,a),q(k*2.61,.87,b),12/a,peach*(outside*visibility(z)),12/b);
         }
       }
-      if(z<90)line(q(0,5.54,a),q(0,5.54,b),.019f*focal/a,ink*ss(90,62,z),.019f*focal/b);
+      if(z<109)line(wire(a),wire(b),.019f*focal/a,ink*ss(109,82,z),.019f*focal/b);
     }
     for(int i=0;i<54;i++){
       F z=i*2.0f-mod(pass,2);
-      if(z>1.04f&&(z<start||z>end)){
+      if(z>1.04f&&z<start){
         for(int k:{-1,1}){
           line(q(k*2.59f,0,z),q(k*2.59f,.9,z),65/z,dark*visibility(z));
           dot(q(k*2.59f,.88,z),36/z,cream*visibility(z));
         }
       }
     }
-    for(int j=9;j>=1;j--){
-      F z=end+j*12;
-      if(z<=clipZ||z>109)continue;
-      C post=plum*(visibility(z)*ss(109,93,z));
+    // Align every tenth railing post with a pair of masts.
+    for(F z=end;z<109;z+=DawnBridge::spacing){
+      if(z<1.04f)continue;
+      F fade=visibility(z);
       for(int k:{-1,1}){
-        line(q(k*2.77f,0,z),q(k*2.77f,6.09f,z),137/z,post);
-        line(q(k*2.77f,5.02f,z),q(k*1.9f,5.85f,z),72/z,post);
-        star(q(k*2.77f,6.14f,z),195/z,gold*post.a);
+        F x=k*DawnBridge::walk;
+        line(q(x,0,z),q(x,DawnBridge::post,z),48/z,plum*fade);
+        dot(q(x,DawnBridge::handrail,z),20/z,pink*fade);
       }
-      line(q(-3.1f,5.88f,z),q(3.1f,5.88f,z),125/z,post);
+    }
+    // First pair half a span beyond the portal. Leave the sky open.
+    for(int j=4;j>=0;j--){
+      F z=end+(j+.5f)*DawnBridge::span;
+      if(z<=clipZ||z>109)continue;
+      F alpha=visibility(z)*ss(109,93,z);
+      auto view=[&](F x,F y){return q(x,y,z);};
+      F scale=focal/z*visibility(z);
+      for(int k:{-1,1})DawnBridge::mast(view,k,scale,alpha,.72f);
+      DawnBridge::hanger(view,scale,alpha);
     }
   }
   void afterimage()const{

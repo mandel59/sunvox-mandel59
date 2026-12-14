@@ -183,8 +183,7 @@ void seaBridge(){
   // A foreground span enters below the frame during the turn out to sea.
   // Keep it in front of the water layer and fixed before the breach.
   F a=t-64;
-  F level=860+269*(1-ss(3,5.83f,a));
-  if(level>1100)return;
-  viaduct(a*121,level,415,1.03f);
-  train((a-8)*442,level,.39f,5);
+  // Bring in the mast tips from below the frame before the deck.
+  F level=860+432*(1-ss(3,5.83f,a));
+  DawnBridge{-a*121,level,.39f,0,1920,1080,false}.crossing((a-8)*442,5);
 }

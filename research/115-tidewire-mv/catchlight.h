@@ -30,22 +30,17 @@ void reflectedLine(P eye,F r,F u){
     slab(x,y,.02f+.154f*rand1(19*i),.002f+.006f*rand1(137*i),
          (i%4?rose:peach)*(.29f+.2f*sinf(i+u*5)));
   }
-  for(int i=-4;i<5;i++){
-    F x=i*.36f+u*.069f;
-    slab(x,.21f,.032f,.7f,dark);
-    slab(x,.21f,.005f,.7f,iris);
-    for(int k:{-1,1})line(at(x+.016f,.307f),at(x+.016f+k*.094f,.209f),r*.017f,dark);
-  }
-  for(int j=-13;j<13;j++){
-    slab(.07f*j,.188f,.071f,.038f,dark);
-    slab(.07f*j,.189f,.071f,.005f,gold);
-  }
+  // Reflect the entire viaduct, including the masts on both sides of the train.
+  size_t bridgeStart=vertices.size();
+  DawnBridge deck{eye.x+(.90f-.069f*u)*r,eye.y+.19f*r,.00103f*r,
+                  eye.x-.82f*r,eye.x+.82f*r,eye.y+.82f*r,true};
+  deck.behind();
   // Follow the crossing from the opposite bank. Reverse its screen direction
   // and bow the reflection slightly at the edge of the cornea.
   size_t stock=vertices.size();
   // The nose enters at 1:39. The last carriage clears the iris just after 1:42.
   F nose=(u-3.f)*1.83f-.808f;
-  train(eye.x+r*nose,eye.y+r*.19f,r*.00103f,5);
+  train(eye.x+r*nose,deck.level,deck.carScale,5,true);
   // Subdivide long panels before projection so their edges, wheels and
   // windows all follow the same curved rail, including at a coupling.
   auto split=[&](auto&& self,Vertex a,Vertex b,Vertex c)->void{
@@ -61,9 +56,10 @@ void reflectedLine(P eye,F r,F u){
   vector<Vertex> coaches(vertices.begin()+stock,vertices.end());
   vertices.resize(stock);
   for(size_t i=0;i<coaches.size();i+=3)split(split,coaches[i],coaches[i+1],coaches[i+2]);
+  deck.inFront();
   for(size_t i=0;i<vertices.size();i++){
     P& p=vertices[i].p;
-    if(i>=stock)p.x=eye.x*2-p.x;
+    if(i>=bridgeStart)p.x=eye.x*2-p.x;
     F x=(p.x-eye.x)/r;
     p.y-=r*.100f*x*x;
   }
