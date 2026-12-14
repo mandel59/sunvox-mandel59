@@ -30,7 +30,9 @@ void layout(){
     F u=t-96;horizon=836;sun={1400-37*u,409};radius=290;drift=u*77;
   }else if(rails()){
     Crossing p;
-    horizon=p.vanish+47;sun=p.center(63)+P{0,-88};
+    // The horizon follows the cab pitch on the undulating morning bridge.
+    horizon=(p.run?p.center((p.nearZ+p.farZ)*.5f).y:p.vanish)+47;
+    sun=p.center(63)+P{0,-88};
     radius=p.chase?260:195;
     drift=p.u*84;
     if(p.twist){radius+=96*ss(4,8,p.u);spin+=p.roll;}
@@ -120,7 +122,7 @@ void foreground(){
     catenary(u*485+603,19,1670,2.24,true);
   }else if(t>=32&&t<40)wheels(t-32);
   // Passing columns cut between the platform, track and exterior shots.
-  for(F cut:{8.f,24.f,96.f}){
+  for(F cut:{8.f,24.f,88.f,96.f}){
     if(abs(t-cut)>.238f)continue;
     F x=960-14300*(t-cut);
     rect(x-1040,0,2080,1080,ink);
