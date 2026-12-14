@@ -12,7 +12,11 @@ def project(t,z,side):
     turn=smooth(47,51,t)*smooth(61,56,t)
     f=z/(z+16)
     x=960+3*math.sin(t*3.37)+219*turn*f*math.sin((t-47)*.67+.58)+side*3.25*1060/z
-    y=548+2*math.sin(t*2.13)+29*turn*f*math.sin(t*.79)+(.012*math.sin(t*2*math.pi)-.01)*1060/z
+    # The last recess goes by as the cab levels with the island shore.
+    # During these samples the ocean is still framed at y=638.
+    level=548+(638-11-548)*smooth(61.5,64,t)
+    x+=f*smooth(62.8,66,t)*(316+178*smooth(31,92,z))
+    y=level+2*math.sin(t*2.13)+29*turn*f*math.sin(t*.79)+(.012*math.sin(t*2*math.pi)-.01)*1060/z
     return (x*.4,y*.4-180)
 
 def check(movie,offset):
@@ -40,6 +44,7 @@ def check(movie,offset):
                 samples=[]
                 for x in range(math.ceil(lo+3),math.floor(hi-3)):
                     y=round(p[1]+(q[1]-p[1])*(x-p[0])/(q[0]-p[0]))
+                    assert 2 <= y < 70, (t, x, y)
                     samples.append(max(raw[(index*72+y+dy)*768+x] for dy in (-2,-1,0,1,2)))
                 count[n]+=1
                 tests+=1
@@ -48,7 +53,20 @@ def check(movie,offset):
                     missed.append((round(t,4),side,round(hi-lo),int(median(samples))))
         print('passage',i+1,'visible L/R',count,'missing L/R',fails)
     print(len(missed),'missing /',tests,'checks',missed[:4])
-    if missed: sys.exit(1)
+    if tests!=206 or missed: sys.exit(1)
+
+def entrance(movie,offset):
+    # At 44.000 s only the mountain should remain in the exposure.
+    size=192*108
+    raw=subprocess.check_output(['ffmpeg','-nostdin','-v','error','-ss',str(43.75-offset),
+        '-i',movie,'-frames:v','17','-an','-vf','scale=192:108,format=gray','-f','rawvideo','-'])
+    assert len(raw)==17*size
+    a,b,c=[raw[i*size:(i+1)*size] for i in (14,15,16)]
+    before=sum(abs(x-y) for x,y in zip(a,b))/size
+    after=sum(abs(x-y) for x,y in zip(b,c))/size
+    print(f'44 s: mean luma change at cut {before:.2f}, next frame {after:.2f}')
+    if before<12 or after>.20*before:
+        raise SystemExit('Missing cut or cross-frame ghosting at 44 s')
 
 def continuity(movie,offset):
     # The former cuts were on these exact frames. Compare a low-resolution
@@ -68,5 +86,6 @@ def continuity(movie,offset):
 
 if __name__ == '__main__':
     offset=int(sys.argv[2]) if len(sys.argv)>2 else 0
+    entrance(sys.argv[1],offset)
     continuity(sys.argv[1],offset)
     check(sys.argv[1],offset)

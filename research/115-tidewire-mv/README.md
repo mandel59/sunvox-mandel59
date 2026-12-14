@@ -1,24 +1,32 @@
-# 潮待ち線 / TIDEWIRE　潮待隧道・前方視点版
+# 潮待ち線 / TIDEWIRE　瞳に映る列車
 
-[楽曲制作 #115](https://github.com/mandel59/sunvox-mandel59/issues/115) のMVのローカル編集版。夜の山腹からトンネルを走り抜けるまでを、前を向いたまま一度だけ見せる。全編は116秒、変更部分を含む抜粋は0:40〜1:12の32秒。原版のプロジェクトと動画は別に残してある。
+[楽曲制作 #115](https://github.com/mandel59/sunvox-mandel59/issues/115) のMVのローカル編集版。全編は1分56秒。前方視点版の音源と尺を維持し、映像レビューで挙げた11か所を直した。前版の映像と確認用の資料は別に残した。
 
-## 夜の鉄橋から朝の海まで
+## 駅から朝の車窓まで
 
-| 本編 | 抜粋 | 映像と音 |
-| --- | --- | --- |
-| 0:40 | 0:00 | 鉄橋の上で視界が一回転する |
-| 0:44 | 0:04 | 運転席の視点で山に向かう。正面に「潮待隧道」の扁額が見える |
-| 0:46 | 0:06 | 運転席から入口に近づく。信号、石積み、壁の灯りが手前に流れる |
-| 0:48 | 0:08 | アーチをくぐる。弦の終止を外し、直前の車輪の録音だけを小さく繰り返す |
-| 0:50 | 0:10 | ベルの録音が入る。ひと粒のしずくが線路に落ち、アーチを光が上る |
-| 0:56 | 0:16 | 出口が遠くに見え始める。ベルと低音が次第に前へ出る |
-| 1:04 | 0:24 | 壁が両側に消え、朝日の下に海上の線路が見える |
-| 1:06 | 0:26 | 海上橋が右に曲がる。視点は海に向き、線路が右端から抜ける |
-| 1:08 | 0:28 | 同じ朝日と海がそのまま続き、やがてクジラが現れる |
+| 本編 | 映像 |
+| --- | --- |
+| 0:00 | 雨の車窓を先に見せる。朝の車窓と同じ位置に吊り革と電柱が来る |
+| 0:08 | 潮待ち駅に列車が入る。ホームの縁で台車を隠し、扉の下端を床に合わせた。路線名は窓の下の固定部分へ移した |
+| 0:16 | 夜の鉄橋を渡る。駅ではパンタグラフの上端に電線を通し、遠景ではパンタグラフを省略した |
+| 0:32 | 車輪の径と軸を固定し、長い連結棒を外した。光の強弱に拍を移した |
+| 0:40 | 車輪の回転が鉄橋を一回転させる。海の水平線を残す |
+| 0:44 | 鉄橋から坑口へ切り替える。最初のフレームの露光に前のカットを含めない |
+| 0:48 | 潮待隧道のアーチをくぐる。ベルに合わせてしずくが落ち、光が壁を上る |
+| 1:04 | 同じ運転席のまま、朝の海へ抜ける。線路と架線柱が島の稜線へ収束する |
+| 1:06 | 視点が海へ向き、やがて手前に橋が入る。クジラが跳ぶ前に橋の高さを固定する |
+| 1:12 | クジラと列車がすれ違う。胸びれの下に空が見えるよう飛ぶ高さを調整した |
+| 1:20 | ピンクの尾灯を追う。5両の車体をそれぞれ前後の台車の位置から投影し、曲線では連結部の角度を変える |
+| 1:36 | クジラの瞳に近づくと、反転した列車が瞳の曲面を横切る。光の中心と半径を次のカットの太陽にそろえる |
+| 1:44 | 朝の車窓に戻り、雨粒の位置に星が光る |
 
-ジャケットのピンク #FF99C9、紫 #7A2787、淡い黄 #FFE793 を軸にした。坑内のアーチは4 m 間隔、視点の速度は毎秒8 m。120 BPM の1拍ごとに柱が両側を通る。入口と出口は同じ断面で投影し、0:44から1:08までを一続きの3Dカットにした。
+ジャケットのピンク #FF99C9、紫 #7A2787、淡い黄 #FFE793 を基調に、車輪、虹彩、朝日に14分割の光を置いた。坑内のアーチは4 m 間隔、視点の速度は毎秒8 m。120 BPM の1拍ごとに柱が通る。0:44から1:08までを一続きの3Dカットにした。
 
-## 既存録音の編集
+駅と車輪は `rail.h`、追走は `crossing.h`、坑口と坑内は `passage.h`、クジラは `cetacean.h`、瞳の反射は `catchlight.h` で描く。`scenes.h` で構成と照明を決め、`main.cpp` と `engine.h` で音声の帯域別の強さを読み取る。
+
+## 音源
+
+今回は前方視点版の `TIDEWIRE-Portal.wav` をそのまま使用した。以下は音源を一から再現する場合の手順。すでに WAV があれば、`node portal-mix.mjs` とその直後のエラー判定を省き、新しい出力ディレクトリに WAV を置いてから描画できる。
 
 `portal-mix.mjs` は公開用 Vorbis Q7 版と、同一の内容を持つ Sea バンクを読み込み、別のプロジェクトに保存する。新しい音符の作曲や音楽モデルの呼び出しは行っていない。
 
@@ -26,7 +34,6 @@
 - 0:44〜0:48の Wheels を2回ループ。4つのクリップのフェーダーを元の73%、48%、40%、28%に設定した。
 - 0:52から鳴っていた Sea の Glass を0:50から鳴らす。4秒の録音を同じ音程で6秒に伸ばし、`Glass x1.5` としてプロジェクトに埋め込んだ。別の場所で鳴る同じ録音は変更していない。
 - Daylight の既存のフェーダーを調整した。Air の録音、配置、残響設定と、1:04以降の再生指示は原版のまま。
-- `passage.h` は坑口、坑内と海上の線路を描く。`scenes.h` がカットと光を決め、`main.cpp` と `engine.h` が音声の帯域別の強さを読んで描画する。
 
 ## 再現
 
@@ -36,18 +43,17 @@ PowerShell でこのディレクトリから実行する。入力の参照先は
 
 ```powershell
 $root = Join-Path $HOME 'ws\sunvox-mandel59'
-$dest = Join-Path $root 'var\tidewire-mv\portal-cab-review'
+$dest = Join-Path $root 'var\tidewire-mv\portal-print-review'
 node portal-mix.mjs $root $dest
 if ($LASTEXITCODE -ne 0) { throw 'Mix failed' }
 $master = Join-Path $dest 'TIDEWIRE-Portal.wav'
 $exe = Join-Path $dest 'portal.exe'
 g++ -std=c++17 -O3 -ffast-math -Wno-narrowing -Wall -static -o $exe main.cpp -lopengl32 -lgdi32 -luser32
 if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
-& $exe $master $dest proof 1280 45.8 46.2 47.65 49.35 51.4 60.4 63.65 64.5 67.1
+& $exe $master $dest proof 1280 10.95 12.18 34 44 47.65 51.4 64.5 66.79 70.95 75.3 85.3 97.5 100.77 103.95 104
 & $exe $master $dest film 1920
 Push-Location $dest
 ffmpeg -nostdin -v error -n -hwaccel cuda -i TIDEWIRE-Portal.mp4 -vf "scale=1280:720:flags=lanczos,format=yuv420p" -c:v h264_nvenc -tune hq -preset p7 -rc vbr -b:v 5500k -maxrate 7800k -bufsize 12M -multipass fullres -rc-lookahead 32 -spatial-aq 1 -aq-strength 7 -bf 3 -g 120 -colorspace bt709 -color_trc bt709 -color_primaries bt709 -c:a copy -movflags +faststart TIDEWIRE-Portal-720p.mp4
-ffmpeg -nostdin -v error -n -ss 40 -i TIDEWIRE-Portal.mp4 -ss 40 -i TIDEWIRE-Portal.wav -t 32 -map 0:v:0 -map 1:a:0 -vf "scale=1280:720:flags=lanczos,format=yuv420p" -c:v h264_nvenc -tune hq -preset p6 -rc vbr -b:v 6300k -maxrate 9200k -bufsize 12M -bf 3 -g 120 -colorspace bt709 -color_trc bt709 -color_primaries bt709 -c:a aac -b:a 320k -movflags +faststart TIDEWIRE-Portal-clip.mp4
 Pop-Location
 ```
 
@@ -55,19 +61,29 @@ Pop-Location
 
 `passage.h` では壁の区画を切り詰める前に、くぼみ、灯り、目地の位置を決める。各部品の端が視野を通り過ぎるまで描く。運転席の連続ショット内は2秒境界でも同じシャッター処理を使う。
 
-`check-passage.py` は Python 3 と FFmpeg を使用する。0:46、1:06、1:08前後のフレームを比較してカットの混入を調べる。さらに左右8組のくぼみが端を通過する間、上のピンクの帯が見える位置を投影し、書き出した映像の明るさと照合する。抜粋の第2引数は開始時刻の秒数。
+`check-passage.py` は Python 3 と FFmpeg を使用する。0:44の境界では前後3コマの輝度差を使い、鉄橋の絵が残っていないかを検査する。0:46、1:06、1:08前後のフレームを比較してカットの混入を調べる。さらに左右8組のくぼみが端を通過する間、上のピンクの帯が見える位置を投影し、書き出した映像の明るさと照合する。
 
 ```powershell
 python3.13 check-passage.py "$dest/TIDEWIRE-Portal.mp4"
 python3.13 check-passage.py "$dest/TIDEWIRE-Portal-720p.mp4"
-python3.13 check-passage.py "$dest/TIDEWIRE-Portal-clip.mp4" 40
 ```
 
 ## 2026年12月14日の確認
 
-SunVox の検証と再エンコード照合を通過。ステレオ PCM は44.1 kHz、24 bit、ピーク0.839399、クリップ0。最初の48秒と最後の20秒の PCM は原版と一致。2種類の全編は60 fps、6,960フレーム、抜粋は60 fps、1,920フレーム。3ファイルとも音声と映像を全編デコードした。音声ストリームの SHA-256 はそれぞれ前版と一致。前版で44、48、50、52、56、60、64、66、68秒付近の9地点を編集用 WAV と照合した際、時間差はなかった。くぼみの左右計206点の検査は、前版の720pで126点が欠落し、修正版は3ファイルとも欠落0点だった。
+フルHDと720pはともに60 fps、6,960フレーム。両方で映像と音声を最後までデコードした。前方視点版と改訂版で AAC ストリームの SHA-256 が一致した。
 
-- 編集版 SunVox の SHA-256 は `4b9862a9232cfea27140eb99c956903a2fbc2e42fb36f7165faa7cf28ef5a1ce`。
-- 編集版 WAV の SHA-256 は `5acfaa07215337269567380174ad91277887e6e4c4aa532df52e4934204488f8`。再実行時はエンコーダーのバージョンやコンテナの識別子によってハッシュが変わることがある。
+| 検査 | 前方視点版 720p | 改訂版 720p | 改訂版 1080p |
+| --- | ---: | ---: | ---: |
+| 0:44に入るフレームの平均輝度差 | 21.29 | 30.79 | 30.83 |
+| その次のフレームの平均輝度差 | 10.29 | 1.25 | 1.42 |
+
+出口で視点の高さを変えたため、最後のくぼみは検査側でも海に合わせて投影する。検査数は206点のまま、輝度の合格値も120のまま。両方の解像度で全点の通過を確認した。前方視点版では0:44の二重写しを検出できることも確認した。
+
+- 元にした編集版 WAV の SHA-256 は `5acfaa07215337269567380174ad91277887e6e4c4aa532df52e4934204488f8`。
+- MP4から再圧縮せず取り出した AAC の SHA-256 は `d8877ea45de9b5d144063276fce1b4c66d68e1a85efdd4ef49d0cc7708de3cf9`。
+
+```powershell
+ffmpeg -v error -i "$dest/TIDEWIRE-Portal.mp4" -map 0:a -c:a copy -f hash -hash sha256 -
+```
 
 配布用の原版については [#116](https://github.com/mandel59/sunvox-mandel59/issues/116) を参照。このMVと編集用音源はローカルで保管している。
