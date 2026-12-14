@@ -1,64 +1,61 @@
-# 潮待ち線 / TIDEWIRE　映像制作ノート
+# 潮待ち線 / TIDEWIRE　潮待隧道版
 
-[制作記録 #115](https://github.com/mandel59/sunvox-mandel59/issues/115) の楽曲に合わせて作った、1分56秒のローカル版MV。曲の素材と映像のソースは分けて保管している。
+[楽曲制作 #115](https://github.com/mandel59/sunvox-mandel59/issues/115) のMVのローカル編集版。トンネルに入る前と出た後の両方を、夜と朝で対にした。全編は116秒、変更部分を含む抜粋は0:40〜1:12の32秒。原版のプロジェクトと動画は別に残してある。
 
-## 雨粒がベルに聞こえるまで
+## 夜の鉄橋から朝の海まで
 
-最初の四秒と最後に戻ってくる四秒を、同じ窓から見た夜と朝にした。列車が方向を変えても、窓に残った一粒だけは同じ場所にいる。トンネルの中でその粒が弦を弾き、海に出ると波紋は星座になってクジラの背中に移る。
+| 本編 | 抜粋 | 映像と音 |
+| --- | --- | --- |
+| 0:40 | 0:00 | 鉄橋の上で視界が一回転する |
+| 0:44 | 0:04 | 山の斜面に「潮待隧道」の扁額。先頭車両が石造の坑口に隠れる |
+| 0:46 | 0:06 | 運転席から入口に近づく。信号、石積み、壁の灯りが手前に流れる |
+| 0:48 | 0:08 | アーチをくぐる。弦の終止を外し、直前の車輪の録音だけを小さく繰り返す |
+| 0:50 | 0:10 | ベルの録音が入る。ひと粒のしずくが線路に落ち、アーチを光が上る |
+| 0:56 | 0:16 | 出口が遠くに見え始める。ベルと低音が次第に前へ出る |
+| 1:04 | 0:24 | 壁が両側に消え、朝日の下に海上の線路が見える |
+| 1:06 | 0:26 | 反対側の坑口から同じ列車が海上橋へ進む |
+| 1:08 | 0:28 | 海の遠景から、星座を背負ったクジラの場面に戻る |
 
-プレイヤーの `src/Art.jsx` にある `generated/music/tidewire.sunvox` の図柄は、ピンク #FF99C9 の地に紫 #7A2787 と黄 #FFE793 の光線が交互に14本。車輪、トンネルの照明、朝日、最後のレコードに繰り返した。空、海、建物には同じ色を重ねたときの濃淡を使った。
+ジャケットのピンク #FF99C9、紫 #7A2787、淡い黄 #FFE793 を軸にした。坑内のアーチは4 m 間隔、視点の速度は毎秒8 m。120 BPM の1拍ごとに柱が両側を通る。入口と出口は同じ断面で投影し、運転席からの視点は0:46から1:06まで連続している。
 
-| 曲の位置 | 映像 |
-| --- | --- |
-| 0:00 | 夜の車窓。雨粒に街の灯が映り込む |
-| 0:08 | 潮待ち駅。鉄柱の向こうから列車が来る |
-| 0:16 | 鉄橋の上を横から追い、0:24 に線路へ視点を移す |
-| 0:32 | 14本の光線が回る車輪。0:40 から鉄橋が一回転する |
-| 0:48 | 一滴が弦に落ちて、波紋がトンネルの明かりに変わる |
-| 1:04 | ベルと低音に合わせて海が開け、星座を背負うクジラと列車がすれ違う |
-| 1:20 | 鉄橋のビートが戻る。後方から列車を追う |
-| 1:36 | クジラの胸びれと列車が近くですれ違う |
-| 1:44 | 同じ窓に朝が来る。1:46 のベルで雨粒が星に変わる |
-| 1:48 | ジャケットのレコードから星一つを残して、残響とともに消える |
+## 既存録音の編集
 
-## 描画と音源
+`portal-mix.mjs` は公開用 Vorbis Q7 版と、同一の内容を持つ Sea バンクを読み込み、別のプロジェクトに保存する。新しい音符の作曲や音楽モデルの呼び出しは行っていない。
 
-- `main.cpp` と `engine.h` が描画と書き出しを担当する。PCM から毎秒200回、低域、中域、高域の強さを読み取り、火花、弦、光などを動かす。音源への編集や効果音の追加はない。
-- `scenes.h` はカット割りと色、`coast.h` は街と窓と題字、`rail.h` と `crossing.h` は車両と橋、`echo.h` は間奏と終幕、`cetacean.h` はクジラの動き、`print.frag` は空、水面、ガラス、印刷の粒子を定義する。
-- 音源は公開用 Vorbis Q7 版プロジェクトと同じ SHA-256 を持つ SunVox ファイルから書き出してあった `var/116/vorbis-7/tidewire.wav`。44.1 kHz、24 bit、ステレオ、116秒。WAV の SHA-256 は `aa5c21946f0a014918dddfcd5bf712999bd43fb85eaa0cf0c6c133bb538f852b`。ソース一式には音声ファイルを含めていない。
-- 参照したファイルは `music-notes/tidewire.md`、`generated/recipes/music-lib/tidewire.mjs`、`generated/promotions/tidewire.md`。MV とポスターはローカル確認用。楽曲の配布記録は [#116](https://github.com/mandel59/sunvox-mandel59/issues/116) にある。
+- Rain の End は最後の1:48に残し、0:48の再生とその停止だけを取り除いた。
+- 0:44〜0:48の Wheels を2回ループ。4つのクリップのフェーダーを元の73%、48%、40%、28%に設定した。
+- 0:52から鳴っていた Sea の Glass を0:50から鳴らす。4秒の録音を同じ音程で6秒に伸ばし、`Glass x1.5` としてプロジェクトに埋め込んだ。別の場所で鳴る同じ録音は変更していない。
+- Daylight の既存のフェーダーを調整した。Air の録音、配置、残響設定と、1:04以降の再生指示は原版のまま。
+- `passage.h` は坑口、坑内と両側の外観を描く。`scenes.h` がカットと光を決め、`main.cpp` と `engine.h` が音声の帯域別の強さを読んで描画する。
 
-## 再現手順
+## 再現
 
-Windows、MinGW-w64 g++ 13、OpenGL 3.3 以上、NVIDIA NVENC に対応する FFmpeg、游明朝・游ゴシックを使用した。入力は上記の WAV。PowerShell でソースのディレクトリに移動して実行する。出力先に同名の動画がある場合は上書きするため、再確認用の別フォルダーを指定する。
+Windows、Node.js、MinGW-w64 g++、OpenGL、游明朝・游ゴシック、libvorbis・rubberband・NVENC 対応 FFmpeg を使用。ZIP に録音や実行ファイルは含まれない。音声ファイルを埋め込んだ編集用の SunVox プロジェクトは単体で再生できる。
+
+PowerShell でこのディレクトリから実行する。入力の参照先は元の `generated/music/tidewire.sunvox` と `recipes/samples/tidewire/Sea.ogg` があるリポジトリ。試作に使用する出力先を新しく指定する。
 
 ```powershell
 $root = Join-Path $HOME 'ws\sunvox-mandel59'
-$master = Join-Path $root 'var\116\vorbis-7\tidewire.wav'
-$dest = Join-Path $root 'var\tidewire-mv-review'
-New-Item -ItemType Directory -Path $dest -Force | Out-Null
-$exe = Join-Path $dest 'film.exe'
+$dest = Join-Path $root 'var\tidewire-mv\portal-review'
+node portal-mix.mjs $root $dest
+if ($LASTEXITCODE -ne 0) { throw 'Mix failed' }
+$master = Join-Path $dest 'TIDEWIRE-Portal.wav'
+$exe = Join-Path $dest 'portal.exe'
 g++ -std=c++17 -O3 -ffast-math -Wno-narrowing -Wall -static -o $exe main.cpp -lopengl32 -lgdi32 -luser32
 if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
-& $exe $master $dest proof 2560 -1
+& $exe $master $dest proof 1280 45.8 46.2 47.65 49.35 51.4 60.4 63.65 64.5 67.1
 & $exe $master $dest film 1920
 Push-Location $dest
-ffmpeg -y -loglevel error -i at-1.bmp -frames:v 1 -q:v 1 -pix_fmt yuvj444p TIDEWIRE-poster.jpg
-ffmpeg -hide_banner -loglevel error -y -hwaccel cuda -i TIDEWIRE.mp4 -vf "scale=1280:720:flags=lanczos,format=yuv420p" -c:v h264_nvenc -tune hq -preset p7 -rc vbr -b:v 5500k -maxrate 7800k -bufsize 12M -multipass fullres -rc-lookahead 32 -spatial-aq 1 -aq-strength 7 -bf 3 -g 120 -colorspace bt709 -color_trc bt709 -color_primaries bt709 -c:a copy -movflags +faststart TIDEWIRE-720p.mp4
-ffmpeg -v error -xerror -i TIDEWIRE.mp4 -f null -
-ffmpeg -v error -xerror -i TIDEWIRE-720p.mp4 -f null -
+ffmpeg -nostdin -v error -n -hwaccel cuda -i TIDEWIRE-Portal.mp4 -vf "scale=1280:720:flags=lanczos,format=yuv420p" -c:v h264_nvenc -tune hq -preset p7 -rc vbr -b:v 5500k -maxrate 7800k -bufsize 12M -multipass fullres -rc-lookahead 32 -spatial-aq 1 -aq-strength 7 -bf 3 -g 120 -colorspace bt709 -color_trc bt709 -color_primaries bt709 -c:a copy -movflags +faststart TIDEWIRE-Portal-720p.mp4
+ffmpeg -nostdin -v error -n -ss 40 -i TIDEWIRE-Portal.mp4 -ss 40 -i TIDEWIRE-Portal.wav -t 32 -map 0:v:0 -map 1:a:0 -vf "scale=1280:720:flags=lanczos,format=yuv420p" -c:v h264_nvenc -tune hq -preset p6 -rc vbr -b:v 6300k -maxrate 9200k -bufsize 12M -bf 3 -g 120 -colorspace bt709 -color_trc bt709 -color_primaries bt709 -c:a aac -b:a 320k -movflags +faststart TIDEWIRE-Portal-clip.mp4
 Pop-Location
 ```
 
-`proof 1280 5 48.5 74.5 106.4` を指定すると、選んだ時刻の静止画だけを確認できる。`proof` の時刻 −1 はポスター専用の構図。高速カットの短い残像は `film` でのみ加える。
-
 ## 2026年12月14日の確認
 
-いずれも H.264、60 fps、6,960フレーム、AAC ステレオ 44.1 kHz。音声と映像は0秒から116秒まで。全編のデコードに成功し、2版のデコード音声は一致した。元の WAV と照合した 0、16、48、64、80、104、110 秒付近の7区間で相互相関が最大になったずれは全て0サンプル。実機やエンコーダー設定によってファイルのハッシュは変わり得る。
+SunVox の検証と再エンコード照合を通過。ステレオ PCM は44.1 kHz、24 bit、ピーク0.839399、クリップ0。最初の48秒と最後の20秒の PCM は原版と一致。2種類の全編は60 fps、6,960フレーム、抜粋は60 fps、1,920フレーム。3ファイルとも音声と映像を全編デコードした。編集用 WAV と照合した44、48、50、52、56、60、64、66、68秒付近の9地点で、本編と抜粋のいずれも音声の時間差を検出しなかった。
 
-| 成果物 | SHA-256 |
-| --- | --- |
-| TIDEWIRE.mp4 | `91428a487cc593f8ab54e964c8ac64095c46f87df1d63ac3b03a5fdd8cb504dc` |
-| TIDEWIRE-720p.mp4 | `a9d38ba350abdfd69abc8bd85368f789b8d1f5cb4e7b1fbdf5cba96deff2cf62` |
-| TIDEWIRE-poster.jpg | `0a3c6735bb68c5d6513555db936bfb29e35144d0d3771abdc1e39bab83da03f7` |
+- 編集版 SunVox の SHA-256 は `4b9862a9232cfea27140eb99c956903a2fbc2e42fb36f7165faa7cf28ef5a1ce`。
+- 編集版 WAV の SHA-256 は `5acfaa07215337269567380174ad91277887e6e4c4aa532df52e4934204488f8`。再実行時はエンコーダーのバージョンやコンテナの識別子によってハッシュが変わることがある。
 
+配布用の原版については [#116](https://github.com/mandel59/sunvox-mandel59/issues/116) を参照。このMVと編集用音源はローカルで保管している。
