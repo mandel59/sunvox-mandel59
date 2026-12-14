@@ -5,6 +5,7 @@ import {
   Music2, X,
 } from "../src/icons.js";
 import { clock, matchVideo, mediaPath, nextVideoIndex, startTime, videoPath } from "./routes.js";
+import { BrandMark } from "../src/brand.js";
 import { playPath } from "../src/play-routes.js";
 import { updateCard, videoCard } from "../src/social-cards.js";
 import { usePlayback } from "./usePlayback.js";
@@ -23,10 +24,7 @@ function Header() {
   const help = useRef(null);
   return <header className="top">
     <a className="brand" href="/video/" aria-label="Ryusei Video ホーム">
-      <svg viewBox="0 0 40 36" aria-hidden="true">
-        <path stroke="currentColor" strokeLinecap="round" strokeWidth="4.1" transform="skewX(-10)"
-          d="M8 14v9 M14.5 8v21 M21 4v28 M27.5 9v18 M34 12v12 M40.5 16v5"/>
-      </svg>Ryusei <span>Video</span>
+      <BrandMark/>Ryusei <span>Video</span>
     </a>
     <nav>
       <a href="/play/"><AudioLines size={18}/>楽曲プレイヤー<ArrowUpRight size={15}/></a>

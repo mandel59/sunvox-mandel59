@@ -20,6 +20,7 @@ import {
   X,
 } from "./icons.js";
 import { Lines, Sleeve } from "./Art.jsx";
+import { BrandMark } from "./brand.js";
 import { groupProjectsByCreationDate, Library } from "./Library.jsx";
 import { clock, Player, PlayIcon, usePlayer } from "./Player.jsx";
 import Instrument from "./Instrument.jsx";
@@ -386,9 +387,7 @@ function App() {
     >
       <header className="topbar">
         <h1>
-          <i className="brand" aria-hidden="true">
-            {[14, 25, 34, 22, 29, 14].map((height, i) => <i key={i} style={{ height }} />)}
-          </i>SunVox <span>Projects</span>
+          <BrandMark className="brand"/>SunVox <span>Projects</span>
         </h1>
         <button
           className="mobile library-toggle"

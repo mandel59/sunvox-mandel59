@@ -4,6 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import sharp from "sharp";
 import { runnerImport } from "vite";
+import { BrandWave } from "../src/brand.js";
 import { height, imagePath, musicCard, runningTime, videoCard, width } from "../src/social-cards.js";
 import { mediaPath } from "../video/routes.js";
 import { batches } from "./build-cache.mjs";
@@ -14,8 +15,7 @@ const svg = (content, w = width, h = height) => Buffer.from(
 );
 const type = (x, y, text, size, color, weight = 700) =>
   `<text x="${x}" y="${y}" font-family="Arial, DejaVu Sans, sans-serif" font-size="${size}" font-weight="${weight}" fill="${color}">${escapeText(text)}</text>`;
-const wave = (x, y, color) => `<g transform="translate(${x} ${y}) skewX(-10)" stroke="${color}" stroke-width="6" stroke-linecap="round">
-  ${[15, 29, 43, 23, 34, 15].map((h, i) => `<path d="M${i * 10} ${-h / 2}v${h}"/>`).join("")}</g>`;
+const wave = (x, y, color) => renderToStaticMarkup(createElement(BrandWave, { x, y, color }));
 
 function backdrop(color) {
   return svg(`<defs><radialGradient id="wash" cx="20%" cy="25%" r="90%">
@@ -113,7 +113,9 @@ export async function writeCardImages(outDir, projects, videos, cache) {
   const [{ module: { Cover } }, photo, cached] = await Promise.all([
     runnerImport(resolve("src/Art.jsx"), { configFile: false, server: { watch: null } }),
     readFile("src/double-take.jpg"),
-    cache?.group("cards", [new URL(import.meta.url), new URL("../src/social-cards.js", import.meta.url)], sharp.versions),
+    cache?.group("cards", [
+      new URL(import.meta.url), new URL("../src/social-cards.js", import.meta.url), new URL("../src/brand.js", import.meta.url),
+    ], sharp.versions),
   ]);
   async function save(card, inputs, draw) {
     const path = resolve(outDir, decodeURIComponent(imagePath(card).slice(1)));

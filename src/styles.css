@@ -130,20 +130,11 @@ h1 span {
   color: #615f77;
 }
 .brand {
-  display: flex;
-  gap: 2px;
-  align-items: center;
-  margin-right: 13px;
-  transform: skew(-10deg);
-}
-.brand i {
-  display: block;
-  width: 4px;
-  border-radius: 5px;
-  background: var(--accent);
-}
-.brand i:nth-last-child(-n+3) {
-  background: #9270ff;
+  flex: none;
+  width: 38px;
+  height: 34px;
+  margin-right: 9px;
+  color: var(--accent);
 }
 .site-links {
   display: flex;
@@ -1017,9 +1008,8 @@ h1 span {
     margin-left: 4px;
   }
   .brand {
-    margin-right: 3px;
-    scale: .75;
-    transform-origin: left;
+    width: 29px;
+    margin-right: 8px;
   }
   .library-toggle {
     gap: 5px;
