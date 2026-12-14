@@ -138,29 +138,66 @@ void title(P center,F width,C color,F alpha){
   C c=color*alpha;
   auto p=[&](F x,F y){return center+P{(x-382.5f+(50-y)*.20f)*s,(y-50)*s};};
   auto bar=[&](F x,F y,F w,F h){quad(p(x,y),p(x+w,y),p(x+w,y+h),p(x,y+h),c);};
+  // Adjacent strokes share edges so that each sample is blended only
+  // once when the title fades in or out.
+  auto point=[&](P a){return p(a.x,a.y);};
+  auto rim=[](F x,F h,F r,int i,F inset=0.f){
+    if(i==0)return P{x,inset};
+    if(i==54)return P{x,2*h-inset};
+    F a=(i-27)*pi/54;
+    return P{x+cosf(a)*(r-inset),h+sinf(a)*(h-inset)};
+  };
   auto bowl=[&](F x,F h,F r){
-    for(int i=0;i<54;i++){
-      F a=-pi/2+pi*i/54,b=a+pi/54;
-      auto z=[&](F u,F e){return p(x+cos(u)*(r-e),h+sin(u)*(h-e));};
-      quad(z(a,0),z(b,0),z(b,18),z(a,18),c);
-    }
+    auto z=[&](int i,F inset){return point(rim(x,h,r,i,inset));};
+    for(int i=0;i<54;i++)quad(z(i,0),z(i+1,0),z(i+1,18),z(i,18),c);
   };
   auto e=[&](F x){bar(x,0,20,100);bar(x+20,0,58,18);bar(x+20,41,48,17);bar(x+20,82,58,18);};
   bar(0,0,99,19);bar(40,19,21,81);bar(119,0,21,100);
   bar(165,0,20,100);bar(185,0,24,18);bar(185,82,24,18);bowl(209,50,51);
   e(280);
-  auto slash=[&](F x,F v){quad(p(x,0),p(x+21,0),p(x+v+21,100),p(x+v,100),c);};
-  slash(377,22);slash(421,-22);slash(421,22);slash(465,-22);
+  // W: partition the two mirrored Vs at the midlines of their joins.
+  // Each stroke is 21 units wide and the opposing edges converge by 44.
+  constexpr F split=100*21.f/44,join=100-split;
+  for(int side:{-1,1}){
+    auto w=[&](F dx,F y){return p(431.5f+side*dx,y);};
+    poly({w(54.5,0),w(33.5,0),w(22,join),w(22,100),w(32.5,100)},c);
+    poly({w(10.5,0),w(0,0),w(0,split),w(11.5,100),w(22,100),w(22,join)},c);
+  }
   bar(507,0,21,100);
   bar(553,0,20,100);bar(573,0,39,18);bar(573,48,39,18);bowl(612,33,34);
-  quad(p(595,57),p(619,57),p(646,100),p(622,100),c);
+  // R: begin the leg on the underside of the crossbar, then trace the
+  // existing outside arc up to its intersection with the right leg edge.
+  auto right=[](F y){return 646.f+(y-100)*27.f/43;};
+  P foot=p(646,100);
+  quad(p(right(66)-24,66),p(612,66),foot,p(622,100),c);
+  for(int i=54;i>0;i--){
+    P a=rim(612,33,34,i),b=rim(612,33,34,i-1);
+    F da=right(a.y)-a.x,db=right(b.y)-b.x;
+    if(db<=0)b=mix(a,b,da/(da-db));
+    tri(foot,point(a),point(b),c);
+    if(db<=0)break;
+  }
   e(671);
   for(int k=0;k<3;k++)bar(-51+k*9,k*7,49-k*9,4);
   P sub=center+P{0,111*s};
   glyphs(sub,47*s,71*s,c,{0,1,2,3});
   for(int k:{-1,1}){
-    line(sub+P{k*160*s,0},sub+P{k*289*s,0},1.8f*s,c,.6f*s);
-    star(sub+P{k*156*s,0},7*s,c);
+    // Clip the outer point of the star where it meets the rule.
+    P o=sub+P{k*156*s,0},start=o+P{k*4*s,0};
+    line(start,sub+P{k*289*s,0},1.8f*s,c,.6f*s);
+    for(int x:{-1,1})for(int y:{-1,1}){
+      P a={0,y*7.f};
+      auto at=[&](P v){return o+P{k*v.x,v.y}*s;};
+      for(int i=1;i<=8;i++){
+        F f=i/8.f;
+        P b={x*7*sq(f),y*7*sq(1-f)};
+        if(b.x>=4){
+          P edge=at(mix(a,b,(4-a.x)/(b.x-a.x)));
+          tri(o,at(a),edge,c);tri(o,edge,start,c);break;
+        }
+        tri(o,at(a),at(b),c);a=b;
+      }
+    }
   }
 }
 void handle(P top,F size,F at){
