@@ -29,6 +29,14 @@ try {
   const waitAt = (seconds) => page.waitForFunction((start) =>
     Number(document.querySelector(".progress input").value) >= start, seconds);
   const accent = () => page.locator(".brand span").evaluate((el) => getComputedStyle(el).color);
+  const checkHeader = async () => {
+    const [border, gap] = await page.locator(".top").evaluate((header) => [
+      getComputedStyle(header).borderBottomWidth,
+      document.querySelector(".surface").getBoundingClientRect().top - header.getBoundingClientRect().bottom,
+    ]);
+    assert.equal(border, "0px");
+    assert.ok(Math.abs(gap) < 1, "extra space below the header: " + gap);
+  };
   const playback = () => page.locator(".surface").evaluate((el) => {
     return el.querySelector("iframe").contentWindow.movie.read();
   });
@@ -40,6 +48,7 @@ try {
   }
   await page.goto(site + "/video/tidewire/");
   await ready();
+  await checkHeader();
   await shot("tidewire");
   const pink = await accent();
   assert.equal(await page.locator(".chapters button").count(), 8);
@@ -170,6 +179,7 @@ try {
   for (const width of [1024, 820, 390, 320]) {
     await page.setViewportSize({ width, height: 820 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "overflow at " + width);
+    await checkHeader();
     if (width === 390) await shot("mobile");
   }
   await page.emulateMedia({ reducedMotion: "reduce" });
