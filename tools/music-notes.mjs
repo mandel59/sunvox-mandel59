@@ -1,4 +1,5 @@
 import MarkdownIt from "markdown-it";
+import { playLink, playerRoutes, readPlayUrl } from "../src/play-routes.js";
 import { readdir, readFile } from "node:fs/promises";
 import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -93,14 +94,14 @@ markdown.renderer.rules.link_open = (tokens, index, options, env, renderer) => {
   const token = tokens[index];
   const href = token.attrGet("href");
   const url = new URL(href, new URL(env.path, "https://github.com/mandel59/sunvox-mandel59/blob/main/"));
-  if (url.origin === "https://sunvox-projects.ryusei.dev" && url.hash.startsWith("#file=")) {
-    const params = new URLSearchParams(url.hash.slice(1));
-    const path = params.get("file");
-    const seconds = params.get("t");
-    if (!env.projects.includes(path) || !/^\d+(?:\.\d+)?$/u.test(seconds)) {
+  const legacy = url.hash.startsWith("#file=");
+  if (url.origin === "https://sunvox-projects.ryusei.dev" && (legacy || url.pathname.startsWith("/play/"))) {
+    const point = readPlayUrl(url, env.routes);
+    const seconds = (legacy ? new URLSearchParams(url.hash.slice(1)) : url.searchParams).get("t");
+    if (!point?.path || !/^\d+(?:\.\d+)?$/u.test(seconds) || !Number.isFinite(Number(seconds))) {
       throw new Error(`${env.path}: invalid project or timestamp in ${href}`);
     }
-    token.attrSet("href", url.hash);
+    token.attrSet("href", playLink(point.path, point.seconds));
     token.attrSet("class", "cue");
   } else if (url.protocol === "https:" || url.protocol === "http:") {
     token.attrSet("href", url.href);
@@ -114,5 +115,5 @@ markdown.renderer.rules.link_open = (tokens, index, options, env, renderer) => {
 
 export function renderMusicNote({ path, title, projects, markdown: source }) {
   const body = source.slice(source.indexOf("\n") + 1);
-  return { path, title, html: markdown.render(body, { path, projects }) };
+  return { path, title, html: markdown.render(body, { path, routes: playerRoutes(projects) }) };
 }

@@ -43,12 +43,12 @@ test("TIDEWIRE uses all 55 guarded Vorbis offsets with matching note labels", ()
 
 test("TIDEWIRE listening links match the start of their sections", async () => {
   const { html } = renderMusicNote((await readMusicNotes()).get(path));
-  const links = [...html.matchAll(/href="#file=([^&]+)&amp;t=([\d.]+)"/gu)];
+  const links = [...html.matchAll(/href="(\/play\/[^"]+\/)\?t=([\d.]+)"/gu)];
   const sections = ["Platform", "Last light", "Rails", "Tunnel", "Shore", "Return"];
   assert.equal(links.length, sections.length);
   for (const [i, [, file, time]] of links.entries()) {
     const first = song.patterns.find(p => p.name.startsWith(sections[i] + " / "));
-    assert.equal(file, path);
+    assert.equal(file, "/play/tidewire/");
     assert.equal(first.position.x / 8, Number(time));
   }
 });

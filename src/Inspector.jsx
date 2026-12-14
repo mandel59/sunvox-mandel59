@@ -804,7 +804,7 @@ function CatalogSection({ catalog }) {
         <dl className="property-grid">
           <CatalogOptionalRow label="Status" value={catalogStatusLabel(catalog)} />
           {sourceRecipe
-            ? <PropertyRow label="Source" value={<a href={sourceRecipe.path}>{sourceRecipe.name}</a>} />
+            ? <PropertyRow label="Source" value={<a href={"/" + sourceRecipe.path}>{sourceRecipe.name}</a>} />
             : null}
           {measurement
             ? (
@@ -1241,7 +1241,7 @@ export default function Inspector({ project, panel, focusRequest, onPanel }) {
           <div className="project-files">
             <code>{project.path}</code>
             {project.sourceRecipe && (
-              <a href={sourceRecipeLink(project.sourceRecipe).path} target="_blank" rel="noopener noreferrer">
+              <a href={"/" + sourceRecipeLink(project.sourceRecipe).path} target="_blank" rel="noopener noreferrer">
                 レシピを開く ↗
               </a>
             )}

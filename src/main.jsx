@@ -26,23 +26,14 @@ import Inspector from "./Inspector.jsx";
 import "./styles.css";
 import Licenses from "./Licenses.jsx";
 import GenerationTools from "./GenerationTools.jsx";
+import { playLink, playPath, playerRoutes, readPlayUrl } from "./play-routes.js";
 
 const PROJECT_INDEX_PATH = "site-data/library.json";
 const SITE_DATA_UPDATE_EVENT = "sunvox-site-data:update";
-const FILE_HASH_PREFIX = "#file=";
 const PREVIEW_ROOTS_PARAM = "previewRoots";
-function projectPermalinkHash(path) {
-  return `${FILE_HASH_PREFIX}${encodeURIComponent(path)}`;
-}
 
 function projectPermalinkUrl(path) {
-  const hash = projectPermalinkHash(path);
-  if (typeof window === "undefined") {
-    return hash;
-  }
-  const url = new URL(window.location.href);
-  url.hash = hash;
-  return url.href;
+  return new URL(playLink(path, undefined, location.search), location.origin).href;
 }
 
 async function copyText(text) {
@@ -79,14 +70,7 @@ function siteDataUrl(file) {
     params.append("roots", value);
   }
   const query = params.toString();
-  return query ? `${file}?${query}` : file;
-}
-
-function readLocation(hash = location.hash) {
-  if (!hash.startsWith(FILE_HASH_PREFIX)) return null;
-  const params = new URLSearchParams(hash.slice(1));
-  const seconds = Number(params.get("t"));
-  return { path: params.get("file"), seconds: Number.isFinite(seconds) && seconds >= 0 ? seconds : 0 };
+  return "/" + file + (query ? "?" + query : "");
 }
 
 function downloadSize(bytes) {
@@ -130,7 +114,7 @@ function ProjectActions({ project, player }) {
         className="download"
         aria-label={size ? `ダウンロード ${size}` : "ダウンロード"}
         download
-        href={project.path}
+        href={"/" + project.path}
         title={size ? `${project.path} (${project.bytes.toLocaleString("ja-JP")} バイト)` : project.path}
       >
         <Download size={18} />
@@ -142,7 +126,7 @@ function ProjectActions({ project, player }) {
         title="リンクをコピー"
         aria-label="リンクをコピー"
         onClick={copy}
-        data-permalink-hash={projectPermalinkHash(project.path)}
+        data-permalink-path={playPath(project.path)}
       >
         {copyLabel === "コピーしました" ? <Check size={20} /> : <Link2 size={20} />}
         <span role="status">{copyLabel}</span>
@@ -283,7 +267,7 @@ function Details({ project, player, onCue }) {
               const link = e.target.closest("a.cue");
               if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) return;
               e.preventDefault();
-              onCue(readLocation(link.hash));
+              onCue(new URL(link.href));
             }}
           >
             <h3>{project.note.title}</h3>
@@ -307,7 +291,14 @@ function Details({ project, player, onCue }) {
 function App() {
   const [projects, setProjects] = useState([]);
   const [queue, setQueue] = useState([]);
-  const [cue, setCue] = useState(() => readLocation());
+  const [url, setUrl] = useState(() => new URL(location.href));
+  const routes = useMemo(() => playerRoutes(projects.map((p) => p.path)), [projects]);
+  const cue = useMemo(() => readPlayUrl(url, routes), [url, routes]);
+  useLayoutEffect(() => {
+    if (cue && cue.href !== location.pathname + location.search + location.hash) {
+      history.replaceState(history.state, "", cue.href);
+    }
+  }, [cue]);
   const [error, setError] = useState("");
   const [libraryOpen, setLibraryOpen] = useState(false);
   const details = useRef(null);
@@ -321,8 +312,8 @@ function App() {
   }, [cue]);
   const toggleLibrary = () => setLibraryOpen((open) => !open);
   const first = useMemo(() => groupProjectsByCreationDate(projects, true)[0]?.projects[0], [projects]);
-  const selected = projects.find((p) => p.path === cue?.path) ?? first;
-  const target = selected?.path === cue?.path && cue?.seconds < selected?.duration ? cue : null;
+  const selected = cue && (cue.path ? projects.find((p) => p.path === cue.path) : first);
+  const target = selected && cue.seconds < selected.duration ? cue : null;
   const player = usePlayer(projects, selected, target);
   useEffect(() => {
     let alive = true;
@@ -340,15 +331,17 @@ function App() {
       }
     }
     function navigate() {
-      setCue(readLocation());
+      setUrl(new URL(location.href));
       setLibraryOpen(false);
       details.current?.scrollTo(0, 0);
     }
     refresh();
+    window.addEventListener("popstate", navigate);
     window.addEventListener("hashchange", navigate);
     import.meta.hot?.on(SITE_DATA_UPDATE_EVENT, refresh);
     return () => {
       alive = false;
+      window.removeEventListener("popstate", navigate);
       window.removeEventListener("hashchange", navigate);
       import.meta.hot?.off(SITE_DATA_UPDATE_EVENT, refresh);
     };
@@ -359,15 +352,16 @@ function App() {
     }
   }, [libraryOpen]);
   function select(project, keepOpen = false, seconds, keepPosition = false) {
-    const hash = projectPermalinkHash(project.path) + (seconds === undefined ? "" : "&t=" + seconds);
-    if (location.hash !== hash) history.pushState(null, "", hash);
-    setCue({ path: project.path, seconds: seconds ?? 0 });
+    const href = playLink(project.path, seconds, location.search);
+    if (location.pathname + location.search + location.hash !== href) history.pushState(null, "", href);
+    setUrl(new URL(location.href));
     if (!keepOpen) setLibraryOpen(false);
     if (!keepPosition) details.current.scrollTop = 0;
     if (libraryOpen && !keepOpen) requestAnimationFrame(() => details.current.focus({ preventScroll: true }));
   }
-  function playCue(point) {
-    const project = projects.find((p) => p.path === point.path);
+  function playCue(link) {
+    const point = readPlayUrl(link, routes);
+    const project = projects.find((p) => p.path === point?.path);
     if (!project || point.seconds >= project.duration) {
       player.setError("指定された曲または再生位置が見つかりません。");
       return;
@@ -419,7 +413,7 @@ function App() {
         <section id="project-details" className="details" tabIndex="-1" ref={details} aria-label="作品">
           {selected
             ? <Details key={selected.note?.path ?? selected.path} project={selected} player={player} onCue={playCue} />
-            : <div role="status" className="empty-state">{error || "ライブラリを読み込んでいます…"}</div>}
+            : <div role="status" className="empty-state">{error || (projects.length ? "指定された作品が見つかりません。" : "ライブラリを読み込んでいます…")}</div>}
         </section>
       </main>
       {selected && (

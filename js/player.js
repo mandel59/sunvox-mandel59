@@ -8,7 +8,8 @@ function readStableAudio() {
 
 const player = createSunVoxPlayer({
   stableInstrumentAudio: readStableAudio(),
-  runtimeBaseUrl: new URL("sunvox_lib/sunvox_lib/js/lib/", window.location.href),
+  resourceBaseUrl: new URL("/", window.location.href),
+  runtimeBaseUrl: new URL("/sunvox_lib/sunvox_lib/js/lib/", window.location.href),
   onStateChange: (detail) => window.dispatchEvent(new CustomEvent("sunvox-player-state", { detail })),
   onReady: () => window.dispatchEvent(new Event("sunvox-player-api-ready")),
   onStatus: updateStatus,
