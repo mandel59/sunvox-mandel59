@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { seekPreview } from "./seek-preview.js";
 
 function filePlayer(node) {
   return {
@@ -38,13 +39,14 @@ export function usePlayback({ video, start, autoplay, volume, loop, onEnd }) {
   const [buffering, setBuffering] = useState(false);
   const [setting, setSetting] = useState(video.kind === "mp4" ? "1" : "auto");
   const [retry, setRetry] = useState(0);
-  const [drag, setDrag] = useState(null);
-  const resume = useRef(false);
+  const [dragging, setDragging] = useState(false);
+  const preview = useRef(null);
+  const waiting = !dragging && state.waiting;
 
   function play() {
     intent.current.playing = true;
     setMessage("");
-    if (!driver.current) {
+    if (!driver.current || preview.current) {
       setState((s) => ({ ...s, playing: true, waiting: true }));
       return;
     }
@@ -60,24 +62,32 @@ export function usePlayback({ video, start, autoplay, volume, loop, onEnd }) {
     driver.current?.pause();
     setState((s) => ({ ...s, playing: false, waiting: false }));
   }
-  function seek(at) {
-    const time = Math.max(0, Math.min(video.duration, at));
+  function drawPosition(time) {
     intent.current.time = time;
     driver.current?.seek(time);
     setOpened(true);
+  }
+  function seek(at) {
+    const time = Math.max(0, Math.min(video.duration, at));
+    if (preview.current) preview.current.move(time);
+    else drawPosition(time);
     setState((s) => ({ ...s, time }));
   }
   function beginDrag() {
-    resume.current = state.playing;
-    pause();
-    setDrag(state.time);
+    if (preview.current) return;
+    // Silence the decoder without changing what the user wants to do on release.
+    driver.current?.pause();
+    preview.current = seekPreview(drawPosition);
+    setDragging(true);
   }
-  function finishDrag(value) {
-    if (drag === null) return;
-    setDrag(null);
-    seek(value);
-    if (resume.current) play();
-    resume.current = false;
+  function finishDrag(time) {
+    if (!preview.current) return;
+    preview.current.finish(time);
+    preview.current = null;
+    setDragging(false);
+    setState((s) => ({ ...s, time }));
+    // At the very end let the normal repeat/playlist rules decide what follows.
+    if (intent.current.playing && time < video.duration) play();
   }
   function changeSetting(value) {
     setSetting(value);
@@ -93,10 +103,10 @@ export function usePlayback({ video, start, autoplay, volume, loop, onEnd }) {
     driver.current?.volume(volume);
   }, [volume]);
   useEffect(() => {
-    if (!state.waiting) { setBuffering(false); return; }
+    if (!waiting) { setBuffering(false); return; }
     const timer = setTimeout(() => setBuffering(true), 700);
     return () => clearTimeout(timer);
-  }, [state.waiting]);
+  }, [waiting]);
 
   useLayoutEffect(() => {
     const node = element.current;
@@ -124,7 +134,8 @@ export function usePlayback({ video, start, autoplay, volume, loop, onEnd }) {
           if (intent.current.playing) play();
           next = api.read();
         }
-        if (next.ready) {
+        // The scrub pause must not replace the play intent or trigger end handling.
+        if (next.ready && !preview.current) {
           // Only advance on a playing-to-ended transition. A paused seek to
           // the last frame must not start a loop or open the next item.
           const finished = next.ended && intent.current.playing;
@@ -157,14 +168,16 @@ export function usePlayback({ video, start, autoplay, volume, loop, onEnd }) {
     return () => {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", refresh);
+      preview.current?.cancel();
+      preview.current = null;
       driver.current = null;
       api?.dispose();
     };
   }, [video, retry]);
 
   return {
-    ...state, time: drag ?? state.time, buffering, message, opened, element, retry,
-    dragging: drag !== null, beginDrag, finishDrag, setDrag, setting, changeSetting,
+    ...state, waiting, buffering, message, opened, element, retry,
+    dragging, beginDrag, finishDrag, setting, changeSetting,
     toggle: () => intent.current.playing ? pause() : play(), seek, pause,
     reload() {
       setState((s) => ({ ...s, ready: false, error: "" }));

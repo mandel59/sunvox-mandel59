@@ -97,7 +97,7 @@ export default function Surface({ video, player, volume, adjust, theater, toggle
         if (hidden && matchMedia("(pointer: coarse)").matches) show();
         else player.toggle();
       }}>
-      {!playing && !error && <span>{ended ? <RotateCcw/> : <Play fill="currentColor"/>}</span>}
+      {!playing && !dragging && !error && <span>{ended ? <RotateCcw/> : <Play fill="currentColor"/>}</span>}
     </button>
     {error ? <div className="error" role="alert">{error}<button onClick={player.reload}>再読み込み</button></div>
       : (notice || player.message || buffering) &&
@@ -111,7 +111,7 @@ export default function Surface({ video, player, volume, adjust, theater, toggle
         <input type="range" min="0" max={video.duration} value={time} step=".01"
           aria-label="再生位置" aria-valuetext={clock(time) + " / " + clock(video.duration)}
           onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); player.beginDrag(); }}
-          onChange={(e) => (dragging ? player.setDrag : player.seek)(e.target.valueAsNumber)}
+          onChange={(e) => player.seek(e.target.valueAsNumber)}
           onLostPointerCapture={(e) => player.finishDrag(e.currentTarget.valueAsNumber)}
           onKeyDown={(e) => {
             if (e.key === "ArrowLeft" || e.key === "ArrowRight") {

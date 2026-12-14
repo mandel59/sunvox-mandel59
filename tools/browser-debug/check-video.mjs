@@ -92,12 +92,34 @@ try {
   await controls("1");
   const slider = await seek.boundingBox();
   const x = slider.x + slider.width * .2;
+  const overlay = page.locator(".tap span");
+  // Catch even a one-frame play icon between pointer release and the next sample.
+  const flashes = await page.evaluateHandle(() => {
+    let count = 0;
+    const observer = new MutationObserver(records => {
+      for (const record of records) count += record.addedNodes.length;
+    });
+    observer.observe(document.querySelector(".tap"), { childList: true });
+    return () => { observer.disconnect(); return count; };
+  });
   await page.mouse.move(x, slider.y + slider.height / 2);
   await page.mouse.down();
   await page.mouse.move(x, stage.y + stage.height + 20);
+  await page.waitForFunction(() => {
+    const time = document.querySelector(".progress input").valueAsNumber;
+    const s = document.querySelector(".surface iframe").contentWindow.movie.read();
+    return !s.playing && time > 20 && Math.abs(s.time - time) < .01;
+  });
   assert.ok(!await page.locator(".surface").evaluate((el) => el.classList.contains("idle")));
+  assert.equal(await overlay.count(), 0, "play overlay during a playing seek");
+  assert.equal(await button("一時停止").count(), 1);
+  assert.equal(await page.locator(".equalizer.live").count(), 1);
+  const previewTime = (await playback()).time;
   await page.mouse.up();
   await controls("0");
+  await waitAt(previewTime + .15);
+  assert.equal(await flashes.evaluate(stop => stop()), 0, "play overlay flashed while resuming");
+  await flashes.dispose();
   await page.keyboard.press("Tab");
   await controls("1");
   assert.ok((await playback()).playing);
@@ -114,8 +136,18 @@ try {
   await page.getByLabel("画質", { exact: true }).selectOption("1080");
   assert.equal(await page.frameLocator("iframe").locator("#art").evaluate((el) => el.width), 1920);
   const bar = await seek.boundingBox();
-  await page.mouse.click(bar.x + bar.width * .25, bar.y + bar.height / 2);
+  assert.equal(await overlay.count(), 1);
+  await page.mouse.move(bar.x + bar.width * .25, bar.y + bar.height / 2);
+  await page.mouse.down();
+  await page.waitForFunction(() => {
+    const s = document.querySelector(".surface iframe").contentWindow.movie.read();
+    return !s.playing && s.time > 27 && s.time < 31;
+  });
+  assert.equal(await overlay.count(), 0, "play overlay obscures a paused seek");
+  await page.mouse.up();
+  await overlay.waitFor();
   const afterSeek = await playback();
+  assert.equal(afterSeek.playing, false, "a paused seek must stay paused");
   assert.ok(afterSeek.time > 27 && afterSeek.time < 31, "seek failed: " + afterSeek.time);
   await button("シアターモード").click();
   await checkMarkers();
@@ -237,7 +269,14 @@ try {
     const state = document.querySelector("iframe").contentWindow.movie.read();
     return state.playing && state.time >= .1 && state.time < 3;
   });
-  await button("一時停止").click();
+  const portraitBar = await seek.boundingBox();
+  await page.mouse.move(portraitBar.x + portraitBar.width - 1, portraitBar.y + portraitBar.height / 2);
+  await page.mouse.down();
+  await page.waitForFunction(() => document.querySelector("iframe").contentWindow.movie.read().time === 15);
+  assert.equal(await overlay.count(), 0);
+  await page.mouse.up();
+  await button("もう一度再生").waitFor();
+  assert.equal((await playback()).time, 15, "releasing on the last frame must not restart playback");
   const bounds = await canvas.evaluate((el) => {
     const r = el.getBoundingClientRect();
     return [r.width, r.height, innerWidth, innerHeight];
