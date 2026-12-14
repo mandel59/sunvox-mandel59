@@ -13,14 +13,28 @@ button{font:inherit;font-weight:650;color:inherit;cursor:pointer;background:#321
 button:hover{border-color:#ffe793}button:focus-visible,input:focus-visible{outline:3px solid white;outline-offset:2px}
 #go{border-color:#ffe793;background:#ffe793;color:#301044}button[aria-pressed=true]{color:#220931;background:#ff99c9}
 time{font:500 13px/1.25 ui-monospace,monospace;font-variant-numeric:tabular-nums;color:#fff3cc}
-header{position:absolute;top:3%;left:4%;right:4%;display:flex;justify-content:space-between;align-items:center;font:600 clamp(10px,1.5vw,16px)/1 monospace;letter-spacing:.16em;color:#ffdaa9;text-shadow:0 1px 5px #301044}
+header{position:absolute;top:1.2%;left:4%;right:4%;display:flex;justify-content:space-between;align-items:center;font:600 clamp(10px,1.5vw,16px)/1 monospace;letter-spacing:.16em;color:#ffdaa9;text-shadow:0 1px 5px #301044}
+#qualityBox{display:flex;position:relative;align-items:center;gap:.6em;color:#fff3cc;letter-spacing:.04em;background:#210c37de;border:1px solid #ffe7d56b;padding:.55em .85em;border-radius:999px;font:600 clamp(11px,1.45vw,15px)/1.25 system-ui,sans-serif;cursor:pointer}
+#qualityBox:focus-within,#qualityBox:hover{border-color:#ffe793}
+#qualityBox:focus-visible,#qualityBox:has(select:focus-visible){outline:2px solid #fff;outline-offset:2px}
+#quality{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font:inherit}
+#mode{color:#ffe793}#dimensions{color:#ffc0de;font:500 .95em/1 monospace}
+#qualityBox::after{content:'';border:4px solid transparent;border-top-color:#ffe793;margin-top:5px}
+@media(max-width:440px){#qualityBox{padding:.45em .6em;gap:.42em}header{letter-spacing:.08em}}
 #notice{position:absolute;inset:36% 10% auto;text-align:center;color:#fff3cc;background:#270c38ed;border-radius:12px;padding:10px}
 @media(max-width:540px){body,time{font-size:11px}button{min-height:29px;padding:2px 6px;white-space:nowrap}aside{padding:9% 3% 1%}nav{gap:1vw}}
 </style>
 <main>
 <canvas id="art" aria-label="車窓から見える夜と朝の海。右端の太陽、海辺の街、手前を通り過ぎる電柱と吊り革。"></canvas>
 <canvas id="edge" aria-hidden="true"></canvas>
-<header><span>TIDEWIRE</span><span>車窓の試作　無音</span></header>
+<header><span>TIDEWIRE　無音</span>
+<label id="qualityBox">画質 <span id="mode" aria-hidden="true">自動</span><span id="dimensions" aria-live="polite"></span>
+<select id="quality" aria-label="画質" aria-describedby="dimensions">
+<option value="auto">自動（画面に合わせる）</option>
+<option value="1080">1080p（フルHD）</option>
+<option value="720">720p</option>
+<option value="540">540p</option>
+</select></label></header>
 <aside><nav aria-label="試写の操作">
 <button id="go">再生</button>
 <time id="stamp">0:00.0</time>
@@ -137,21 +151,79 @@ function prepare(){
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
    return a;
  };
- w=art.width=edge.width=paper.width=Math.min(1280,Math.max(480,32*Math.ceil(art.clientWidth*Math.min(1.5,devicePixelRatio)/32)));
- h=art.height=edge.height=paper.height=w*9/16;
- for(const c of [g,ctx])c.setTransform(w/1920,0,0,h/1080,0,0);
- gl.viewport(0,0,w,h);
- layers=[0,1].map(()=>{
-   const texture=tex(true),fb=gl.createFramebuffer();
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
-   gl.generateMipmap(gl.TEXTURE_2D);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+ layers=[0,1].map(()=>({texture:tex(true),fb:gl.createFramebuffer()}));
+ gl.activeTexture(gl.TEXTURE1);overlay=tex(false);gl.activeTexture(gl.TEXTURE0);
+ valid=true;w=h=0;resizeScene();
+}
+
+const quality=$('quality');
+let measured=null, pending=0;
+function physicalSize(){
+ const box=art.getBoundingClientRect(),ratio=window.devicePixelRatio||1;
+ const scaled=[box.width*ratio,box.height*ratio];
+ // In an emulated high-density viewport the device box can report the host's
+ // pixel count. Only use it to refine fractional rounding, never to erase DPR.
+ if(measured && measured.pixels.every((px,i)=>Math.abs(px-scaled[i])<=1))return measured.pixels;
+ return scaled.map(px=>Math.max(1,Math.round(px)));
+}
+function allocate(width,height){
+ const max=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+ const [mx,my]=gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+ if(width>Math.min(max,mx)||height>Math.min(max,my))throw new Error('Texture size limit');
+ for(const c of [art,edge,paper]){c.width=width;c.height=height}
+ if(gl.drawingBufferWidth!==width||gl.drawingBufferHeight!==height)throw new Error('Drawing buffer size');
+ for(const c of [g,ctx])c.setTransform(width/1920,0,0,height/1080,0,0);
+ gl.viewport(0,0,width,height);gl.activeTexture(gl.TEXTURE0);
+ for(const {texture,fb} of layers){
+   gl.bindTexture(gl.TEXTURE_2D,texture);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+   gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw new Error('Framebuffer');
-   return {texture,fb};
- });
- gl.activeTexture(gl.TEXTURE1);overlay=tex(false);gl.activeTexture(gl.TEXTURE0);
- valid=true;draw();
+ }
+ w=width;h=height;
+ draw();
 }
+function resizeScene(){
+ if(!valid||gl.isContextLost())return;
+ const fixed=Number(quality.value);
+ const [width,height]=fixed?[fixed*16/9,fixed]:physicalSize();
+ try{
+   if(w!==width||h!==height)allocate(width,height);
+ }catch(err){
+   if(gl.isContextLost())return;
+   if(width<=960)return failure(err);
+   // A failed large allocation must not leave a stale or blank image.
+   quality.value='540';
+   try{allocate(960,540)}catch(retry){return failure(retry)}
+   $('notice').textContent='このサイズを描画できないため540pに切り替えました。';
+   $('notice').hidden=false;
+ }
+ const label=quality.value==='auto'?'自動':quality.value+'p';
+ $('mode').textContent=label;
+ $('dimensions').textContent=w+'×'+h;
+ quality.title='描画解像度　'+label+'　'+w+'×'+h;
+}
+function scheduleSize(){
+ if(pending||quality.value!=='auto')return;
+ pending=requestAnimationFrame(()=>{pending=0;resizeScene()});
+}
+quality.onchange=()=>{$('notice').hidden=true;resizeScene()};
+if('ResizeObserver' in window){
+ const observer=new ResizeObserver(([entry])=>{
+   const px=entry.devicePixelContentBoxSize?.[0];
+   measured=px?.inlineSize&&px?.blockSize?{pixels:[px.inlineSize,px.blockSize]}:null;
+   scheduleSize();
+ });
+ try{observer.observe(art,{box:'device-pixel-content-box'})}catch{observer.observe(art)}
+}
+function watchDensity(){
+ const query=matchMedia('(resolution: '+window.devicePixelRatio+'dppx)');
+ query.addEventListener('change',()=>{watchDensity();scheduleSize()},{once:true});
+}
+watchDensity();
+window.addEventListener('resize',scheduleSize);
+document.addEventListener('fullscreenchange',scheduleSize);
 function draw(){
  if(!valid)return;
  const u=pos,t=day*104+u,glass=1-smooth((u-3.3)/1.5);
@@ -161,8 +233,10 @@ function draw(){
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,paper);
  gl.activeTexture(gl.TEXTURE0);
  set('clockwork',t,0,0,0);set('sky',day,1395-10*u,374+12*Math.cos(.6*u),206);
- set('fx',732,1,glass,26*u);set('finish',1,1,1.58*glass,-t*Math.PI/56);
- set('view',u,0,0,0);
+ // Match the original 3840-wide intermediate texture's blur in scene units.
+ const lodBias=Math.log2(w/3840);
+ set('fx',732,1,glass,26*u);set('finish',1,1,Math.max(0,1.58*glass+lodBias),-t*Math.PI/56);
+ set('view',u,0,lodBias,0);
  for(let i=0;i<3;i++){
    gl.bindFramebuffer(gl.FRAMEBUFFER,layers[i]?.fb??null);
    gl.bindTexture(gl.TEXTURE_2D,i===0?overlay:layers[i-1].texture);
@@ -197,7 +271,7 @@ $('full').onclick=async()=>{
 function failure(err){
  pause();valid=false;console.warn(err);
  $('notice').textContent='WebGL 2 の描画を開始できません。対応ブラウザーで開いてください。';
- $('notice').hidden=false;for(const b of document.querySelectorAll('button,input'))b.disabled=true;
+ $('notice').hidden=false;for(const b of document.querySelectorAll('button,input,select'))b.disabled=true;
 }
 art.addEventListener('webglcontextlost',event=>{event.preventDefault();pause();valid=false;$('notice').textContent='描画を一時停止しました。';$('notice').hidden=false});
 art.addEventListener('webglcontextrestored',()=>{$('notice').hidden=true;try{prepare()}catch(err){failure(err)}});

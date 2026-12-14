@@ -17,12 +17,13 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#321139;border-radius
 </style>
 <header><span>✦　TIDEWIRE</span><span>WEBGL 2　/　IFRAME</span></header>
 <h1>同じ車窓、夜と朝。</h1>
-<p>「再生」で4秒間を繰り返します。「夜」と「朝」を切り替えると、同じ瞬間の景色を比べられます。</p>
+<p>「再生」で4秒間を繰り返します。「夜」と「朝」で同じ瞬間の景色を、右上の「画質」で描画の細かさを切り替えられます。</p>
 <iframe __FRAME__ title="潮待ち線 / TIDEWIRE　無音の車窓サンプル" allow="fullscreen" allowfullscreen></iframe>
 <footer>
 <section><h2>雨粒が星に変わる瞬間</h2><p>朝に切り替えて <strong>1:46</strong> を過ぎると、窓のしずくが一粒ずつ光ります。夜に戻すと、同じ位置を雨粒が滑っています。</p></section>
 <section><h2>この試作で確かめられること</h2><p>元のMVのシェーダーで、空と海、ガラスの表情をその場で描いています。街と吊り革は簡略版です。映像ファイルも音源も読み込みません。</p></section>
 </footer>
+<details><summary>画質と解像度について</summary><p>「自動」は画面のピクセル密度と表示サイズに合わせます。隣の数字は実際に描いているピクセル数です。「1080p」は表示サイズにかかわらず1920×1080で描きます。動きが重いときは720pや540pを選べます。</p></details>
 <details><summary>別のページにこの試作を埋め込むには</summary>
 <p>ローカル検証用の <code>player.html</code> を静的サーバーに置き、下の例の URL をそのアドレスに置き換えます。このページの試作はファイル内にすべて収録しています。</p>
 <pre>&lt;iframe src="https://mv.example/player.html"

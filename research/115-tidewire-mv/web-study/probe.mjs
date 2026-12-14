@@ -15,7 +15,14 @@ const fs=glsl.replace('#version 330','#version 300 es\nprecision highp float;\np
  .replace('if(stage.x<.5)result=vec4(skyPrint(p),1);',
  'if(stage.x<.5){vec4 c=texture(land,uv);result=vec4(mix(skyPrint(p),c.rgb,c.a),1.);}');
 assert.ok(fs.includes('texture(land,uv)'));
-const player=template.replace('__FRAGMENT__',fs);
+// Preserve the original blur scale when the source textures change size.
+// The main image stays at native resolution while glow has a wider kernel.
+const scaled=fs.replace('0.85+z).rgb','max(0.,0.85+z+view.z)).rgb')
+ .replace('/res,1.).rgb','/res,max(0.,1.+view.z)).rgb')
+ .replace('4.+lod).rgb','max(0.,5.+view.z)).rgb')
+ .replace('6.+lod).rgb','max(0.,7.+view.z)).rgb');
+assert.equal(scaled.match(/view\.z/g)?.length,4);
+const player=template.replace('__FRAGMENT__',scaled);
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const standalone=host.replace('__FRAME__','srcdoc="'+esc(player)+'"');
 await mkdir(out,{recursive:true});
@@ -61,10 +68,37 @@ try{
    assert.ok(init.ready&&init.fit);
    if(mode==='normal')assert.equal(init.isolated,false);
    assert.equal(await childFrame.locator('audio,video').count(),0);
+   const resolution=async expected=>{
+     const info=await childFrame.evaluate(()=>{
+       const a=art.getBoundingClientRect();
+       const d=window.devicePixelRatio;
+       const targets=[art,edge,paper].map(c=>[c.width,c.height]);
+       const vp=Array.from(gl.getParameter(gl.VIEWPORT));
+       return {targets,buffer:[gl.drawingBufferWidth,gl.drawingBufferHeight],vp,expected:[Math.round(a.width*d),Math.round(a.height*d)],status:$('dimensions').textContent};
+     });
+     const size=expected??info.expected;
+     for(const k of info.targets)assert.deepEqual(k,info.buffer);
+     assert.deepEqual(info.vp,[0,0,...info.buffer]);
+     assert.equal(info.status,info.buffer.join('×'));
+     assert.ok(size.every((v,i)=>Math.abs(v-info.buffer[i])<=(expected?0:1)),JSON.stringify(info));
+     return info.buffer;
+   };
+   const select=async v=>frame.locator('#quality').selectOption(v);
+   const autoSize=await resolution();
+   await select('1080');await resolution([1920,1080]);
+   assert.equal((await check()).time,0);
+   console.log(mode,'auto',autoSize.join('x'),'fixed 1920x1080');
+   if(mode==='normal'){
+     await select('720');await resolution([1280,720]);await select('540');await resolution([960,540]);
+   }
+   await select('auto');await resolution();
    if(mode==='normal'){
      await page.screenshot({path:join(out,'night.png')});
      await frame.locator('#go').click();
      await childFrame.waitForFunction(()=>pos>.06);
+     await select('1080');await resolution([1920,1080]);
+     assert.ok((await check()).playing);
+     await select('auto');
      await frame.locator('#go').click();
      const paused=await check();assert.ok(!paused.playing&&paused.time>0);
    }
@@ -76,20 +110,45 @@ try{
    await frame.locator('#dawn').click();
    if(mode==='normal'){
      await page.screenshot({path:join(out,'dawn.png')});
+     await select('1080');await resolution([1920,1080]);
+     assert.equal((await check()).time,sought.time);assert.equal((await check()).day,1);
      if(init.full){
        await frame.locator('#full').click();
        await childFrame.waitForFunction(()=>!!document.fullscreenElement);
+       await resolution([1920,1080]);
        await frame.locator('#full').click();
        await childFrame.waitForFunction(()=>!document.fullscreenElement);
        console.log('fullscreen enter / exit OK');
      }
+     await select('auto');
      await page.setViewportSize({width:360,height:780});
+     await childFrame.waitForFunction(()=>art.width<500);await resolution();
      assert.ok((await check()).fit);
      await page.screenshot({path:join(out,'small.png')});
      await page.setViewportSize({width:320,height:690});
      assert.ok((await check()).fit);
      await page.setViewportSize({width:1120,height:950});
    }
+ }
+ for(const dpr of [1.25,2,3]){
+   const dense=await browser.newPage({viewport:{width:1000,height:850},deviceScaleFactor:dpr});
+   dense.setDefaultTimeout(12500);
+   await dense.goto(parent.url+'/normal');
+   const cf=dense.frames()[1];
+   await cf.waitForFunction(()=>valid);
+   const size=await cf.evaluate(()=>{
+     const rect=art.getBoundingClientRect();
+     return [[rect.width,rect.height],[art.width,art.height],[gl.drawingBufferWidth,gl.drawingBufferHeight],[edge.width,edge.height],[paper.width,paper.height]];
+   });
+   assert.ok(size[0].every((v,k)=>Math.abs(v*dpr-size[1][k])<=1.1));
+   for(let j=2;j<size.length;j++)assert.deepEqual(size[1],size[j]);
+   console.log('DPR',dpr,'CSS',size[0].join('x'),'backing',size[1].join('x'));
+   if(dpr===2){
+     await dense.frameLocator('iframe').locator('#dawn').click();
+     await dense.frameLocator('iframe').locator('#pos').focus();await dense.keyboard.press('End');
+     await dense.screenshot({path:join(out,'density2.png'),scale:'css'});
+   }
+   await dense.close();
  }
  assert.deepEqual(unexpected,[]);
  const blocked=page.waitForEvent('console',m=>/frame-ancestors/i.test(m.text()));
