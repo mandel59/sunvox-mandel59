@@ -1,4 +1,5 @@
 import React from "react";
+import fontLicenseUrl from "../generated/recipes/video/lettering/OFL.txt?url&no-inline";
 import { ArrowUpRight, Bot, Layers, Wrench } from "../src/icons.js";
 
 const sections = [
@@ -29,7 +30,13 @@ function Credit({ entry }) {
     {model && <div className="credit-model">モデル　{model}</div>}
     <p>{role}</p>
     {source && <p className="credit-source">{linked || source}</p>}
-    {license && <p className="credit-license">{license}</p>}
+    {license && <p className="credit-license">
+      {license === "SIL Open Font License 1.1"
+        ? <a className="credit-link" href={fontLicenseUrl} target="_blank" rel="noopener noreferrer">
+          {license}<ArrowUpRight aria-hidden="true"/>
+        </a>
+        : license}
+    </p>}
   </li>;
 }
 

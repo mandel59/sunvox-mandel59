@@ -39,9 +39,7 @@ export async function checkPlayerInfo(page, site, shot) {
     await info.locator("details[open] .license-body").waitFor();
     await page.waitForFunction(() => document.querySelector("#player-info .info-body").scrollTop > 0);
     await shot("license-" + slug);
-    await info.getByText("書体一覧とライセンス", { exact: true }).click();
-    const fonts = info.locator("details[open] .license-body");
-    assert.match(await fonts.innerText(), /しっぽりアンチックB1[\s\S]*Bowlby One[\s\S]*SIL OPEN FONT LICENSE/);
+    assert.doesNotMatch(await info.textContent(), /書体|しっぽり|Bowlby One|Zen Maru|SIL OPEN FONT LICENSE/);
     assert.ok(await info.locator(".info-body").evaluate(el => el.scrollWidth <= el.clientWidth));
     await info.getByText("Lucide Icons", { exact: true }).click();
     assert.equal(await info.locator("details[open]").count(), 1);

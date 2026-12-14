@@ -1,7 +1,19 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 
 export async function checkVideoNotes(page, site) {
   const info = page.locator("#notes");
+  const fontLicense = await readFile("generated/recipes/video/lettering/OFL.txt", "utf8");
+  async function checkFontCredits() {
+    const links = info.locator("#materials .credit-license a");
+    assert.equal(await links.count(), 2);
+    for (const link of await links.all()) {
+      assert.equal(await link.innerText(), "SIL Open Font License 1.1");
+      const response = await page.request.get(await link.evaluate(a => a.href));
+      assert.equal(response.status(), 200);
+      assert.equal(await response.text(), fontLicense);
+    }
+  }
   const cue = (time) => info.locator(`.note-body a[data-seconds="${time}"]`);
   const playbackAt = (time) => page.waitForFunction((t) => {
     const movie = document.querySelector("iframe")?.contentWindow.movie?.read();
@@ -17,6 +29,7 @@ export async function checkVideoNotes(page, site) {
   await page.waitForURL(site + "/video/double-take/#agents");
   assert.match(await info.locator("#agents").innerText(), /Codex[\s\S]*GPT-6\.3 Astra xhigh/);
   assert.match(await info.locator("#materials").innerText(), /Bowlby One/);
+  await checkFontCredits();
   assert.equal(await info.locator("#materials .credit-link").first().getAttribute("href"), "/play/double-take-15s/");
   assert.ok(await frame.evaluate(el => el.isConnected));
   for (const time of [1.5, 1.59]) {
@@ -60,6 +73,8 @@ export async function checkVideoNotes(page, site) {
   await page.reload();
   await playbackAt(0);
   await info.locator("#materials").waitFor();
+  assert.match(await info.locator("#materials").innerText(), /しっぽりアンチックB1/);
+  await checkFontCredits();
   assert.match(await info.locator("#tools").innerText(), /FontTools 4\.60\.1/);
   assert.match(await info.locator("#agents").innerText(), /GPT-6\.3 Astra xhigh/);
   assert.doesNotMatch(await info.locator("#materials").innerText(), /Bowlby One|generated\//);
