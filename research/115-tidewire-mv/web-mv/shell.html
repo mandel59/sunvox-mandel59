@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#150b22">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%23ff99c9'/%3E%3Ccircle cx='20' cy='20' r='15' fill='%2338103d' stroke='%23ffe793' stroke-width='6' stroke-dasharray='3.366 3.366'/%3E%3Cpath fill='%23ffe793' d='M20 9Q20 20 30 20Q20 20 20 31Q20 20 10 20Q20 20 20 9'/%3E%3C/svg%3E">
+<title>潮待ち線 / TIDEWIRE　SunVox MV</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<svg class="sprites" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="startIcon" viewBox="0 0 24 24"><path d="M6 3.8a1 1 0 0 1 1.5-.85l14 8.2a1 1 0 0 1 0 1.7l-14 8.2A1 1 0 0 1 6 20.2Z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="pauseIcon" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4.5"/></symbol>
+<symbol id="volumeIcon" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+<symbol id="muteIcon" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m-6 0 6-6"/></symbol>
+<symbol id="expandIcon" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></symbol>
+<symbol id="contractIcon" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></symbol>
+<symbol id="repeatIcon" viewBox="0 0 24 24"><path d="M4 8a9 9 0 1 1 0 8M4 3v6h6"/></symbol>
+</svg>
+<main>
+<header>
+<div class="identity"><span class="disc" aria-hidden="true"></span><h1>潮待ち線 <span lang="en">TIDEWIRE</span></h1></div>
+<button id="info" aria-haspopup="dialog">SunVox Lib <span class="info">i</span></button>
+</header>
+<section id="player" aria-label="潮待ち線 ミュージックビデオ">
+<div id="view">
+<canvas id="art" aria-label="夜のホームからトンネルを通り、朝の海でクジラとすれ違う列車の旅。"></canvas>
+<button id="cover" disabled hidden><svg aria-hidden="true"><use href="#startIcon"/></svg><span id="headline">MVを再生</span></button>
+<div id="status" role="status" hidden></div>
+<div id="toast" hidden role="status"></div>
+</div>
+<div id="transport">
+<div class="scrubber"><div id="marks" aria-hidden="true"></div>
+<input id="seek" type="range" value="0" min="0" max="116" step="0.01" aria-label="再生位置" disabled></div>
+<div id="bar">
+<button class="control" id="play" aria-label="再生" disabled><svg><use id="playIcon" href="#startIcon"/></svg></button>
+<span class="time"><span id="time">0:00</span><span class="dim"> / 1:56</span></span>
+<span id="scene"></span><div class="fill"></div>
+<button class="control" id="mute" title="ミュート（M）" aria-label="ミュート"><svg><use id="soundIcon" href="#volumeIcon"/></svg></button>
+<input id="level" type="range" min="0" max="1" value=".8" step=".01" aria-label="音量">
+<label id="qualityBox"><span id="mode">自動</span><span id="dims"></span>
+<select id="quality" aria-label="画質" aria-describedby="dims">
+<option value="auto">自動（画面に合わせる）</option>
+<option value="1080">1080p（フルHD）</option><option value="720">720p</option><option value="540">540p</option></select>
+</label>
+<button class="control" id="full" aria-label="全画面" title="全画面（F）"><svg><use id="bigIcon" href="#expandIcon"/></svg></button>
+</div></div>
+</section>
+<nav id="chapters" aria-label="シーンを選択"></nav>
+<footer><span>✦　SUNVOX <span class="cross">×</span> WEBGL 2</span><span>音と映像をブラウザーで再生</span></footer>
+</main>
+<dialog id="credits">
+<div class="head"><h2>潮待ち線 / TIDEWIRE</h2><button id="close" aria-label="閉じる">×</button></div>
+<p>116秒の旅をブラウザーの中で描きます。MV版の SunVox プロジェクトを演奏し、その音の強さを車輪の光や海のきらめきに反映しています。</p>
+<p>画質の「自動」は画面のピクセル密度に追従します。動きが重い場合は720pや540pを選んでください。</p>
+<p class="help">Space　再生・一時停止　　← →　5秒移動<br>M　ミュート　　F　全画面</p>
+<h3>Powered by SunVox (modular synth &amp; tracker)</h3>
+<p>Copyright (c) 2008 - 2026, Alexander Zolotov &lt;nightradio@gmail.com&gt;, WarmPlace.ru</p>
+<details><summary>ソフトウェアのライセンス</summary><!--NOTICES--></details>
+</dialog>
+<script id="film" type="x-shader/x-fragment">/*FRAGMENT*/</script>
+<!--ASSETS-->
+<script>
+'use strict';
+/*APP*/
+</script>
+</body></html>

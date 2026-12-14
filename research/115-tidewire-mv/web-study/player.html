@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TIDEWIRE / 夜と朝の車窓</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#180b2e;color:#ffefdf;font:14px/1.6 system-ui,sans-serif}
+main{position:absolute;inset:0;margin:auto;max-width:min(100vw,177.7778vh);max-height:min(100vh,56.25vw);overflow:hidden;background:#1a0c32}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+aside{position:absolute;inset:auto 0 0;padding:12% 4% 2.4%;background:linear-gradient(#18092700,#180927df 64%,#180927);pointer-events:none}
+nav{display:flex;align-items:center;gap:1.25vw}nav>*{pointer-events:auto}
+input{width:4rem;flex:1;accent-color:#ffe793;min-width:24px;height:28px;margin:0;cursor:pointer}
+button{font:inherit;font-weight:650;color:inherit;cursor:pointer;background:#321045;border:1px solid #ffe7d548;min-height:32px;padding:3px clamp(8px,1.5vw,19px);border-radius:999px}
+button:hover{border-color:#ffe793}button:focus-visible,input:focus-visible{outline:3px solid white;outline-offset:2px}
+#go{border-color:#ffe793;background:#ffe793;color:#301044}button[aria-pressed=true]{color:#220931;background:#ff99c9}
+time{font:500 13px/1.25 ui-monospace,monospace;font-variant-numeric:tabular-nums;color:#fff3cc}
+header{position:absolute;top:1.2%;left:4%;right:4%;display:flex;justify-content:space-between;align-items:center;font:600 clamp(10px,1.5vw,16px)/1 monospace;letter-spacing:.16em;color:#ffdaa9;text-shadow:0 1px 5px #301044}
+#qualityBox{display:flex;position:relative;align-items:center;gap:.6em;color:#fff3cc;letter-spacing:.04em;background:#210c37de;border:1px solid #ffe7d56b;padding:.55em .85em;border-radius:999px;font:600 clamp(11px,1.45vw,15px)/1.25 system-ui,sans-serif;cursor:pointer}
+#qualityBox:focus-within,#qualityBox:hover{border-color:#ffe793}
+#qualityBox:focus-visible,#qualityBox:has(select:focus-visible){outline:2px solid #fff;outline-offset:2px}
+#quality{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font:inherit}
+#mode{color:#ffe793}#dimensions{color:#ffc0de;font:500 .95em/1 monospace}
+#qualityBox::after{content:'';border:4px solid transparent;border-top-color:#ffe793;margin-top:5px}
+@media(max-width:440px){#qualityBox{padding:.45em .6em;gap:.42em}header{letter-spacing:.08em}}
+#notice{position:absolute;inset:36% 10% auto;text-align:center;color:#fff3cc;background:#270c38ed;border-radius:12px;padding:10px}
+@media(max-width:540px){body,time{font-size:11px}button{min-height:29px;padding:2px 6px;white-space:nowrap}aside{padding:9% 3% 1%}nav{gap:1vw}}
+</style>
+<main>
+<canvas id="art" aria-label="車窓から見える夜と朝の海。右端の太陽、海辺の街、手前を通り過ぎる電柱と吊り革。"></canvas>
+<canvas id="edge" aria-hidden="true"></canvas>
+<header><span>TIDEWIRE　無音</span>
+<label id="qualityBox">画質 <span id="mode" aria-hidden="true">自動</span><span id="dimensions" aria-live="polite"></span>
+<select id="quality" aria-label="画質" aria-describedby="dimensions">
+<option value="auto">自動（画面に合わせる）</option>
+<option value="1080">1080p（フルHD）</option>
+<option value="720">720p</option>
+<option value="540">540p</option>
+</select></label></header>
+<aside><nav aria-label="試写の操作">
+<button id="go">再生</button>
+<time id="stamp">0:00.0</time>
+<input id="pos" aria-label="選んだ場面の再生位置（秒）" type="range" min="0" max="3.999" value="0" step=".001">
+<button id="moon" aria-pressed="true" title="0:00からの車窓">夜</button>
+<button id="dawn" aria-pressed="false" title="1:44からの車窓">朝</button>
+<button id="full" aria-label="全画面表示の切り替え">全画面</button>
+</nav></aside><div id="notice" role="status" hidden></div></main>
+<script type="x-shader/x-fragment" id="pigment">
+__FRAGMENT__
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const art=$('art'),edge=$('edge'),ctx=edge.getContext('2d'),paper=document.createElement('canvas'),g=paper.getContext('2d');
+const gl=art.getContext('webgl2',{antialias:false,alpha:false,depth:false,stencil:false});
+const TAU=2*Math.PI,ink='#1a0c32',dark='#301044',plum='#50145f',violet='#7a2787',pink='#ff99c9',gold='#ffe793';
+const random=i=>{i|=0;i^=i>>>16;i=Math.imul(i,0x7feb352d);i^=i>>>15;i=Math.imul(i,0x846ca68b);i^=i>>>16;return(i&0xffffff)/16777216};
+const smooth=x=>(x=Math.min(1,Math.max(x,0)),x*x*(3-2*x));
+const box=(c,x,y,w,h,b)=>{c.fillStyle=b;c.fillRect(x,y,w,h)};
+const line=(c,x,y,a,b,w,color)=>{c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.strokeStyle=color;c.lineWidth=w;c.stroke()};
+function star(c,x,y,r,color){
+ c.beginPath();c.moveTo(x+r,y);
+ for(let a=1;a<=4;a++)c.quadraticCurveTo(x,y,x+Math.cos(a*TAU/4)*r,y+Math.sin(a*TAU/4)*1.46*r);
+ c.fillStyle=color;c.fill();
+}
+function shore(u,day){
+ const y=732;g.clearRect(0,0,1920,1080);
+ for(let j=1;j<162;j++){
+   const x=(2140*random(21*j)+2140-u*10)%2140-105,v=random(599+j)*y*.88;
+   g.globalAlpha=(day?.46:1)*(.66+.31*Math.sin(u*1.9+j));
+   if(j%12)box(g,x,v,2.8,2.8,gold);else star(g,x,v,6+7*random(j),gold);
+ }
+ g.globalAlpha=1;
+ for(let layer=0;layer<3;layer++){
+   const w=88+16*layer;g.beginPath();g.moveTo(-220,y);
+   for(let i=-1;i<27;i++){
+     const x=i*w-28*u*(layer+1)*.24;
+     const v=181*(.28+.14*Math.cos(.59*i+layer*5)+.23*random(78*layer+i+4)+.29*Math.cos(.37*i-4*layer))*(1-layer*.27);
+     g.lineTo(x,y-Math.max(3,v));
+   }
+   g.lineTo(2140,y);g.fillStyle=(day?['#ed669e','#ba569c',violet]:['#b34592',violet,plum])[layer];g.fill();
+ }
+ for(let j=0;j<76;j++){
+   const x=j*29-u*45,h=(.13+random(j+1041)*.87)*93,w=29*(.64+random(884+j)*.58);
+   const fill=day?[violet,plum,'#6b1e78'][j%3]:[dark,plum,ink][j%3];
+   box(g,x,y-h,w,h,fill);box(g,x+.79*w,y-h,w*.21,h,'#ff99c945');
+   if(j%3){box(g,x+3,y-h*1.13,w*.46,h*.14,fill);box(g,x+w*.48,y-h*1.28,1.9,h*.24,fill)}
+   for(let k=0;k<Math.floor(h/10);k++)for(let m=0;m<3;m++)if(random(j*84+k*27+m)>.62)
+     box(g,x+(m+.5)*w*.222,y-h+5+9*k,w*.14,2.4,day?'#ffbcae9b':k%2?gold:pink);
+ }
+ const x=1362-u*45;
+ for(let k of [-1,1]){
+    line(g,x+k*35,y,x+k*3,y-237,5,dark);
+    for(let i=0;i<9;i++){
+      const r=35-i*3.4,a=y-i*25;
+      line(g,x+k*r,a,x-k*(r-3),a-25,2,plum);line(g,x-r,a,x+r,a,2,plum);
+    }
+ }
+ for(let i of [148,181,205])box(g,x-22,y-i,45,6,dark);
+ line(g,x,y-200,x,y-286,3,plum);star(g,x,y-286,10+15*Math.pow(.5+.5*Math.cos(u*Math.PI),9),gold);
+ for(let i=-1;i<4;i++){
+   const p=1540*i-u*308-430;
+   for(let j=0;j<3;j++){
+     const a=159+[0,12,56][j],h=[65,54,23][j];
+     g.beginPath();g.moveTo(p,a);g.bezierCurveTo(p+513,a+h,p+1026,a+h,p+1540,a);
+     g.lineWidth=j?2:3;g.strokeStyle=dark;g.stroke();
+   }
+   box(g,p-6,123,12,670,dark);box(g,p+4,123,2,670,violet);
+   for(let a of [159,213]){
+     box(g,p-39,a,91,6,dark);line(g,p,a+43,p+47,a,4,dark);
+     for(const b of [-30,-14,17,40])box(g,p+b,a-12,4,16,dark);
+   }
+ }
+}
+function windowEdge(u){
+ ctx.clearRect(0,0,1920,1080);
+ for(const [w,h,color] of [[80,63,dark],[103,82,ink]]){
+   ctx.fillStyle=color;ctx.beginPath();ctx.rect(0,0,1920,1080);
+   ctx.roundRect(w,h+Math.sin(3*u)*1.8,1920-w*2,1080-h*2,117);ctx.fill('evenodd');
+ }
+ box(ctx,220,82,1480,3,'#b34592');
+ for(const [x,y,s,b] of [[224,-27,1.28,0],[426,-43,.97,.43],[1680,-47,1.14,-.14]]){
+    ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.rotate(.087+.058*Math.sin((u+b)*2.5));
+    box(ctx,-16,0,32,160,ink);box(ctx,11,0,3,154,'#b34592');box(ctx,-21,130,42,32,dark);
+    ctx.beginPath();ctx.arc(0,216,70,0,TAU);ctx.lineWidth=24;ctx.strokeStyle=ink;ctx.stroke();
+    ctx.beginPath();ctx.arc(0,216,61,Math.PI,6);ctx.lineWidth=3;ctx.strokeStyle=violet;ctx.stroke();ctx.restore();
+ }
+}
+let day=0,pos=0,anchor=0,playing=false,raf=0,program,w,h,layers,overlay,valid=false,last=-1;
+function prepare(){
+ if(!gl)throw new Error('WebGL 2 unavailable');
+ const vs=`#version 300 es
+ precision highp float;out vec2 uv;uniform vec4 stage;
+ void main(){
+   vec2 xy=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+   uv=xy;if(stage.x>1.5)uv.y=1.-uv.y;
+   gl_Position=vec4(xy*2.-1.,0.,1.);
+ }`;
+ const frag=$('pigment').textContent.trim();
+ program=gl.createProgram();
+ for(let [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,frag]]){
+    const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);
+    if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+    gl.attachShader(program,sh);gl.deleteShader(sh);
+ }
+ gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
+ gl.useProgram(program);
+ gl.uniform1i(gl.getUniformLocation(program,'img'),0);
+ gl.uniform1i(gl.getUniformLocation(program,'land'),1);
+ const tex=(mip)=>{
+   const a=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,a);
+   for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
+   return a;
+ };
+ layers=[0,1].map(()=>({texture:tex(true),fb:gl.createFramebuffer()}));
+ gl.activeTexture(gl.TEXTURE1);overlay=tex(false);gl.activeTexture(gl.TEXTURE0);
+ valid=true;w=h=0;resizeScene();
+}
+
+const quality=$('quality');
+let measured=null, pending=0;
+function physicalSize(){
+ const box=art.getBoundingClientRect(),ratio=window.devicePixelRatio||1;
+ const scaled=[box.width*ratio,box.height*ratio];
+ // In an emulated high-density viewport the device box can report the host's
+ // pixel count. Only use it to refine fractional rounding, never to erase DPR.
+ if(measured && measured.pixels.every((px,i)=>Math.abs(px-scaled[i])<=1))return measured.pixels;
+ return scaled.map(px=>Math.max(1,Math.round(px)));
+}
+function allocate(width,height){
+ const max=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+ const [mx,my]=gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+ if(width>Math.min(max,mx)||height>Math.min(max,my))throw new Error('Texture size limit');
+ for(const c of [art,edge,paper]){c.width=width;c.height=height}
+ if(gl.drawingBufferWidth!==width||gl.drawingBufferHeight!==height)throw new Error('Drawing buffer size');
+ for(const c of [g,ctx])c.setTransform(width/1920,0,0,height/1080,0,0);
+ gl.viewport(0,0,width,height);gl.activeTexture(gl.TEXTURE0);
+ for(const {texture,fb} of layers){
+   gl.bindTexture(gl.TEXTURE_2D,texture);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+   gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
+   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw new Error('Framebuffer');
+ }
+ w=width;h=height;
+ draw();
+}
+function resizeScene(){
+ if(!valid||gl.isContextLost())return;
+ const fixed=Number(quality.value);
+ const [width,height]=fixed?[fixed*16/9,fixed]:physicalSize();
+ try{
+   if(w!==width||h!==height)allocate(width,height);
+ }catch(err){
+   if(gl.isContextLost())return;
+   if(width<=960)return failure(err);
+   // A failed large allocation must not leave a stale or blank image.
+   quality.value='540';
+   try{allocate(960,540)}catch(retry){return failure(retry)}
+   $('notice').textContent='このサイズを描画できないため540pに切り替えました。';
+   $('notice').hidden=false;
+ }
+ const label=quality.value==='auto'?'自動':quality.value+'p';
+ $('mode').textContent=label;
+ $('dimensions').textContent=w+'×'+h;
+ quality.title='描画解像度　'+label+'　'+w+'×'+h;
+}
+function scheduleSize(){
+ if(pending||quality.value!=='auto')return;
+ pending=requestAnimationFrame(()=>{pending=0;resizeScene()});
+}
+quality.onchange=()=>{$('notice').hidden=true;resizeScene()};
+if('ResizeObserver' in window){
+ const observer=new ResizeObserver(([entry])=>{
+   const px=entry.devicePixelContentBoxSize?.[0];
+   measured=px?.inlineSize&&px?.blockSize?{pixels:[px.inlineSize,px.blockSize]}:null;
+   scheduleSize();
+ });
+ try{observer.observe(art,{box:'device-pixel-content-box'})}catch{observer.observe(art)}
+}
+function watchDensity(){
+ const query=matchMedia('(resolution: '+window.devicePixelRatio+'dppx)');
+ query.addEventListener('change',()=>{watchDensity();scheduleSize()},{once:true});
+}
+watchDensity();
+window.addEventListener('resize',scheduleSize);
+document.addEventListener('fullscreenchange',scheduleSize);
+function draw(){
+ if(!valid)return;
+ const u=pos,t=day*104+u,glass=1-smooth((u-3.3)/1.5);
+ const set=(name,...a)=>gl.uniform4f(gl.getUniformLocation(program,name),...a);
+ shore(u,day);windowEdge(u);
+ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,overlay);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,paper);
+ gl.activeTexture(gl.TEXTURE0);
+ set('clockwork',t,0,0,0);set('sky',day,1395-10*u,374+12*Math.cos(.6*u),206);
+ // Match the original 3840-wide intermediate texture's blur in scene units.
+ const lodBias=Math.log2(w/3840);
+ set('fx',732,1,glass,26*u);set('finish',1,1,Math.max(0,1.58*glass+lodBias),-t*Math.PI/56);
+ set('view',u,0,lodBias,0);
+ for(let i=0;i<3;i++){
+   gl.bindFramebuffer(gl.FRAMEBUFFER,layers[i]?.fb??null);
+   gl.bindTexture(gl.TEXTURE_2D,i===0?overlay:layers[i-1].texture);
+   set('stage',i,1,0,0);gl.drawArrays(gl.TRIANGLES,0,3);
+   if(i<2){gl.bindTexture(gl.TEXTURE_2D,layers[i].texture);gl.generateMipmap(gl.TEXTURE_2D)}
+ }
+ $('pos').value=u;
+ $('stamp').textContent=(day?'1:':'0:')+((day?44:0)+Math.floor(u*10)/10).toFixed(1).padStart(4,'0');
+ $('moon').setAttribute('aria-pressed',String(!day));$('dawn').setAttribute('aria-pressed',String(!!day));
+ if(gl.getError()!==gl.NO_ERROR&&!gl.isContextLost())throw new Error('WebGL drawing failed');
+}
+function tick(now){
+ if(!playing)return;
+ if(now-last>=1000/31){pos=((Math.max(0,now-anchor))/1000)%4;draw();last=now}
+ raf=requestAnimationFrame(tick);
+}
+function pause(){
+ cancelAnimationFrame(raf);playing=false;$('go').textContent='再生';
+}
+$('go').onclick=()=>{
+ if(!valid||playing)return pause();
+ anchor=performance.now()-pos*1000;playing=true;$('go').textContent='一時停止';raf=requestAnimationFrame(tick);
+};
+$('pos').oninput=ev=>{pos=Number(ev.target.value);anchor=performance.now()-1000*pos;draw()};
+$('moon').onclick=()=>{day=0;draw()};$('dawn').onclick=()=>{day=1;draw()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+$('full').hidden=!document.fullscreenEnabled;
+$('full').onclick=async()=>{
+ try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+ catch{$('full').hidden=true}
+};
+function failure(err){
+ pause();valid=false;console.warn(err);
+ $('notice').textContent='WebGL 2 の描画を開始できません。対応ブラウザーで開いてください。';
+ $('notice').hidden=false;for(const b of document.querySelectorAll('button,input,select'))b.disabled=true;
+}
+art.addEventListener('webglcontextlost',event=>{event.preventDefault();pause();valid=false;$('notice').textContent='描画を一時停止しました。';$('notice').hidden=false});
+art.addEventListener('webglcontextrestored',()=>{$('notice').hidden=true;try{prepare()}catch(err){failure(err)}});
+try{prepare()}catch(err){failure(err)}
+</script></html>
