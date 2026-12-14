@@ -356,7 +356,7 @@ struct Passage {
     }
   }
   void draw()const{
-    glints(t>=56?t*17:t*21,horizon,t>=56?1.79f:.8f);
+    glints(t>=56?t*17:t*21,horizon,t>=56?seaGlints():.8f);
     if(start>clipZ) slope();
     else if(t<56)rect(0,0,1920,1080,ink);
     if(end>clipZ){
@@ -370,7 +370,7 @@ struct Passage {
     if(shine>0){
       for(int i=0;i<14;i++){
         F angle=i*tau/14+spin;
-        tri(sun,sun+polar(angle,2300),sun+polar(angle+.19f,2300),cream*(shine*.15f));
+        tri(sun,sun+polar(angle,2300),sun+polar(angle+.19f,2300),cream*(shine*.036f));
       }
       rect(0,0,1920,1080,cream*(.19f*shine));
     }

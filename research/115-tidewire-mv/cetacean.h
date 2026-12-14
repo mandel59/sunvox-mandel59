@@ -157,28 +157,25 @@ void chimes(F u,F intensity){
     ring(pos(f),r*1.33f,1.7,peach*intensity);
   }
 }
+// Hold the reflected light low until the whale breaks the surface.
+F seaGlints(){
+  F quiet=ss(62,64,t)*ss(74,70,t);
+  return mix(1.79f,.22f,quiet);
+}
 void openSea(){
   F u=t-64;
   bool last=t>=96;
   F a=last?t-96:u;
   clouds(a*.68,.37);islands(a*43,last?172:96);
-  chimes(a,last?.72f:ss(0,2,a)*ss(10,5,a));
   if(!last){
-    // A luminous trail precedes the crossing. The train runs in the opposite direction.
+    // Let the whale make the first mark in the sky. A distant trio crosses
+    // behind it for scale, with no advance trail or airborne sparkles.
+    flock((a-3.1f)*.064f,493,28,3);
     F f=ss(2,16,a);
-    for(int i=0;i<180;i++){
-      F start=4.83f+rand1(i*66)*3.49f, q=(a-start)*.60f;
-      if(q<0||q>=1)continue;
-      F x=1270+(rand1(i*14)-.5f)*(675+554*q)-q*264;
-      F y=horizon-(44+218*rand1(i*75))*4*q*(1-q);
-      F r=(1+7*rand1(i*24))*(1-q);
-      if(i%3==1)star({x,y},r*2,cream);
-      else ring({x,y},r,2.1f,gold);
-    }
     Voyager whale{{2144-171*a,867-f*498-197*sinf(.47f*a-2.76f)-102*ss(6,9,a)},1.24f+.17f*sinf(a*.33f),.20f-.26f*ss(8,14,a),1.91f*a};
     whale.stream();whale.draw();
-    flock(a*.105f,282,46,17);
   }else{
+    chimes(a,.72f);
     flock(.2f+a*.137f,285,33,14);
   }
 }

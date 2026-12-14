@@ -101,7 +101,7 @@ void foreground(){
   }else if(rails()){
     glints(t*15,horizon,1);Crossing().draw();
   }else if((t>=68&&t<80)||(t>=96&&t<104)){
-    glints(t*17,horizon,1.79);
+    glints(t*17,horizon,seaGlints());
     if(t<80)seaBridge();
     else portrait(t-96);
   }else if(t<8||t>=104){

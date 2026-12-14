@@ -46,14 +46,16 @@ vec3 skyPrint(vec2 p){
  vec3 pigment=mix(violet,gold,step(1.,section));
  float l=max(1.,radius);
  float scale=r/l;
- col=mix(col,pigment,(.055+.18*day)*rays*wedge*exp(-.12*scale));
+ // Soften the printed rays at the tunnel mouth without dimming the sun.
+ float fan=1.-.84*s(62.,64.,t)*s(74.,70.,t);
+ col=mix(col,pigment,(.055+.18*day)*fan*rays*wedge*exp(-.12*scale));
  col+=vec3(.18,.08,.03)*exp(-scale*.90)*rays;
  // Etched rings and the sleeve's alternating purple and yellow blades.
  float rim=s(2.2,0.,abs(r-l*1.13))+s(1.25,0.,abs(r-l*1.16));
- col=mix(col,gold,rim*.68*rays);
+ col=mix(col,gold,rim*.68*fan*rays);
  float corona=s(1.53,1.,scale);
  float thin=s(1.,.0,abs(fract(a*56./pi)-.5)*r*.10);
- col=mix(col,gold,.57*rays*thin*corona*s(1.15,1.18,scale));
+ col=mix(col,gold,.57*fan*rays*thin*corona*s(1.15,1.18,scale));
  vec3 disc=mix(gold,cream,s(1.,0.,scale)*.65);
  disc=mix(disc,mix(pink,pigment,wedge),s(.58,1.0,scale)*(.27+.38*day));
  col=mix(col,disc,s(l+1.,l-1.,r)*rays);
