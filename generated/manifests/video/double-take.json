@@ -30,8 +30,8 @@
     },
     {
       "path": "video-media/double-take/player.js",
-      "sha256": "c6de8eca2787c3e6391e37182c995ed43751198a85b21ea8882f96aef225a2ca",
-      "bytes": 5506
+      "sha256": "20cb6e242479be72e66ff07fe2dad306f4484b0392bd3e531a74cfd5573b865d",
+      "bytes": 5803
     },
     {
       "path": "video-media/double-take/poster.webp",

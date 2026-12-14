@@ -72,29 +72,35 @@ function position() {
 function stop() {
   cancelAnimationFrame(animation);
   if (source) {
+    source.onended = null;
     source.stop();
     source.disconnect();
     source = null;
   }
 }
+function finish() {
+  cursor = duration;
+  playing = false;
+  stop();
+  if (!document.hidden) paint(cursor);
+}
 function tick() {
   const time = position();
+  if (time >= duration) return finish();
   paint(time);
-  if (time >= duration) {
-    cursor = duration;
-    playing = false;
-    stop();
-  } else animation = requestAnimationFrame(tick);
+  animation = requestAnimationFrame(tick);
 }
 function schedule() {
   if (!playing || source || disposed || !buffer || audio.state !== "running") return;
   source = audio.createBufferSource();
   source.buffer = buffer;
   source.loop = looping;
+  // Native playback can end while the browser has suspended animation.
+  source.onended = finish;
   source.connect(gain);
   startAt = audio.currentTime + .018;
   source.start(startAt, cursor);
-  tick();
+  if (!document.hidden) tick();
 }
 async function play() {
   if (!ready || playing || error || disposed) return;
@@ -176,5 +182,10 @@ canvas.addEventListener("webglcontextrestored", boot);
 observer = new ResizeObserver(resize);
 observer.observe(canvas);
 window.addEventListener("resize", resize);
-document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+document.addEventListener("visibilitychange", () => {
+  cancelAnimationFrame(animation);
+  if (document.hidden) return;
+  if (source) tick();
+  else paint(cursor, true);
+});
 boot();

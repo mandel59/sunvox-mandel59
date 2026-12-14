@@ -12,7 +12,7 @@ if (new URLSearchParams(location.search).has("surface")) {
     },
     read() {
       return {
-        ready, playing: wanted, waiting: wanted && !active, time: position,
+        ready, playing: wanted, waiting: wanted && !active, time: audiblePosition(),
         ended: position >= total && !wanted, error: failed ? $("status").textContent : "",
         quality: quality.value,
       };

@@ -99,11 +99,17 @@ function queueBuffers(){
     const buffer=buffers[nextIndex],at=nextIndex*span;
     const skip=Math.max(0,startFrame-at);
     const s=context.createBufferSource();s.buffer=buffer;s.connect(master);
-    s.onended=()=>{live.delete(s);s.disconnect()};
     live.add(s);
     // The right edge is exclusive. Leave the extra interpolation samples
     // in the buffer, but never mix them with the next source.
     const end=Math.min(at+span,total*rate);
+    // A background tab may receive no animation frames. Refill the queue
+    // from completed audio slices, keeping the same sample-accurate clock.
+    s.onended=()=>{
+      live.delete(s);s.disconnect();
+      if(end===total*rate)finish();
+      else requestAudio();
+    };
     s.start(origin+(at+skip-startFrame)/rate,skip/rate);
     s.stop(origin+(end-startFrame)/rate);
     nextIndex++;
@@ -111,7 +117,7 @@ function queueBuffers(){
 }
 function requestAudio(force=false){
   if(!worker)return;
-  const target=Math.min(total*rate,Math.ceil((position+6)*rate));
+  const target=Math.min(total*rate,Math.ceil((audiblePosition()+6)*rate));
   if(force||target>requestEnd+rate*2||target===total*rate&&target>requestEnd){
     requestEnd=target;worker.postMessage({kind:'until',frame:target});
   }
@@ -129,7 +135,8 @@ function beginWhenReady(){
   nextIndex=Math.floor(startFrame/span);
   origin=Math.ceil((context.currentTime+.048)*context.sampleRate)/context.sampleRate;
   queueBuffers();active=true;controls();showPosition(position,true);
-  cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
+  cancelAnimationFrame(raf);
+  if(!document.hidden)raf=requestAnimationFrame(tick);
 }
 function receive({data:m}){
   if(failed)return;
@@ -176,13 +183,16 @@ function audiblePosition(){
   if(!active)return position;
   return Math.min(generated/rate,Math.max(position,startFrame/rate+Math.max(0,outputClock()-origin)));
 }
+function finish(){
+  cancelAnimationFrame(raf);
+  stopSources();wanted=false;position=total;
+  if(!document.hidden)showPosition(total);
+  controls();
+}
 function tick(){
   if(!active)return;
   position=audiblePosition();
-  if(position>=total){
-    stopSources();wanted=false;position=total;showPosition(total);controls();return;
-  }
-  requestAudio();
+  if(position>=total)return finish();
   if(position>=generated/rate){
     stopSources();controls();beginWhenReady();return;
   }
@@ -256,7 +266,12 @@ document.addEventListener('keydown',e=>{
   if(e.code==='KeyM')mute();
   if(e.code==='KeyF'&&document.fullscreenEnabled)fullscreen();
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&wanted)pause()});
+document.addEventListener('visibilitychange',()=>{
+  cancelAnimationFrame(raf);
+  if(document.hidden||!ready||failed)return;
+  if(active)tick();
+  else showPosition(position,true);
+});
 $('info').onclick=()=>$('credits').showModal();
 $('close').onclick=()=>$('credits').close();
 volume(.8);

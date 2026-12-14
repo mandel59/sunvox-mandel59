@@ -127,7 +127,7 @@ export function usePlayback({ video, start, autoplay, volume, loop, onEnd }) {
         if (next.ready) {
           // Only advance on a playing-to-ended transition. A paused seek to
           // the last frame must not start a loop or open the next item.
-          const finished = next.ended && intent.current.playing && !document.hidden;
+          const finished = next.ended && intent.current.playing;
           if (finished && intent.current.loop) {
             // Runtimes without native looping can replay their cached audio.
             api.seek(0);
@@ -145,14 +145,18 @@ export function usePlayback({ video, start, autoplay, volume, loop, onEnd }) {
           if (finished && !intent.current.loop) ended.current();
         }
       }
-      timer = setTimeout(sample, !last || last.playing ? 40 : 90);
+      const interval = document.hidden && last ? 250 : !last || last.playing ? 40 : 90;
+      timer = setTimeout(sample, interval);
     }
-    function hide() { if (document.hidden) pause(); }
+    function refresh() {
+      clearTimeout(timer);
+      sample();
+    }
     sample();
-    document.addEventListener("visibilitychange", hide);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
       clearTimeout(timer);
-      document.removeEventListener("visibilitychange", hide);
+      document.removeEventListener("visibilitychange", refresh);
       driver.current = null;
       api?.dispose();
     };
