@@ -52,7 +52,8 @@
 - PCM SHA-256 は `7f0d81c9e57a28a0c5e500ceee882eb02a7fdea42f1e1a65b0f199fe3b77e6b4`。
 - 単体HTML、ローカルの埋め込み、HTTPの別オリジン埋め込みを検証。16場面を描き、シーク、停止、ミュート、1080p、全画面、360px幅・ピクセル比2倍のタッチ操作を確認。
 - 表示調整後のテストでは、準備中の案内は初回再生（176 ms）と短いシークでは出ず、1:39へのシークでは723 ms後に表示された。意図的に読み込みを留保した試験では一時停止で表示予約を取り消し、再開時は701 ms後に案内が出た。時間は試験環境での一例。
-- 単体HTMLは6,868,832 B。分割版のプレイヤー5ファイルは合計5,162,702 B、個別にgzipレベル9で圧縮した合計は4,545,435 B。配信サーバーの実測転送量は設定によって異なる。
+- 冒頭と終幕のロゴは、Wの折り返し、Rの脚、飾り線と星の接合部を重ねずに描く。半透明の199フレームを走査し、0.01画素を超える重なりがないことを確認した。完全表示の2場面でも修正前後のロゴ部分を比較した。
+- 単体HTMLは6,871,320 B。分割版のプレイヤー5ファイルは合計5,164,569 B、個別にgzipレベル9で圧縮した合計は4,546,356 B。配信サーバーの実測転送量は設定によって異なる。
 
 ## ソースからの再現
 
@@ -65,6 +66,7 @@ $dest = Join-Path $mv 'sunvox-web-rebuild'
 node web-mv/build.mjs $root "$mv/TIDEWIRE-Portal.sunvox" $dest
 node web-mv/verify.mjs $dest "$root/tools/browser-debug" "$mv/TIDEWIRE-Portal.wav"
 node web-mv/check-joins.mjs $dest "$root/tools/browser-debug"
+node web-mv/check-title.mjs $dest
 ```
 
 ZIPから再現する場合は第2引数のプロジェクトに `../player/portal.sunvox` を使える。検査用WAVを省くと、116秒の通し再生と音声ハッシュの検査を省略する。ビルドにはWAVやMP4を使用しない。
