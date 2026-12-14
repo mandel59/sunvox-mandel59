@@ -104,6 +104,8 @@ vec3 glassLayer(vec3 base,vec2 p,vec2 grid,float seed,float at){
  float size=grid.x*(.019+.113*id*id)*(.95+.055*sin(10.*at+j*65.));
  q.y*=.95+.18*sin(phase*6.283);
  float d=length(q);
+ float trail=s(1.9,.1,abs(q.x+sin(q.y*.08)*.88))*s(-size*.5,-size,q.y)*s(-size*5.6,-size,q.y);
+ base=mix(base,peach,.32*trail*glass*s(3.,8.,size));
  if(d>size+4.) return base;
  vec2 norm=q/size;
  vec3 col=textureLod(img,(p-q*4.+vec2(0.,-55.))/res,1.).rgb;
