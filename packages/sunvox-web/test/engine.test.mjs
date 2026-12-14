@@ -250,8 +250,8 @@ test("music buffering survives 32ms render gaps and can return to interactive ou
   const sharedAudio = { controlBuffer: new SharedArrayBuffer(64), audioBuffer: new SharedArrayBuffer(16384 * 2 * 4) };
   const control = new Int32Array(sharedAudio.controlBuffer);
   control[2] = 16384; control[3] = 2;
-  const port = { close() {}, postMessage() {} };
-  await send({ type: "configureAudio", port, sharedAudio });
+  await send({ type: "configureAudio", sharedAudio });
+  await assert.rejects(send({ type: "render", frames: 64 }), /Stop browser audio/);
   await send({ type: "engineStartAudio", bufferFrames: 4096 });
   // A device callback may consume 12 quanta before the delayed Worker wakes.
   const consumedPerWake = 12 * 128;

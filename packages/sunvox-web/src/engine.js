@@ -122,9 +122,14 @@ export function createSunVoxEngine(options = {}) {
       if (sharedAudio) {
         const control = new Int32Array(sharedAudio.controlBuffer);
         control[2] = 16384; control[3] = 2;
+        // The ring carries all samples. Keep the worklet port here so Firefox
+        // cannot lose its first configuration message during a port transfer.
+        node.port.postMessage({ type: "sunvox-shared-buffer", ...sharedAudio });
+        node.port.postMessage({ type: "sunvox-master-volume", gain: outputGain });
+        await send({ type: "configureAudio", sharedAudio });
+      } else {
+        await send({ type: "configureAudio", port: node.port, gain: outputGain }, [node.port]);
       }
-      // Transfer ownership before sending worklet configuration through the port.
-      await send({ type: "configureAudio", port: node.port, sharedAudio, gain: outputGain }, [node.port]);
     })().catch(async (error) => {
       if (!disposed && worker) await send({ type: "engineStopAudio" }).catch(() => {});
       node?.disconnect(); node = null;
@@ -166,7 +171,9 @@ export function createSunVoxEngine(options = {}) {
     if (!Number.isFinite(gain) || gain < 0) throw new RangeError("gain must be finite and nonnegative");
     outputGain = gain;
     if (startingAudio) await startingAudio;
-    if (!disposed && worker) await send({ type: "setOutputGain", gain });
+    if (disposed || !worker) return;
+    if (transportMode === "shared-array-buffer") node?.port.postMessage({ type: "sunvox-master-volume", gain });
+    else await send({ type: "setOutputGain", gain });
   }
 
   const api = Object.freeze({

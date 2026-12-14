@@ -530,8 +530,8 @@ function runCommand({ payload }) {
       setSharedAudio(payload.sharedAudio);
       maxBufferedFrames = sharedControl ? 512 : 2048;
       setAudioPort(payload.port);
-      if (payload.sharedAudio) audioPort.postMessage({ type: "sunvox-shared-buffer", ...payload.sharedAudio });
-      audioPort.postMessage({ type: "sunvox-master-volume", gain: payload.gain ?? 1 });
+      if (payload.sharedAudio) audioPort?.postMessage({ type: "sunvox-shared-buffer", ...payload.sharedAudio });
+      audioPort?.postMessage({ type: "sunvox-master-volume", gain: payload.gain ?? 1 });
       return;
     case "engineStartAudio":
       if (payload.bufferFrames !== undefined && (!Number.isInteger(payload.bufferFrames) || payload.bufferFrames < 256 || payload.bufferFrames > 8192)) {
@@ -558,7 +558,7 @@ function runCommand({ payload }) {
     case "call": return executeCalls([payload.command], false)[0];
     case "batch": return executeCalls(payload.commands, true, payload.eventTime);
     case "render":
-      if (audioPort) throw new Error("Stop browser audio before explicit rendering");
+      if (audioPort || sharedControl) throw new Error("Stop browser audio before explicit rendering");
       return renderEngineFrames(payload);
     default: throw new Error('Unknown command: ' + payload?.type);
   }

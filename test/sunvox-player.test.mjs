@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createSunVoxPlayer } from "../js/sunvox-player.js";
 
 function browser(t, { addModule = async () => {}, failWorker = false, suspended = false, shared = false } = {}) {
-  const workers = [], contexts = [], requests = [];
+  const workers = [], contexts = [], requests = [], workletMessages = [];
   class Context {
     state = suspended ? "suspended" : "running"; sampleRate = 44100; destination = {};
     audioWorklet = { addModule };
@@ -28,7 +28,7 @@ function browser(t, { addModule = async () => {}, failWorker = false, suspended 
     terminate() { this.terminated = true; }
   }
   class Worklet {
-    port = { postMessage() {} };
+    port = { postMessage(message) { workletMessages.push(message); } };
     connect() {}
     disconnect() {}
   }
@@ -37,7 +37,7 @@ function browser(t, { addModule = async () => {}, failWorker = false, suspended 
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
     t.after(() => descriptor ? Object.defineProperty(globalThis, key, descriptor) : delete globalThis[key]);
   }
-  return { workers, contexts, requests };
+  return { workers, contexts, requests, workletMessages };
 }
 const options = { runtimeBaseUrl: "https://example.test/runtime", resourceBaseUrl: "https://example.test/app/" };
 
@@ -204,6 +204,22 @@ test("cached notes and controller presets use native values and Worker batches",
     [2, 3, 61, 100, 4, 0, 0], [2, 3, 128, 0, 4, 0, 0],
     [2, 4, 63, 90, 4, 0, 0], [2, 0, 129, 0, 4, 0, 0],
   ]);
+});
+
+test("shared audio configures the worklet directly and keeps volume control on its original port", async t => {
+  const { workers, workletMessages } = browser(t, { shared: true });
+  const player = createSunVoxPlayer(options);
+  t.after(() => player.dispose());
+  await player.setMasterVolume(64);
+  await player.initialize();
+  const setup = workers[0].messages.find(message => message.type === "configureAudio");
+  assert.equal(setup.port, undefined);
+  assert.ok(setup.sharedAudio.controlBuffer instanceof SharedArrayBuffer);
+  assert.deepEqual(workletMessages[0], { type: "sunvox-shared-buffer", ...setup.sharedAudio });
+  assert.deepEqual(workletMessages[1], { type: "sunvox-master-volume", gain: 0.25 });
+  await player.setMasterVolume(0);
+  assert.deepEqual(workletMessages.at(-1), { type: "sunvox-master-volume", gain: 0 });
+  assert.ok(!workers[0].messages.some(message => message.type === "setOutputGain"));
 });
 
 test("shared instruments keep their buffer preference across preloads, held keys and project playback", async (t) => {
