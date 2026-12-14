@@ -3,6 +3,6 @@ generated/recipes/video/**/*.js text eol=lf
 generated/recipes/video/**/*.html text eol=lf
 generated/recipes/video/**/*.css text eol=lf
 generated/recipes/video/**/*.frag text eol=lf
-generated/recipes/video/double-take/legacy/poster.cjs -text
+generated/recipes/video/double-take/legacy/poster.cjs -text whitespace=cr-at-eol
 sunvox_lib/sunvox_lib/js/lib/sunvox.js text eol=lf
 sunvox_lib/sunvox_lib/docs/license/*.txt text eol=lf
