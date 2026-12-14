@@ -67,7 +67,7 @@ export default function Surface({ video, player, volume, adjust, theater, toggle
   useEffect(() => {
     const key = (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest("input,select,dialog")) return;
-      if (e.code === "Space" && e.target.closest("button,a")) return;
+      if (e.code === "Space" && e.target.closest("button,a,summary")) return;
       if (e.code === "Space" || e.code === "KeyK") player.toggle();
       else if (e.code === "ArrowLeft" || e.code === "ArrowRight") player.seek(time + (e.code === "ArrowLeft" ? -5 : 5));
       else if (e.code === "KeyM") mute();

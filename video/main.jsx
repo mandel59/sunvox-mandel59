@@ -9,6 +9,7 @@ import { playPath } from "../src/play-routes.js";
 import { usePlayback } from "./usePlayback.js";
 import Surface from "./Surface.jsx";
 import PlayerInfo from "./PlayerInfo.jsx";
+import VideoNotes from "./VideoNotes.jsx";
 import "./video.css";
 
 const videos = __VIDEOS__;
@@ -127,7 +128,7 @@ function Viewing({ route, go, preferences, update, showTheme }) {
   // the previous palette on screen indefinitely.
   const settled = player.ready || !!player.error;
   useLayoutEffect(() => {
-    if (settled) {
+    if (settled || matchMedia("(prefers-reduced-motion: reduce)").matches) {
       showTheme(video.theme);
       return;
     }
@@ -150,6 +151,7 @@ function Viewing({ route, go, preferences, update, showTheme }) {
           <Share video={video}/>
         </div>
       </div>
+      {video.note && <VideoNotes note={video.note} player={player}/>}
     </article>
     <aside>
       <Playlist video={video} select={(item) => go(item, player.playing)} playing={player.playing} auto={auto}

@@ -5,6 +5,7 @@ import { chromium } from "playwright";
 import { checkPlayerInfo } from "./check-player-info.mjs";
 import { checkVideoBackdrop } from "./check-video-backdrop.mjs";
 import { checkVideoLoops } from "./check-video-loops.mjs";
+import { checkVideoNotes } from "./check-video-notes.mjs";
 
 const site = process.argv[2] || "http://127.0.0.1:4173";
 const output = "var/video-preview/checks";
@@ -245,6 +246,7 @@ try {
   assert.equal(await music.getAttribute("href"), "/play/double-take-15s/");
   await checkVideoBackdrop(page, site);
   await checkPlayerInfo(page, site, shot);
+  await checkVideoNotes(page, site);
   await checkVideoLoops(page, site, shot);
   assert.deepEqual(errors, []);
   console.log("Responsive layout, reduced motion and console checks OK");

@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { existsSync } from "node:fs";
 import { published, review } from "../video/catalog.mjs";
+import { withVideoNote } from "./video-notes.mjs";
 import { matchVideo, mediaPath, videoPath } from "../video/routes.js";
 
 export function validateVideos(videos) {
@@ -81,7 +82,7 @@ export function videoPages(root) {
       }
       return {
         publicDir,
-        define: { __VIDEOS__: JSON.stringify(videos), __HAS_VIDEOS__: videos.length > 0 },
+        define: { __VIDEOS__: JSON.stringify(videos.map((video) => withVideoNote(root, video))), __HAS_VIDEOS__: videos.length > 0 },
         build: {
           outDir: local ? "var/video-preview/dist" : "dist",
           rollupOptions: { input: { music: resolve(root, "index.html"), video: resolve(root, "video/index.html") } },
