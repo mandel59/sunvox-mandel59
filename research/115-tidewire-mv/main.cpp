@@ -51,9 +51,9 @@ int main(int argc,char**argv)try{
     if(poster)at=75.35f;
     bool fast=(at>8&&at<16)||(at>24&&at<68)||(at>80&&at<96);
     // Three shutter samples on fast shots, without bleeding across hard cuts.
-    // 46–66 s is a single moving shot. Keep the same shutter as lights
+    // 44–68 s is a single moving shot. Keep the same shutter as lights
     // cross the image edges, even at two-second bar boundaries.
-    bool cabShot=at>46&&at<66;
+    bool cabShot=at>44&&at<68;
     if(!test&&!proof&&fast&&(cabShot||i%(fps*2)!=0)){
       F shutter=(at>=32&&at<40?.192f:.144f)/fps;
       render(at-shutter);render(at,.5f);render(at+shutter,1.f/3);

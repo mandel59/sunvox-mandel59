@@ -5,7 +5,6 @@
 #include "cetacean.h"
 #include "passage.h"
 bool portal(){return t>=44&&t<68;}
-bool sideView(){return t<46||t>=66;}
 bool rails(){return (t>=24&&t<32)||(t>=40&&t<44)||(t>=80&&t<96);}
 void layout(){
   if(poster){
@@ -13,16 +12,16 @@ void layout(){
   }
   if(portal()){
     day=ss(53,61,t);
-    if(sideView()){
-      F u=t-(t>=66?66:44);
-      sun={t<46?477-31*u:1380-37*u,t<46?341.f:439.f};
-      horizon=861;radius=t<46?235:306;drift=u*41;
-    }else{
-      horizon=638;sun={t<48?383.f:1031+93*ss(61,66,t),t<48?239.f:425-43*ss(61,66,t)};
-      radius=t<48?154:226;
-      drift=t*33;
-    }
-  }else if(t>=64&&t<80){
+    // Keep the cab camera through both portals. Ease into the same
+    // sun and horizon as the open water shot at 1:08.
+    F sea=ss(64,68,t),u=t-64;
+    horizon=mix(638,706+73*ss(2,8,u),sea);
+    sun=mix(P{t<48?383.f:1031+93*ss(61,66,t),t<48?239.f:425-43*ss(61,66,t)},
+            P{1160-49*u,568-216*ss(1,12,u)},sea);
+    radius=mix(t<48?154:226,306+74*ss(0,9,u),sea);
+    spin-=u*.055f*sea;
+    drift=t>=56?u*59:t*33;
+  }else if(t>=68&&t<80){
     F u=t-64;horizon=706+73*ss(2,8,u);
     sun={1160-49*u,568-216*ss(1,12,u)};
     radius=306+74*ss(0,9,u);spin-=u*.055f;drift=u*59;
@@ -56,15 +55,17 @@ void landscape(){
     return;
   }
   if(portal()){
-    clouds((t-44)*.41f,1-day*.6f);islands((t-44)*44,sideView()?193:83);
-    if(t<46)town((t-44)*38,horizon,99,1);
-    if(t>=61)flock((t-61)*.19f,223,43,14);
-    if(t>=66)chimes(t-64,.9);
+    // The view through the tunnel mouth and the next shot share one moving sea.
+    if(t>=56)openSea();
+    else {
+      clouds((t-44)*.41f,1-day*.6f);
+      islands((t-44)*44,83);
+    }
   }else if(rails()){
     Crossing p;clouds(p.u,1-day*.61f);islands(p.u*17,182);
     if(t<48){town(p.u*28,horizon,108,1);beacon(432-16*p.u,horizon,1.35);}
     else flock(p.u*.21f,269,33,12);
-  }else if((t>=64&&t<80)||(t>=96&&t<104)){
+  }else if((t>=68&&t<80)||(t>=96&&t<104)){
     openSea();
   }else if(t<8||t>=104){
     F u=local;
@@ -94,12 +95,10 @@ void foreground(){
     title({477,227},721,ink,1);return;
   }
   if(portal()){
-    if(sideView())profileShot(t>=66);
-    else Passage().draw();
-  }
-  else if(rails()){
+    Passage().draw();
+  }else if(rails()){
     glints(t*15,horizon,1);Crossing().draw();
-  }else if((t>=64&&t<80)||(t>=96&&t<104)){
+  }else if((t>=68&&t<80)||(t>=96&&t<104)){
     glints(t*17,horizon,1.79);
   }else if(t<8||t>=104){
     F u=local;

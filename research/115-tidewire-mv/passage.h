@@ -1,4 +1,4 @@
-// The same masonry, keystone and lamp layout from outside and from the cab.
+// Masonry, keystone and lamp layout as seen from the approaching cab.
 // The portal's local radius is one. Screen y at the spring line is zero.
 void cedar(P root,F h,C c,int seed) {
   if(h<2||root.x < -h ||root.x>1920+h||root.y<-2)return;
@@ -20,7 +20,7 @@ void mountain(P o,F r,F rise,F bias,int seed){
            +bias*v-.155f*abs(v);
     return o+P{v*r,-r*h};
   };
-  for(int i=-40;i<40;i++){
+  for(int i=-58;i<58;i++){
     P a=top(i),b=top(i+1);if(b.x<0||a.x>1920)continue;
     F end=max(1100.f,o.y+3*r);
     C stone=mix(plum,violet,rand1(i+seed+7)*.65f+.13f*day);
@@ -117,62 +117,6 @@ void blockSignal(P p,F h){
     if(!side)star(a,h*(.096f+.071f*hiss),cream);
   }
 }
-// A complementary pair of coast views. The near pier actually occludes the train.
-void profileShot(bool east){
-  F u=t-(east?66:44);
-  F s=east?-1:1, x=(east?492:1502)-u*(east?88:79);
-  F y=718;
-  Gate gate{{x,y-196},204,.66f};
-  glints(u*34,horizon,1.6);
-  mountain({x+95*s,610},184,2.14f,s*.57f,131);
-  viaduct(79*u+43,y,523,1.4,false);
-  gate.face();
-  // Small rings carry the wall lights back into the mountain.
-  for(int j=1;j<6;j++){
-    F a=powf(.82f,j);
-    Gate next{{x+s*139*(1-a),y-112-84*a},204*a,.66f};
-    next.band(pi,tau,.942,1,j%2?plum:violet);
-    for(int i:{-1,1})next.box(i*.947f,0,.023,1,iris);
-  }
-  F nose=east?230+u*710:549+757*u;
-  train(nose,y,.875,5);
-  // Rock cutting in front of the track. Its lip lines up with the nearer jamb.
-  F start=x+116*s;
-  auto point=[&](F a,F b){return P{start+s*a,y+b};};
-  for(int i=0;i<17;i++){
-    auto ridge=[&](int k){
-      return point(k*65,-132-k*56-rand1(k+16)*66);
-    };
-    P a=ridge(i),b=ridge(i+1);
-    quad(a,b,{b.x,1100},{a.x,1100},i%2?plum:dark,ink);
-    tri(a,b,{b.x,961},ink*.57f);
-    for(int k=0;k<5;k++){
-      int j=i*5+k;
-      cedar(mix(a,b,k*.20f)+P{0,30},88+119*rand1(j+417),ink,j+19);
-    }
-  }
-  quad(point(0,-247),point(38,-256),point(94,79),point(-8,79),ink);
-  line(point(0,-246),point(-8,79),6,violet);
-  for(int i=0;i<13;i++)line(point(6,-187+21*i),point(29,-182+21*i),5,plum);
-  blockSignal({x-s*354,y},298);
-  F pole=x-s*713;
-  for(int j=0;j<2;j++){
-    F xx=pole-s*635*j;
-    rect(xx-5,y-345,10,368,dark);rect(xx-48,y-341,96,9,ink);
-    line({xx,y-280},{xx+46*s,y-338},5,ink);
-    F right=j?pole:x-s*139;
-    curve({xx,y-339},{xx+(right-xx)*.35f,y-271},{right-(right-xx)*.24f,y-291},{right,y-320},4,ink);
-    line({xx,y-213},{right,y-213},2,plum);
-    for(int k=1;k<7;k++){
-      F f=k/7.f,b=y-320+f*(1-f)*155;
-      line({mix(xx,right,f),b},{mix(xx,right,f),y-213},1.8,plum);
-    }
-  }
-  for(int i=0;i<70;i++){
-    F a=rand1(6*i),z=rand1(i+43),xx=mod(i*75-224*u,2130);
-    cedar({xx,1205},110+180*z+41*sinf(a+xx*.004f),dark,i+111);
-  }
-}
 // Cab shot. Z is distance in metres along one continuous railway.
 // 4 m lighting bays pass at 120 BPM. Both ends use the same arch section.
 struct Passage {
@@ -182,13 +126,20 @@ struct Passage {
   const F turn=ss(47,51,t)*ss(61,56,t);
   const F rise=ss(55,64,t);
   const F bend=ss(62.8f,66,t);
+  const F seaward=ss(65.92f,67.96f,t);
   P origin(F z)const{
     F f=z/(z+16),lean=turn*219*sinf((t-47)*.67f+.58f);
     return {960+f*(lean+345*bend*(.86f+.36f*sinf(.052f*z)))+3*sinf(t*3.37f),
             548+f*(turn*29*sinf(t*.79f)-84*bend)+2*sinf(t*2.13f)};
   }
   P q(F x,F y,F z)const{
-    return origin(z)+P{x,h-y}*(focal/z);
+    P p=origin(z)+P{x+5.35f*seaward,h+1.2f*seaward-y}*(focal/z);
+    if(seaward==0)return p;
+    // Ease out over the water, looking left of the curving viaduct.
+    // Project the yaw before clipping so the near posts leave the frame first.
+    F angle=.739f*seaward,c=cosf(angle),s=sinf(angle),nx=(p.x-960)/focal;
+    F w=max(.36f,c-nx*s);
+    return {960+focal*(nx*c+s)/w,548+(p.y-548)/w};
   }
   P roof(F angle,F z,F radius=R)const{
     return q(radius*cosf(angle),R-radius*sinf(angle),z);
@@ -399,7 +350,7 @@ struct Passage {
     }
   }
   void draw()const{
-    glints(t*21,horizon,.8f);
+    glints(t>=56?t*17:t*21,horizon,t>=56?1.79f:.8f);
     if(start>clipZ) slope();
     else if(t<56)rect(0,0,1920,1080,ink);
     if(end>clipZ){
