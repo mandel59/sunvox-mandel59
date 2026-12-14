@@ -59,6 +59,7 @@ export async function checkPlayerInfo(page, site, shot) {
   const at = await time();
   await page.waitForFunction((t) => document.querySelector("iframe").contentWindow.movie.read().time > t + .15, at);
   await close.click();
+  await page.locator(".surface").hover();
   await page.getByRole("button", { name: "一時停止", exact: true }).click();
   console.log("Player information, notices, focus and playback continuity OK");
 }

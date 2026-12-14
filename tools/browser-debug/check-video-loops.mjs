@@ -69,6 +69,8 @@ export async function checkVideoLoops(page, site, shot) {
     await page.keyboard.press("f");
     await page.waitForFunction(() => !document.fullscreenElement);
   }
+  // Exiting fullscreen can leave the mouse outside the smaller player.
+  await page.locator(".surface").hover();
   await button("一時停止").click();
   await button("ミュート解除").waitFor();
   await shot("loop-all");

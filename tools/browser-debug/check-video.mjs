@@ -47,7 +47,31 @@ try {
   await button("再生").click();
   await waitAt(.35);
   assert.ok((await playback()).playing);
+  const stage = await page.locator(".surface").boundingBox();
+  const enter = () => page.mouse.move(stage.x + stage.width / 2, stage.y + stage.height / 2);
+  const leave = () => page.mouse.move(stage.x + stage.width + 10, stage.y + stage.height / 2);
+  const controls = (opacity, timeout = 1000) => page.waitForFunction((value) =>
+    getComputedStyle(document.querySelector(".transport")).opacity === value, opacity, { timeout });
+  await enter();
+  await leave();
+  await controls("0");
+  await enter();
+  await controls("1");
+  const slider = await seek.boundingBox();
+  const x = slider.x + slider.width * .2;
+  await page.mouse.move(x, slider.y + slider.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x, stage.y + stage.height + 20);
+  assert.ok(!await page.locator(".surface").evaluate((el) => el.classList.contains("idle")));
+  await page.mouse.up();
+  await controls("0");
+  await page.keyboard.press("Tab");
+  await controls("1");
+  assert.ok((await playback()).playing);
   await button("一時停止").click();
+  await leave();
+  assert.ok(!await page.locator(".surface").evaluate((el) => el.classList.contains("idle")));
+  console.log("Controller mouse exit, re-entry, drag, keyboard and pause OK");
   await page.getByRole("button", { name: /朝の海/ }).click();
   await waitAt(72);
   assert.equal((await playback()).time, 72);
@@ -83,6 +107,24 @@ try {
   assert.notEqual(pink, lime);
   assert.notEqual(mid, lime);
   assert.notEqual(mid, pink);
+  if (await page.evaluate(() => document.fullscreenEnabled)) {
+    await button("全画面").click();
+    await page.waitForFunction(() => !!document.fullscreenElement);
+    const { width, height } = page.viewportSize();
+    await page.mouse.move(width / 2, height / 2);
+    await controls("0", 5000);
+    // Check the actual hit targets over the picture, side panel and controls.
+    const cursors = () => page.evaluate(() => [
+      [innerWidth / 2, innerHeight / 2], [50, innerHeight / 2], [90, innerHeight - 32],
+    ].map(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)).cursor));
+    assert.deepEqual(await cursors(), ["none", "none", "none"]);
+    await page.mouse.move(width / 2 + 10, height / 2);
+    await controls("1");
+    assert.ok((await cursors()).every((cursor) => cursor !== "none"));
+    await button("全画面を終了").click();
+    await page.locator(".surface").hover();
+    console.log("Fullscreen cursor hides and returns with the controls");
+  }
   await button("一時停止").click();
   const canvas = page.frameLocator("iframe").locator("#art");
   const quality = page.getByLabel("画質", { exact: true });
