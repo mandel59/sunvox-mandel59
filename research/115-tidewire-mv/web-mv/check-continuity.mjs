@@ -123,3 +123,50 @@ for(let frame=4800;frame<5280;frame++){
 }
 assert.ok(mastFirst>0&&carFirst>0);
 console.log('Mast in front:',carFirst,'coach in front:',mastFirst);
+
+// Lateral bridge shot. Inspect the projected parts in actual paint order.
+// Projected bearings and truss nodes must stay together as the camera pans.
+let pierCount=0,collectorCount=0;
+for(let f=960;f<1440;f++){
+  api.frame(f/60,.4,.5,.6);
+  api.back();
+  const v=vertices,posts=[],seams=[],shoes=[],wheels=[];
+  let railY,wireY,farEnd=-1,nearStart=Infinity;
+  const s=.615;
+  for(let i=0;i+23<v.length;i+=24){
+    const x=v[i],y=v[i+1],dx=v[i+8]-x,dy=v[i+17]-v[i+9];
+    if(near(dx,2.6)&&near(dy,32)&&near(v[i+9],y)&&x+1.3>=0&&x+1.3<1920)seams.push(x+1.3);
+    if(x===0&&dx===1920){
+      if(near(dy,5))railY=y;
+      if(near(dy,2)&&y>400&&y<460)wireY=y+dy/2;
+    }
+    if(v[i+16]>=0&&x<1920&&near(dx,0)&&near(v[i+16]-x,70*s)&&near(dy,0)&&near(v[i+9]-y,5*s))
+      shoes.push([i,(y+v[i+9])/2]);
+    // First triangle of each outer wheel disc, centre and first point on rim.
+    if(x>=0&&x<=1920&&near(dx,19*s)&&near(y,v[i+9])&&near(y,588-19*s))wheels.push([i,y+dx]);
+    if(dx>10&&dx<13&&near(-dy/dx,5.94/.36)){
+      if(dx<11.8)farEnd=i;
+      else {posts.push(x+dx/2);nearStart=Math.min(i,nearStart)}
+    }
+  }
+  assert.ok(farEnd>=0&&nearStart<Infinity&&shoes.length&&wheels.length,'missing parts at '+f);
+  for(const [i] of shoes.concat(wheels))assert.ok(i>farEnd&&i<nearStart,'truss layering at '+f);
+  for(const [,h] of shoes)assert.ok(near(h,wireY),'wire contact at '+f);
+  for(const [,h] of wheels)assert.ok(near(h,railY),'wheel contact at '+f);
+  collectorCount+=shoes.length;
+  const faces=front(f);
+  let visible=0;
+  for(let i=0;i+23<faces.length;i+=24){
+    const x=faces[i],y=faces[i+1];
+    if(y<600||y>620||!near(faces[i+9],y)||!near(faces[i+8]-x,22)||!near(faces[i+17]-y,17))continue;
+    const center=x+27;
+    if(center<0||center>=1920||!posts.some(p=>near(p,center)))continue;
+    assert.ok(seams.some(p=>near(p,center)),'pier joint at '+f);
+    assert.ok(vertex(faces,center+5,y),'unpaired bearing at '+f);
+    visible++;
+  }
+  assert.equal(visible,seams.length,'bearing count at '+f);
+  assert.ok(visible===2||visible===3,'visible supports at '+f+': '+visible);
+  pierCount+=visible;
+}
+console.log('Bridge frames: 480, pantographs:',collectorCount,'aligned pier caps:',pierCount);
