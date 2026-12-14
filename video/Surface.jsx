@@ -1,0 +1,131 @@
+import React, { useEffect, useRef, useState } from "react";
+import {
+  Maximize, Minimize, Pause, Play, RectangleHorizontal, RotateCcw, Settings,
+  SkipBack, SkipForward, Volume1, Volume2, VolumeX,
+} from "lucide-react";
+import { clock, mediaPath } from "./routes.js";
+
+function Action({ name, onClick, children, ...props }) {
+  return <button className="icon" aria-label={name} title={name} onClick={onClick} {...props}>{children}</button>;
+}
+
+export default function Surface({ video, player, volume, adjust, theater, toggleTheater, skip }) {
+  const stage = useRef(null);
+  const level = useRef(volume || .8);
+  const [full, setFull] = useState(false);
+  const [idle, setIdle] = useState(false);
+  const [tick, wake] = useState(0);
+  const [blocked, setBlocked] = useState("");
+  const { time, playing, dragging, ended, error, buffering, opened } = player;
+  const show = () => { setIdle(false); wake(performance.now()); };
+  const hidden = idle && playing && !dragging && !buffering;
+  const movie = mediaPath(video);
+  const isFile = video.kind === "mp4";
+  const action = playing ? "一時停止" : ended ? "もう一度再生" : "再生";
+  const settings = isFile ? ["0.5", "0.75", "1", "1.25", "1.5", "2"] : ["auto", "1080", "720", "540"];
+  function mute() {
+    if (volume) level.current = volume;
+    adjust(volume ? 0 : level.current);
+  }
+  async function fullscreen() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await stage.current.requestFullscreen();
+    } catch {
+      setBlocked("この環境では全画面を利用できません。");
+    }
+  }
+  useEffect(() => {
+    const update = () => setFull(document.fullscreenElement === stage.current);
+    document.addEventListener("fullscreenchange", update);
+    return () => document.removeEventListener("fullscreenchange", update);
+  }, []);
+  useEffect(() => {
+    if (!playing || dragging) { setIdle(false); return; }
+    const id = setTimeout(() => setIdle(true), 2600);
+    return () => clearTimeout(id);
+  }, [tick, playing, dragging]);
+  useEffect(() => {
+    if (!blocked) return;
+    const timer = setTimeout(() => setBlocked(""), 2600);
+    return () => clearTimeout(timer);
+  }, [blocked]);
+  useEffect(() => {
+    const key = (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest("input,select,dialog")) return;
+      if (e.code === "Space" && e.target.closest("button,a")) return;
+      if (e.code === "Space" || e.code === "KeyK") player.toggle();
+      else if (e.code === "ArrowLeft" || e.code === "ArrowRight") player.seek(time + (e.code === "ArrowLeft" ? -5 : 5));
+      else if (e.code === "KeyM") mute();
+      else if (e.code === "KeyF") fullscreen();
+      else return;
+      show();
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
+
+  return <section ref={stage} aria-label={video.title + " 動画プレイヤー"}
+    className={"surface" + (hidden ? " idle" : "") + (video.portrait ? " portrait" : "")}
+    style={{ "--poster": 'url("' + movie + 'poster.webp")' }}
+    onPointerMove={(e) => { if (e.pointerType === "mouse") show(); }}
+    onFocus={show} onKeyDown={show}>
+    {isFile ? <video ref={player.element} key={player.retry} src={movie + "movie.mp4"} preload="metadata"
+      playsInline aria-label={video.title}/> :
+      <iframe ref={player.element} key={player.retry} src={movie + "?surface"} tabIndex="-1"
+        title={video.title + " 映像"} allow="autoplay" aria-hidden="true"/>}
+    {!opened && <img alt="" className="poster" src={movie + "poster.webp"} fetchPriority="high"/>}
+    <button className="tap" tabIndex="-1" aria-label={action + "（映像）"}
+      onClick={() => {
+        if (hidden && matchMedia("(pointer: coarse)").matches) show();
+        else player.toggle();
+      }}>
+      {!playing && !error && <span>{ended ? <RotateCcw/> : <Play fill="currentColor"/>}</span>}
+    </button>
+    {error ? <div className="error" role="alert">{error}<button onClick={player.reload}>再読み込み</button></div>
+      : (blocked || player.message || buffering) &&
+        <div className="notice" role="status">{blocked || player.message || "読み込み中…"}</div>}
+    <div className="transport">
+      <div className="progress">
+        <input type="range" min="0" max={video.duration} value={time} step=".01"
+          aria-label="再生位置" aria-valuetext={clock(time) + " / " + clock(video.duration)}
+          style={{ "--fill": (time / video.duration) * 100 + "%" }}
+          onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); player.beginDrag(); }}
+          onChange={(e) => (dragging ? player.setDrag : player.seek)(e.target.valueAsNumber)}
+          onLostPointerCapture={(e) => player.finishDrag(e.currentTarget.valueAsNumber)}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+              e.preventDefault();
+              player.seek(time + (e.key === "ArrowLeft" ? -5 : 5));
+            }
+          }}/>
+        {video.chapters.slice(1).map(([at]) =>
+          <i key={at} style={{ left: (at / video.duration) * 100 + "%" }}/>)}
+      </div>
+      <div className="bar">
+        {skip && <Action name="前の動画" onClick={() => skip(-1)}><SkipBack fill="currentColor"/></Action>}
+        <Action name={action} onClick={player.toggle}>{playing ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}</Action>
+        {skip && <Action name="次の動画" onClick={() => skip(1)}><SkipForward fill="currentColor"/></Action>}
+        <Action name={volume ? "ミュート" : "ミュート解除"} onClick={mute}>
+          {volume > .5 ? <Volume2/> : volume ? <Volume1/> : <VolumeX/>}
+        </Action>
+        <input type="range" min="0" max="1" step=".01" value={volume} aria-label="音量"
+          style={{ "--fill": volume * 100 + "%" }} onChange={(e) => adjust(e.target.valueAsNumber)}/>
+        <span className="clock">{clock(time)} <span>/</span> {clock(video.duration)}</span>
+        <label className="icon settings" title={isFile ? "再生速度" : "画質"}>
+          <Settings/>
+          <select aria-label={isFile ? "再生速度" : "画質"} value={player.setting}
+            onChange={(e) => player.changeSetting(e.target.value)}>
+            {settings.map((s) => <option key={s} value={s}>{isFile ? s + "×" : s === "auto" ? "画質・自動" : s + "p"}</option>)}
+          </select>
+        </label>
+        {!full && <Action name={theater ? "標準表示" : "シアターモード"} onClick={toggleTheater}
+          aria-pressed={theater}><RectangleHorizontal/></Action>}
+        {document.fullscreenEnabled && <Action name={full ? "全画面を終了" : "全画面"} onClick={fullscreen}>
+          {full ? <Minimize/> : <Maximize/>}
+        </Action>}
+      </div>
+    </div>
+  </section>;
+}

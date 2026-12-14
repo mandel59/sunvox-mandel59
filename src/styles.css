@@ -984,6 +984,7 @@ h1 span {
   }
   .library:not(.is-open),
   .browsing .details,
+  .site-links .video-link span,
   .site-links button span {
     display: none;
   }
@@ -1032,6 +1033,7 @@ h1 span {
     gap: 0;
     font-size: 13px;
   }
+  .site-links .video-link,
   .site-links button {
     width: 44px;
   }

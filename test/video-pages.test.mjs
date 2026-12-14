@@ -1,0 +1,45 @@
+import { strict as assert } from "node:assert";
+import { test } from "node:test";
+import { published, review } from "../video/catalog.mjs";
+import { clock, matchVideo, mediaPath, startTime, videoPath } from "../video/routes.js";
+import { validateVideos, videoPages } from "../tools/video-pages.mjs";
+
+test("video slugs support direct access with or without trailing slashes", () => {
+  validateVideos(review);
+  assert.equal(matchVideo("/video", review), review[0]);
+  for (const entry of review) {
+    const path = videoPath(entry);
+    assert.equal(matchVideo(path, review), entry);
+    assert.equal(matchVideo(path + "index.html", review), entry);
+    assert.equal(matchVideo(path.slice(0,-1), review), entry);
+    assert.equal(matchVideo(mediaPath(entry), review), undefined);
+  }
+  assert.equal(matchVideo("/video/missing/", review), undefined);
+  assert.equal(matchVideo("/video/", []), undefined);
+});
+
+test("video catalog rejects unsafe paths, collisions and incorrect chapter order", () => {
+  const sample = review[0];
+  for (const slug of ["..", "a/b", "", "index", "a b", "%20"]) {
+    assert.throws(() => validateVideos([{ ...sample, slug }]), /slug/);
+  }
+  assert.throws(() => validateVideos([sample, sample]), /slug/);
+  for (const chapters of [[[116, "x"]], [[7, "a"], [6, "b"]], [[-1, "x"]]]) {
+    assert.throws(() => validateVideos([{ ...sample, chapters }]), /chapter/);
+  }
+});
+
+test("deep links clamp playback time and display full minutes", () => {
+  assert.equal(startTime("?t=104.2", 116), 104.2);
+  assert.equal(startTime("?t=120", 116), 116);
+  for (const query of ["", "?t=-8", "?t=Infinity", "?t=x"]) assert.equal(startTime(query, 116), 0);
+  assert.equal(clock(104.2), "1:44");
+});
+
+test("normal builds select only the publication catalog", () => {
+  const plugin = videoPages(process.cwd());
+  const config = plugin.config({}, { mode: "production" });
+  assert.deepEqual(JSON.parse(config.define.__VIDEOS__), published);
+  assert.equal(config.build.outDir, "dist");
+  assert.ok(!config.publicDir.includes("video-preview"));
+});

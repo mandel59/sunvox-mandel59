@@ -9,7 +9,8 @@ import { buildGeneratedAssets, GENERATED_MANIFEST_DIRECTORY } from "./build-gene
 import { compressSunVoxAssets } from "./compress-assets.mjs";
 
 const root = process.cwd();
-const outDir = resolve(root, "dist");
+const videoPreview = process.argv.includes("--video-preview");
+const outDir = resolve(root, videoPreview ? "var/video-preview/dist" : "dist");
 const manifestDirectory = resolve(root, GENERATED_MANIFEST_DIRECTORY);
 const staticDirectories = ["js", "music", "instruments", "generated", "sunvox", "sunvox_lib", "site-data"];
 
@@ -18,6 +19,7 @@ const data = await writeSiteData();
 
 await build({
   configFile: resolve(root, "tools/vite.config.mjs"),
+  mode: videoPreview ? "video-preview" : "production",
 });
 
 await Promise.all(

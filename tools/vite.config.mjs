@@ -1,5 +1,6 @@
 import { playerFiles } from "./player-data.mjs";
 import { defineConfig } from "vite";
+import { videoPages } from "./video-pages.mjs";
 import react from "@vitejs/plugin-react";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
@@ -174,7 +175,7 @@ const CROSS_ORIGIN_ISOLATION_HEADERS = {
 
 export default defineConfig({
   base: "/",
-  plugins: [react(), localPreviewSiteDataPlugin()],
+  plugins: [react(), localPreviewSiteDataPlugin(), videoPages(WORKSPACE_ROOT)],
   server: {
     ...readLocalServerConfig(),
     headers: CROSS_ORIGIN_ISOLATION_HEADERS,

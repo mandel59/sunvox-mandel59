@@ -1,0 +1,23 @@
+export function videoPath(video) {
+  return "/video/" + video.slug + "/";
+}
+
+export function matchVideo(path, videos) {
+  const directory = path.replace(/\/index\.html$/, "/");
+  const normalized = directory.endsWith("/") ? directory : directory + "/";
+  if (normalized === "/video/") return videos[0];
+  return videos.find((item) => videoPath(item) === normalized);
+}
+
+export function startTime(search, duration) {
+  const time = Number(new URLSearchParams(search).get("t"));
+  return Number.isFinite(time) ? Math.min(duration, Math.max(0, time)) : 0;
+}
+
+export function clock(seconds) {
+  return Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
+}
+
+export function mediaPath(video) {
+  return "/video-media/" + video.slug + "/";
+}

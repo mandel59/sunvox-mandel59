@@ -1,0 +1,96 @@
+import { resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { published, review } from "../video/catalog.mjs";
+import { matchVideo, mediaPath, videoPath } from "../video/routes.js";
+
+export function validateVideos(videos) {
+  const slugs = new Set();
+  for (const { slug, kind, duration, chapters } of videos) {
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slugs.has(slug) || slug === "index") {
+      throw new Error("Invalid or duplicate video slug: " + slug);
+    }
+    slugs.add(slug);
+    if (!["mp4", "sunvox"].includes(kind) || !(duration > 0 && Number.isFinite(duration))) {
+      throw new Error("Invalid video: " + slug);
+    }
+    let last = -1;
+    for (const [time, name] of chapters) {
+      if (!name || !Number.isFinite(time) || time < 0 || time <= last || time >= duration) {
+        throw new Error("Invalid chapter in " + slug);
+      }
+      last = time;
+    }
+  }
+}
+
+function videoRequest(videos, dev) {
+  return (req, res, next) => {
+    const { pathname, search } = new URL(req.url, "http://localhost");
+    // The dev server only matches exact files in publicDir. Without this
+    // rewrite the frame gets the music app through Vite's HTML fallback.
+    if (dev && videos.some((video) => video.kind === "sunvox" && mediaPath(video) === pathname)) {
+      req.url = pathname + "index.html" + search;
+      return next();
+    }
+    if (pathname !== "/video" && !pathname.startsWith("/video/")) return next();
+    // Source modules, styles and the physical HTML entries are served by Vite.
+    if (pathname.includes(".")) return next();
+    const item = matchVideo(pathname, videos);
+    if (!item && !["/video", "/video/"].includes(pathname)) {
+      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+      return res.end("動画が見つかりません。");
+    }
+    if (!pathname.endsWith("/")) {
+      res.writeHead(302, { Location: pathname + "/" + search });
+      return res.end();
+    }
+    req.url = (dev ? "/video/" : pathname) + "index.html" + search;
+    next();
+  };
+}
+
+export function videoPages(root) {
+  let videos;
+  return {
+    name: "sunvox-video-pages",
+    enforce: "post",
+    config(_, { mode }) {
+      const local = mode === "video-preview";
+      videos = local ? review : published;
+      validateVideos(videos);
+      const publicDir = resolve(root, local ? "var/video-preview/public" : "public");
+      for (const video of videos) {
+        const media = resolve(publicDir, "video-media", video.slug);
+        const required = video.kind === "sunvox"
+          ? ["index.html", "portal.sunvox", "scene.wasm", "sunvox.wasm", "sound-worker.js"]
+          : ["movie.mp4"];
+        for (const file of [...required, "poster.webp", "thumb.webp"]) {
+          if (!existsSync(resolve(media, file))) throw new Error("Missing video asset: " + video.slug + "/" + file);
+        }
+      }
+      return {
+        publicDir,
+        define: { __VIDEOS__: JSON.stringify(videos), __HAS_VIDEOS__: videos.length > 0 },
+        build: {
+          outDir: local ? "var/video-preview/dist" : "dist",
+          rollupOptions: { input: { music: resolve(root, "index.html"), video: resolve(root, "video/index.html") } },
+        },
+      };
+    },
+    configureServer(server) {
+      server.middlewares.use(videoRequest(videos, true));
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(videoRequest(videos, false));
+    },
+    // A separate static entry per slug supports Cloudflare deep links without
+    // making the music player a fallback for unknown videos.
+    generateBundle(_, bundle) {
+      const page = bundle["video/index.html"];
+      if (!page) throw new Error("Video player entry was not built");
+      for (const video of videos) {
+        this.emitFile({ type: "asset", fileName: videoPath(video).slice(1) + "index.html", source: page.source });
+      }
+    },
+  };
+}

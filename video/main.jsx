@@ -1,0 +1,183 @@
+import React, { useEffect, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  ArrowUpRight, AudioLines, Check, Clapperboard, Keyboard, Link2, ListVideo,
+  Music2, X,
+} from "lucide-react";
+import { clock, matchVideo, mediaPath, startTime, videoPath } from "./routes.js";
+import { usePlayback } from "./usePlayback.js";
+import Surface from "./Surface.jsx";
+import "./video.css";
+
+const videos = __VIDEOS__;
+function readRoute() {
+  const video = matchVideo(location.pathname, videos);
+  return { video, start: startTime(location.search, video?.duration ?? 0), autoplay: false };
+}
+
+function Header() {
+  const help = useRef(null);
+  return <header className="top">
+    <a className="brand" href="/video/" aria-label="SunVox Video ホーム">
+      <svg viewBox="0 0 40 36" aria-hidden="true">
+        <path stroke="currentColor" strokeLinecap="round" strokeWidth="4.1" transform="skewX(-10)"
+          d="M8 14v9 M14.5 8v21 M21 4v28 M27.5 9v18 M34 12v12 M40.5 16v5"/>
+      </svg>SunVox<span>Video</span>
+    </a>
+    <nav>
+      <a href="/"><AudioLines size={18}/>楽曲プレイヤー<ArrowUpRight size={15}/></a>
+      <button className="icon keys" title="キーボード操作" aria-label="キーボード操作" onClick={() => help.current.showModal()}><Keyboard/></button>
+    </nav>
+    <dialog ref={help} aria-labelledby="shortcuts">
+      <form method="dialog"><h2 id="shortcuts">キーボード操作</h2><button className="icon" aria-label="閉じる"><X/></button></form>
+      {["再生・一時停止", "5秒戻る・進む", "ミュート", "全画面"].map((name, i) =>
+        <p key={name}>{name}<kbd>{["Space / K", "←　→", "M", "F"][i]}</kbd></p>)}
+    </dialog>
+  </header>;
+}
+
+function Ambient() {
+  return <div className="ambient" aria-hidden="true">
+    <svg viewBox="0 0 1440 420" preserveAspectRatio="none">
+      <defs><linearGradient id="wave">
+        <stop stopColor="var(--accent)"/><stop offset=".62" stopColor="var(--glow)"/>
+        <stop offset="1" stopColor="var(--secondary)"/>
+      </linearGradient></defs>
+      <g fill="none" stroke="url(#wave)" strokeWidth=".85">
+        {Array.from({ length: 17 }, (_, i) => <path key={i}
+          d={`M-10 ${70+i*13} C375 ${395-i*6} 530 ${225-i*9} 790 ${270-i*3} S1160 ${580-i*17} 1450 ${140-i*7}`}/>)}
+      </g>
+    </svg>
+  </div>;
+}
+
+function Share({ video }) {
+  const [done, setDone] = useState(false);
+  const prompt = useRef(null);
+  const url = new URL(videoPath(video), location.origin).href;
+  useEffect(() => {
+    if (!done) return;
+    const timer = setTimeout(() => setDone(false), 1900);
+    return () => clearTimeout(timer);
+  }, [done]);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url);
+      setDone(true);
+    } catch {
+      prompt.current.showModal();
+      prompt.current.querySelector("input").select();
+    }
+  }
+  return <>
+    <button className="copy" onClick={copy} aria-live="polite" aria-label={done ? "コピーしました" : "リンクをコピー"}>
+      {done ? <Check/> : <Link2/>}<span>{done ? "コピーしました" : "リンクをコピー"}</span>
+    </button>
+    <dialog ref={prompt}>
+      <form method="dialog"><h2>動画のリンク</h2><button aria-label="閉じる" className="icon"><X/></button></form>
+      <input readOnly value={url} aria-label="動画のURL"/>
+    </dialog>
+  </>;
+}
+
+function Playlist({ video, select, auto, setAuto, playing }) {
+  return <section className="playlist" aria-label="再生リスト">
+    <div className="section-top">
+      <h2><ListVideo/>再生リスト</h2>
+      <button role="switch" aria-checked={auto} onClick={() => setAuto(!auto)}>連続再生<i/></button>
+    </div>
+    {videos.map((item) => <a key={item.slug} href={videoPath(item)}
+      aria-current={video === item ? "page" : undefined}
+      onClick={(event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
+        event.preventDefault();
+        if (item !== video) select(item);
+        else if (location.pathname !== videoPath(item)) {
+          history.replaceState(null, "", videoPath(item) + location.search);
+        }
+      }}>
+      <div className="thumb">
+        <img alt="" src={mediaPath(item) + "thumb.webp"}/>
+        <time>{clock(item.duration)}</time>
+      </div>
+      <div className="label"><strong>{item.title}</strong><span>{item.subtitle}</span></div>
+      {item === video && <div aria-hidden="true" className={"equalizer" + (playing ? " live" : "")}><i/><i/><i/><i/></div>}
+    </a>)}
+  </section>;
+}
+
+function Viewing({ route, go, preferences, update }) {
+  const { video } = route;
+  const index = videos.indexOf(video);
+  const move = (offset, playing) => go(videos[(index + offset + videos.length) % videos.length], playing);
+  const player = usePlayback({ ...route, volume: preferences.volume, onEnd() {
+    if (preferences.auto && index + 1 < videos.length) move(1, true);
+  } });
+  const selected = video.chapters.findLastIndex(([t]) => t <= player.time);
+  const { theater, auto, volume } = preferences;
+  const link = "/#file=" + video.project;
+  return <main className={theater ? "wide" : ""}>
+    <article>
+      <Surface video={video} player={player} volume={volume} adjust={(value) => update({ volume: value })}
+        theater={theater} toggleTheater={() => update({ theater: !theater })}
+        skip={videos.length > 1 ? (n) => move(n, player.playing) : null}/>
+      <div className="meta">
+        <div className="byline">
+          <h1>{video.title}<span>{video.subtitle}</span></h1>
+          <p>{video.artist}</p>
+        </div>
+        <div className="actions">
+          <a href={link} aria-label="楽曲を開く"><Music2/><span>楽曲を開く</span></a>
+          <Share video={video}/>
+        </div>
+      </div>
+    </article>
+    <aside>
+      <Playlist video={video} select={(item) => go(item, player.playing)} playing={player.playing} auto={auto}
+        setAuto={(value) => update({ auto: value })}/>
+      {video.chapters.length > 0 && <section className="chapters">
+        <h2><Clapperboard/>チャプター</h2>
+        <div className="list">
+          {video.chapters.map(([at, label], i) =>
+            <button key={at} aria-current={i === selected ? "true" : undefined} onClick={() => player.seek(at)}>
+              <i/>{label}<time>{clock(at)}</time>
+            </button>)}
+        </div>
+      </section>}
+    </aside>
+  </main>;
+}
+
+function App() {
+  const [route, setRoute] = useState(readRoute);
+  const [prefs, setPrefs] = useState({ auto: false, volume: .8, theater: false });
+  const { video } = route;
+  useEffect(() => {
+    const change = () => setRoute(readRoute());
+    window.addEventListener("popstate", change);
+    return () => window.removeEventListener("popstate", change);
+  }, []);
+  useEffect(() => {
+    document.title = video ? video.title + " / " + video.subtitle + " — SunVox Video" : "SunVox Video";
+    if (video) document.querySelector('meta[name="theme-color"]').content = video.theme.background;
+  }, [video]);
+  function go(item, autoplay) {
+    history.pushState(null, "", videoPath(item));
+    setRoute({ video: item, autoplay, start: 0 });
+    if (window.scrollY > 0) window.scrollTo(0, 0);
+  }
+  const vars = Object.fromEntries(Object.entries(video?.theme ?? {}).map(([name, color]) => ["--" + name, color]));
+  return <div className="app" style={vars}>
+    <Ambient/>
+    <Header/>
+    {video ? <Viewing key={video.slug + "/" + route.start} route={route} go={go}
+      preferences={prefs} update={(value) => setPrefs((p) => ({ ...p, ...value }))}/> :
+      <section className="empty"><Clapperboard size={34}/><h1>公開中の動画はありません</h1><a href="/">楽曲プレイヤーへ</a></section>}
+    {video?.kind === "sunvox" && <footer>
+      <a href={mediaPath(video)} target="_blank" rel="noopener">Powered by SunVox <ArrowUpRight size={13}/></a>
+      <span>© 2008–2026 Alexander Zolotov</span>
+    </footer>}
+  </div>;
+}
+
+createRoot(document.getElementById("video-root")).render(<App/>);

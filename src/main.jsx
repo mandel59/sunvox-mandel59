@@ -6,6 +6,7 @@ import {
   BookOpen,
   CalendarDays,
   Check,
+  Clapperboard,
   Download,
   Info,
   Layers,
@@ -400,6 +401,9 @@ function App() {
           <LibraryBig size={17} />ライブラリ
         </button>
         <div className="site-links">
+          {__HAS_VIDEOS__ && <a href="/video/" aria-label="動画プレイヤー" className="video-link">
+            <Clapperboard size={18} /><span>動画</span>
+          </a>}
           <Licenses project={selected} />
           <a href="https://github.com/mandel59/sunvox-mandel59" target="_blank" rel="noopener noreferrer">
             GitHub<ArrowUpRight size={17} />
