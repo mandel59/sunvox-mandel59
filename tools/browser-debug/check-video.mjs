@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 import { checkPlayerInfo } from "./check-player-info.mjs";
+import { checkVideoBackdrop } from "./check-video-backdrop.mjs";
 import { checkVideoLoops } from "./check-video-loops.mjs";
 
 const site = process.argv[2] || "http://127.0.0.1:4173";
@@ -174,6 +175,7 @@ try {
   await page.locator(".playlist a").first().click();
   await page.waitForURL(site + "/video/tidewire/");
   assert.equal(await page.locator(".actions a").getAttribute("href"), "/#file=generated/music/tidewire.sunvox");
+  await checkVideoBackdrop(page, site);
   await checkPlayerInfo(page, site, shot);
   await checkVideoLoops(page, site, shot);
   assert.deepEqual(errors, []);
