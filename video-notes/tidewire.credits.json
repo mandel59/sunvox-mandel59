@@ -1,0 +1,126 @@
+{
+  "materials": [
+    {
+      "name": "潮待ち線 / TIDEWIRE（MV用編集）",
+      "role": "配布版をもとに、トンネルで車輪のリズムが続くように編集。坑内だけベルの響きを4秒から6秒に伸ばした。",
+      "source": "Ryusei Yamaguchi · 楽曲の配布版",
+      "url": "/play/tidewire/",
+      "time": "0:50.7",
+      "files": [
+        "generated/manifests/music/tidewire.json",
+        "generated/recipes/video/tidewire/portal-mix.mjs",
+        "recipes/samples/tidewire/Sea.ogg"
+      ]
+    },
+    {
+      "name": "「雨のホーム」「鉄橋」「夜明けの海」「車輪」",
+      "role": "4曲から切り出した55区間を、弦、ビート、ベル、ドラム、余韻の5組に分けて楽曲に使用。",
+      "source": "ACE Music V1 Flashでローカル生成",
+      "license": "5組の音源へのCC0 1.0の適用は、Ryusei Yamaguchiが保有する著作権・著作隣接権に限ります。第三者の権利は含みません。",
+      "files": [
+        "recipes/samples/tidewire/README.md",
+        "recipes/samples/tidewire/Rain.ogg",
+        "recipes/samples/tidewire/Bridge.ogg",
+        "recipes/samples/tidewire/Sea.ogg",
+        "recipes/samples/tidewire/Wheels.ogg",
+        "recipes/samples/tidewire/Air.ogg"
+      ]
+    },
+    {
+      "name": "「潮待ち線」のジャケット",
+      "role": "ジャケットからピンク、紫、淡い黄色を拾い、夜と朝をつないだ。終幕では模様をレコードのように回した。",
+      "source": "楽曲プレイヤーのカバーアート",
+      "time": "1:51.8",
+      "files": [
+        "src/Art.jsx",
+        "generated/recipes/video/tidewire/echo.h"
+      ]
+    },
+    {
+      "name": "列車、海、クジラと瞳の反射",
+      "role": "車両と橋を立体的に組み立て、瞳の曲面に沿って同じ列車をもう一度描いた。",
+      "source": "MV用に制作した描画プログラム",
+      "time": "1:39.9",
+      "files": [
+        "generated/recipes/video/tidewire/rail.h",
+        "generated/recipes/video/tidewire/crossing.h",
+        "generated/recipes/video/tidewire/passage.h",
+        "generated/recipes/video/tidewire/cetacean.h",
+        "generated/recipes/video/tidewire/catchlight.h",
+        "generated/recipes/video/tidewire/print.frag"
+      ]
+    },
+    {
+      "name": "TIDEWIREの英字ロゴ",
+      "role": "レールの平行線と車両の丸みを、直線と円弧で描いた。",
+      "source": "この映像のためのレタリング",
+      "time": "0:05.1",
+      "files": [
+        "generated/recipes/video/tidewire/coast.h"
+      ]
+    },
+    {
+      "name": "しっぽり明朝B1 ExtraBold",
+      "role": "冒頭と終幕の和文タイトル「潮待ち線」。",
+      "source": "The Shippori Mincho Project Authors",
+      "url": "https://fonts.google.com/specimen/Shippori+Mincho+B1",
+      "license": "SIL Open Font License 1.1",
+      "time": "0:05.1",
+      "files": [
+        "generated/recipes/video/lettering/tidewire.json"
+      ]
+    },
+    {
+      "name": "しっぽりアンチックB1",
+      "role": "潮待駅の駅名標、柱に縦書きした「しおまち」、潮待隧道の銘板。",
+      "source": "The Shippori Antique Project Authors",
+      "url": "https://fonts.google.com/specimen/Shippori+Antique+B1",
+      "license": "SIL Open Font License 1.1",
+      "time": "0:08.8",
+      "files": [
+        "generated/recipes/video/lettering/tidewire.json"
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "ACE Music V1 Flash",
+      "role": "原曲に使った4曲の音源を生成。",
+      "url": "https://github.com/ACE-Music/ACE-Music-V1-Flash"
+    },
+    {
+      "name": "SunVox Lib",
+      "role": "ブラウザーでMV用の楽曲を演奏。音の強さを映像の光に反映。",
+      "url": "https://warmplace.ru/soft/sunvox/sunvox_lib.php"
+    },
+    {
+      "name": "FFmpeg / Rubber Band / libvorbis",
+      "role": "ベルの音程を保ったまま長さを変え、Ogg Vorbisに変換。",
+      "url": "https://ffmpeg.org/"
+    },
+    {
+      "name": "Clang / LLD",
+      "role": "列車や風景を描くC++のコードをWebAssemblyに変換。"
+    },
+    {
+      "name": "WebGL 2",
+      "role": "海面の反射、雨粒、まばたき、印刷のような粒子を合成。"
+    },
+    {
+      "name": "FontTools",
+      "version": "4.60.1",
+      "role": "和文タイトルと看板に必要な文字の輪郭を抽出。",
+      "files": [
+        "generated/recipes/video/lettering/outline.py"
+      ]
+    }
+  ],
+  "agents": [
+    {
+      "name": "Codex",
+      "model": "GPT-6.3 Astra xhigh",
+      "role": "映像の構成、列車やクジラの描画、カットの調整、Web版の実装。",
+      "url": "https://openai.com/codex/"
+    }
+  ]
+}

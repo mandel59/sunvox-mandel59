@@ -1,0 +1,92 @@
+{
+  "materials": [
+    {
+      "name": "二度見 / DOUBLE TAKE（15秒版）",
+      "role": "8小節、32拍のループに二匹の振り付けを合わせた。再生時は二周目の音を使う。",
+      "source": "Ryusei Yamaguchi · 楽曲の15秒版",
+      "url": "/play/double-take-15s/",
+      "files": [
+        "generated/manifests/music/double-take-15s.json",
+        "generated/recipes/video/double-take/sound-worker.js"
+      ],
+      "license": "配布版の楽曲へのCC0 1.0の適用は、Ryusei Yamaguchiが保有する著作権・著作隣接権に限ります。第三者の権利は含みません。"
+    },
+    {
+      "name": "黒猫と白猫のモーションポスター",
+      "role": "目、まぶた、手足、しっぽを分けて描き、視線と跳ぶ高さを拍ごとに変えた。",
+      "source": "初版の縦動画からWeb版へ移植",
+      "time": "0:01.50",
+      "files": [
+        "generated/recipes/video/double-take/legacy/poster.cjs",
+        "generated/recipes/video/double-take/atlas.js",
+        "generated/recipes/video/double-take/scene.js",
+        "generated/recipes/video/double-take/graphics.js"
+      ]
+    },
+    {
+      "name": "「二度見」のジャケット",
+      "role": "二匹の猫が並ぶ部分を横長に切り出し、再生リストのサムネイルに使用。",
+      "source": "楽曲のカバーアート",
+      "files": [
+        "src/double-take.jpg",
+        "generated/recipes/video/double-take/recipe.mjs"
+      ]
+    },
+    {
+      "name": "Bowlby One",
+      "role": "二段に組んだ「DOUBLE TAKE」の英字。輪郭と影を重ねて拍に合わせて動かした。",
+      "source": "Vernon Adams",
+      "url": "https://fonts.google.com/specimen/Bowlby+One",
+      "license": "SIL Open Font License 1.1",
+      "time": "0:07.50",
+      "files": [
+        "generated/recipes/video/lettering/double-take.json"
+      ]
+    },
+    {
+      "name": "Zen Maru Gothic Black",
+      "role": "ピンクの楕円に入れた「二度見」の文字。",
+      "source": "The Zen Maru Gothic Project Authors",
+      "url": "https://fonts.google.com/specimen/Zen+Maru+Gothic",
+      "license": "SIL Open Font License 1.1",
+      "time": "0:07.50",
+      "files": [
+        "generated/recipes/video/lettering/double-take.json"
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "SunVox Lib",
+      "role": "15秒版を演奏し、足もとのバーに使う音量を測定。",
+      "url": "https://warmplace.ru/soft/sunvox/sunvox_lib.php"
+    },
+    {
+      "name": "Canvas 2D / WebGL 2",
+      "role": "猫や文字の輪郭を描き、動く市松模様の床と合成。"
+    },
+    {
+      "name": "FontTools",
+      "version": "4.60.1",
+      "role": "英字の題名と和文ラベルを輪郭のデータに変換。",
+      "files": [
+        "generated/recipes/video/lettering/outline.py"
+      ]
+    },
+    {
+      "name": "Node.js / @napi-rs/canvas",
+      "role": "初版の縦動画とジャケットを描画。",
+      "files": [
+        "generated/recipes/video/double-take/legacy/poster.cjs"
+      ]
+    }
+  ],
+  "agents": [
+    {
+      "name": "Codex",
+      "model": "GPT-6.3 Astra xhigh",
+      "role": "ジャケットと縦動画の制作、二匹の猫の振り付け、Web版の実装。",
+      "url": "https://openai.com/codex/"
+    }
+  ]
+}
