@@ -102,6 +102,8 @@ export async function checkMobilePlayer(browser, url) {
       await row.locator(".license-text").waitFor();
     }
     assert.equal(await credits.locator("details[open]").count(), count);
+    const dataNotices = credits.locator('section[aria-labelledby="distributed-data-licenses"]');
+    assert.doesNotMatch(await dataNotices.innerText(), /\b(?:music|instruments|generated|recipes)\//u);
     assert.equal(await credits.locator("a[target='_blank']").count(), 2);
     assert.ok(await credits.getByText("ISC License", { exact: true }).isVisible());
     const originals = await credits.locator("a[download]").evaluateAll(async (links) => {
