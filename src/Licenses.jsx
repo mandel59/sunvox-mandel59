@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { Scale } from "lucide-react";
+import { Scale } from "./icons.js";
 import { Cover } from "./Art.jsx";
 import acheney from "../sunvox/docs/license/ACheney modules.txt?raw";
 import sunvox from "../sunvox_lib/sunvox_lib/docs/license/LICENSE.txt?raw";

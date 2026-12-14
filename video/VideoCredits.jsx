@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowUpRight, Bot, Layers, Wrench } from "lucide-react";
+import { ArrowUpRight, Bot, Layers, Wrench } from "../src/icons.js";
 
 const sections = [
   ["materials", "使用素材", Layers],

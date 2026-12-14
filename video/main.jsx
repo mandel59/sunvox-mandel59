@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import {
   ArrowUpRight, AudioLines, Check, Clapperboard, Keyboard, Link2, ListVideo,
   Music2, X,
-} from "lucide-react";
+} from "../src/icons.js";
 import { clock, matchVideo, mediaPath, nextVideoIndex, startTime, videoPath } from "./routes.js";
 import { playPath } from "../src/play-routes.js";
 import { updateCard, videoCard } from "../src/social-cards.js";

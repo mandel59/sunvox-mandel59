@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownWideNarrow, AudioLines, BookOpen, ChevronDown, Piano, Play, Search, X } from "lucide-react";
+import { ArrowDownWideNarrow, AudioLines, BookOpen, ChevronDown, Piano, Play, Search, X } from "./icons.js";
 import { Cover } from "./Art.jsx";
 import { clock } from "./Player.jsx";
 

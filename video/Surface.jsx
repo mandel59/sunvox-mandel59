@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   Maximize, Minimize, Pause, Play, RectangleHorizontal, Repeat, Repeat1, RotateCcw, Settings,
   SkipBack, SkipForward, Volume1, Volume2, VolumeX,
-} from "lucide-react";
+} from "../src/icons.js";
 import { clock, mediaPath } from "./routes.js";
 
 const repeatModes = {

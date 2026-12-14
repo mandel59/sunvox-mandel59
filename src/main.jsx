@@ -18,7 +18,7 @@ import {
   Timer,
   Workflow,
   X,
-} from "lucide-react";
+} from "./icons.js";
 import { Lines, Sleeve } from "./Art.jsx";
 import { groupProjectsByCreationDate, Library } from "./Library.jsx";
 import { clock, Player, PlayIcon, usePlayer } from "./Player.jsx";

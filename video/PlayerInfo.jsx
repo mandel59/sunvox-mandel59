@@ -1,5 +1,5 @@
 import React, { useRef } from "react";
-import { ChevronDown, Info, X } from "lucide-react";
+import { ChevronDown, Info, X } from "../src/icons.js";
 import reactLicense from "../node_modules/react/LICENSE?raw";
 import lucideLicense from "../node_modules/lucide-react/LICENSE?raw";
 import letteringLicense from "../generated/recipes/video/lettering/OFL.txt?raw";

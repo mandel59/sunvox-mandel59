@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ListMusic, LoaderCircle, Pause, Play, SkipBack, SkipForward, Square, Volume2, VolumeX } from "lucide-react";
+import { ListMusic, LoaderCircle, Pause, Play, SkipBack, SkipForward, Square, Volume2, VolumeX } from "./icons.js";
 import { Cover } from "./Art.jsx";
 
 export function clock(seconds) {

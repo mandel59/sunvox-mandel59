@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { BookOpenText, ChevronDown, CornerDownLeft } from "lucide-react";
+import { BookOpenText, ChevronDown, CornerDownLeft } from "../src/icons.js";
 import VideoCredits, { CreditLinks } from "./VideoCredits.jsx";
 
 export default function VideoNotes({ note, player }) {

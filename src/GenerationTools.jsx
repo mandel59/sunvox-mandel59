@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "./icons.js";
 
 export default function GenerationTools({ tools }) {
   if (!tools?.length) return null;

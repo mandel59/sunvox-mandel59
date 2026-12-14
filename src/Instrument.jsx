@@ -11,7 +11,7 @@ import {
   Plus,
   RotateCcw,
   Square,
-} from "lucide-react";
+} from "./icons.js";
 import "./instrument.css";
 
 const SYNTH_KEYBOARD_BASE_START_NOTE = 48;
