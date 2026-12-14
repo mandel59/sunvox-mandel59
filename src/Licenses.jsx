@@ -7,6 +7,7 @@ import sunvox from "../sunvox_lib/sunvox_lib/docs/license/LICENSE.txt?raw";
 import sundog from "../sunvox_lib/sunvox_lib/docs/license/sundog.txt?raw";
 import flac from "../sunvox_lib/sunvox_lib/docs/license/libflac.txt?raw";
 import tremor from "../sunvox_lib/sunvox_lib/docs/license/tremor.txt?raw";
+import jakarta from "@fontsource/plus-jakarta-sans/LICENSE?raw";
 import "./licenses.css";
 
 function projectLicense(project) {
@@ -17,7 +18,7 @@ function projectLicense(project) {
 
 // Keep notices and download paths in index.html for the distribution checks.
 // Render the same files in place, preserving paragraphs without hard-wrapping lines.
-const notices = Object.entries({ acheney, sunvox, sundog, flac, tremor }).map(([id, text]) =>
+const notices = Object.entries({ acheney, sunvox, sundog, flac, tremor, jakarta }).map(([id, text]) =>
   createPortal(
     text.trim().split(/\r?\n\s*\r?\n/).map((paragraph, i) => <p key={i}>{paragraph}</p>),
     document.getElementById("notice-" + id),

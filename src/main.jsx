@@ -25,6 +25,7 @@ import { groupProjectsByCreationDate, Library } from "./Library.jsx";
 import { clock, Player, PlayIcon, usePlayer } from "./Player.jsx";
 import Instrument from "./Instrument.jsx";
 import Inspector from "./Inspector.jsx";
+import "./brand.css";
 import "./styles.css";
 import Licenses from "./Licenses.jsx";
 import GenerationTools from "./GenerationTools.jsx";
@@ -386,7 +387,7 @@ function App() {
       }}
     >
       <header className="topbar">
-        <h1>
+        <h1 className="wordmark">
           <BrandMark className="brand"/>SunVox <span>Projects</span>
         </h1>
         <button

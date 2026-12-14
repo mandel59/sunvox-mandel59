@@ -2,6 +2,7 @@ import React, { useRef } from "react";
 import { ChevronDown, Info, X } from "../src/icons.js";
 import reactLicense from "../node_modules/react/LICENSE?raw";
 import lucideLicense from "../node_modules/lucide-react/LICENSE?raw";
+import jakartaLicense from "@fontsource/plus-jakarta-sans/LICENSE?raw";
 
 const sunvox = import.meta.glob("../sunvox_lib/sunvox_lib/docs/license/*.txt", {
   eager: true, query: "?raw", import: "default",
@@ -19,6 +20,7 @@ const notices = [
   }),
   ["React / React DOM / Scheduler", reactLicense],
   ["Lucide Icons", lucideLicense],
+  ["Plus Jakarta Sans · SIL OFL 1.1", jakartaLicense],
 ];
 
 export default function PlayerInfo() {
@@ -51,7 +53,7 @@ export default function PlayerInfo() {
       </form>
       <div ref={body} className="info-body">
         <div className="info-intro">
-          <h3 lang="en">Ryusei <span>Video</span></h3>
+          <h3 className="wordmark" lang="en">Ryusei <span>Video</span></h3>
           <p>Ryusei Yamaguchiの<span>個人的なMV置き場です。</span></p>
           <p>ブラウザーで SunVox の楽曲を演奏し、<span>音に合わせて WebGL 2 で映像を描きます。</span></p>
           <div className="engine-credit" lang="en">

@@ -5,6 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 import sharp from "sharp";
 import { BuildCache } from "../tools/build-cache.mjs";
+import { cardText } from "../tools/card-type.mjs";
 import { writeCardImages } from "../tools/social-images.mjs";
 import { imagePath, metadata, musicCard, videoCard } from "../src/social-cards.js";
 import { cardPage } from "../tools/social-html.mjs";
@@ -44,6 +45,14 @@ test("escape titles and keep local preview inputs out of public URLs", () => {
   assert.ok(html.includes("雪 &amp; &quot;風&quot;"));
   assert.ok(html.includes("/play/%E9%9B%AA/"));
   assert.deepEqual(musicCard({ path: "var/unreleased.sunvox", title }), musicCard());
+});
+
+test("card lettering uses the bundled outlines without host fonts or raw markup", () => {
+  const logo = cardText(130, 81, "Ryusei Video", 34, "#fff");
+  assert.match(logo, /<path .* d="M/);
+  assert.doesNotMatch(logo, /<text|font-family|Ryusei/);
+  assert.notEqual(logo, cardText(130, 81, "Ryusei Video", 34, "#fff", 500));
+  assert.doesNotMatch(cardText(0, 0, 'A & B <tag>', 32, "#fff"), /<tag>|&/);
 });
 
 test("render real covers, reuse unchanged JPEGs and update just the changed label", async t => {

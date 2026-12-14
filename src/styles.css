@@ -120,12 +120,9 @@ h1 {
   display: flex;
   align-items: center;
   font-size: 25px;
-  letter-spacing: -1px;
-  font-weight: 800;
-  line-height: 1;
+  line-height: 1.2;
 }
 h1 span {
-  font-weight: 450;
   margin-left: 6px;
   color: #615f77;
 }
@@ -1002,7 +999,6 @@ h1 span {
   }
   h1 {
     font-size: 20px;
-    letter-spacing: -.65px;
   }
   h1 span {
     margin-left: 4px;
@@ -1012,6 +1008,7 @@ h1 span {
     margin-right: 8px;
   }
   .library-toggle {
+    white-space: nowrap;
     gap: 5px;
     color: var(--accent);
     font-weight: 650;
@@ -1112,14 +1109,32 @@ h1 span {
     width: 40px;
   }
 }
-@media (max-width:415px) {
+@media (max-width:465px) {
+  .library-toggle svg {
+    display: none;
+  }
+}
+@media (max-width:445px) {
   h1 span {
     display: none;
   }
 }
-@media (max-width:345px) {
-  .library-toggle svg {
+@media (max-width:365px) {
+  .site-links a[target="_blank"] svg {
     display: none;
+  }
+  .topbar {
+    padding-inline: 8px;
+  }
+  h1 {
+    font-size: 18px;
+  }
+  .brand {
+    width: 25px;
+    margin-right: 5px;
+  }
+  .library-toggle {
+    font-size: 12px;
   }
 }
 @media (max-width:374px) {

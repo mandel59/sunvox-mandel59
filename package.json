@@ -59,7 +59,9 @@
     "cloudflare:deploy": "node tools/cloudflare-deploy.mjs"
   },
   "devDependencies": {
+    "@fontsource/plus-jakarta-sans": "5.3.1",
     "@vitejs/plugin-react": "^5.0.0",
+    "fontkit": "2.0.4",
     "markdown-it": "^15.0.3",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",

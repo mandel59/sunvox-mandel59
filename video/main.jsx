@@ -12,6 +12,7 @@ import { usePlayback } from "./usePlayback.js";
 import Surface from "./Surface.jsx";
 import PlayerInfo from "./PlayerInfo.jsx";
 import VideoCredits from "./VideoCredits.jsx";
+import "../src/brand.css";
 import "./video.css";
 
 const videos = __VIDEOS__;
@@ -23,7 +24,7 @@ function readRoute() {
 function Header() {
   const help = useRef(null);
   return <header className="top">
-    <a className="brand" href="/video/" aria-label="Ryusei Video ホーム">
+    <a className="brand wordmark" href="/video/" aria-label="Ryusei Video ホーム">
       <BrandMark/>Ryusei <span>Video</span>
     </a>
     <nav>

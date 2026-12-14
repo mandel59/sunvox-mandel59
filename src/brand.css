@@ -1,0 +1,24 @@
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-700-normal.woff2") format("woff2");
+}
+
+.wordmark {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-kerning: normal;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+.wordmark span {
+  font-weight: 500;
+}

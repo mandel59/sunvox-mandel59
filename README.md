@@ -20,6 +20,14 @@ metadata. The build renders 1200 × 630 JPEGs under `/cards/` from the player's
 covers and video stills. The SPA updates the same metadata during navigation.
 Cue times and note fragments share the work's canonical URL.
 
+Both player headers and share images use the [same waveform](src/brand.js) and
+[Plus Jakarta Sans](https://fonts.google.com/specimen/Plus+Jakarta+Sans).
+The headers serve the 500 and 700 Latin WOFF2 files from the pinned Fontsource
+package. The [card renderer](tools/card-type.mjs) shapes text from the same files
+and draws glyph outlines. The build cache tracks the renderer and font bytes.
+The OFL notice is available in both players. Use the Latin title first in
+bilingual card labels, as in `TIDEWIRE / 潮待ち線`.
+
 Use `npm run build` for the publication catalog and `npm run video:build`
 for local review. Only the latter includes review-only video pages and images.
 For example, inspect `/cards/play/tidewire.jpg` or `/cards/video/tidewire.jpg`

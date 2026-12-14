@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 export async function checkPlayerInfo(page, site, shot) {
   const licenses = "sunvox_lib/sunvox_lib/docs/license/";
   const files = (await readdir(licenses)).filter((name) => name.endsWith(".txt")).map((name) => licenses + name);
-  for (const pkg of ["react", "react-dom", "scheduler", "lucide-react"]) files.push("node_modules/" + pkg + "/LICENSE");
+  for (const pkg of ["react", "react-dom", "scheduler", "lucide-react", "@fontsource/plus-jakarta-sans"]) files.push("node_modules/" + pkg + "/LICENSE");
   const originals = await Promise.all(files.map((file) => readFile(file, "utf8")));
   const normalized = (text) => text.replace(/\s+/g, " ").trim();
   const open = page.getByRole("button", { name: "プレイヤー情報", exact: true });
@@ -39,7 +39,7 @@ export async function checkPlayerInfo(page, site, shot) {
     await info.locator("details[open] .license-body").waitFor();
     await page.waitForFunction(() => document.querySelector("#player-info .info-body").scrollTop > 0);
     await shot("license-" + slug);
-    assert.doesNotMatch(await info.textContent(), /書体|しっぽり|Bowlby One|Zen Maru|SIL OPEN FONT LICENSE/);
+    assert.doesNotMatch(await info.textContent(), /映像に使用した書体|しっぽり|Bowlby One|Zen Maru/);
     assert.ok(await info.locator(".info-body").evaluate(el => el.scrollWidth <= el.clientWidth));
     await info.getByText("Lucide Icons", { exact: true }).click();
     assert.equal(await info.locator("details[open]").count(), 1);

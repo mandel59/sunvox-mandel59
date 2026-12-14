@@ -8,13 +8,11 @@ import { BrandWave } from "../src/brand.js";
 import { height, imagePath, musicCard, runningTime, videoCard, width } from "../src/social-cards.js";
 import { mediaPath } from "../video/routes.js";
 import { batches } from "./build-cache.mjs";
-import { escapeText } from "./social-html.mjs";
+import { cardText as type, typeInputs } from "./card-type.mjs";
 
 const svg = (content, w = width, h = height) => Buffer.from(
   `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${content}</svg>`,
 );
-const type = (x, y, text, size, color, weight = 700) =>
-  `<text x="${x}" y="${y}" font-family="Arial, DejaVu Sans, sans-serif" font-size="${size}" font-weight="${weight}" fill="${color}">${escapeText(text)}</text>`;
 const wave = (x, y, color) => renderToStaticMarkup(createElement(BrandWave, { x, y, color }));
 
 function backdrop(color) {
@@ -73,7 +71,7 @@ async function album(project, input, color) {
   const specs = synth ? "SUNSYNTH" : [runningTime(project.duration), bpm && bpm + " BPM"].filter(Boolean).join("   /   ");
   const overlay = svg(`${synth ? keys() : record()}
     ${wave(x + 4, 105, accent)}${type(x + 77, 116, "SunVox Projects", 32, "#fcfaff")}
-    ${type(x, 415, caption, 28, "#d7d4e5", 400)}
+    ${type(x, 415, caption, 28, "#d7d4e5", 500)}
     <path d="M${x} 477h436" stroke="#ffffff" stroke-opacity=".23"/>
     ${type(x, 548, specs, 32, "#f2efff")}`);
   return sharp(backdrop(color)).composite([
@@ -100,7 +98,7 @@ async function movie(video, art) {
 function indexImage(site, thumbnails) {
   const color = site === "Ryusei Video" ? "#ff98ba" : "#b6a1ff";
   const layers = [{ input: svg(`${wave(96, 115, color)}
-    ${type(84, 264, site, 99, "#ffffff")}${type(90, 338, "Ryusei Yamaguchi", 42, color, 400)}`) }];
+    ${type(84, 264, site, 99, "#ffffff")}${type(90, 338, "Ryusei Yamaguchi", 42, color, 500)}`) }];
   const pitch = site === "Ryusei Video" ? 344 : 204;
   for (const [i, image] of thumbnails.entries()) {
     layers.push({ input: image, left: 90 + i * pitch, top: 398 });
@@ -114,7 +112,8 @@ export async function writeCardImages(outDir, projects, videos, cache) {
     runnerImport(resolve("src/Art.jsx"), { configFile: false, server: { watch: null } }),
     readFile("src/double-take.jpg"),
     cache?.group("cards", [
-      new URL(import.meta.url), new URL("../src/social-cards.js", import.meta.url), new URL("../src/brand.js", import.meta.url),
+      new URL(import.meta.url), new URL("../src/social-cards.js", import.meta.url),
+      new URL("../src/brand.js", import.meta.url), ...typeInputs,
     ], sharp.versions),
   ]);
   async function save(card, inputs, draw) {
