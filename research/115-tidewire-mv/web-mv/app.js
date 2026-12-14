@@ -21,8 +21,22 @@ const chapters=cues.map(([t,name])=>{
   }
   return b;
 });
+const waitDelay=700;
+let waitTimer=null,waitText='';
 function statusText(text){
+  clearTimeout(waitTimer);
+  waitTimer=null;
+  waitText='';
   $('status').textContent=text;$('status').hidden=!text;
+}
+// Only delay the notice. Progress updates share the original deadline.
+function buffering(text){
+  if(!$('status').hidden){
+    if($('status').textContent!==text)statusText(text);
+    return;
+  }
+  waitText=text;
+  waitTimer??=setTimeout(()=>statusText(waitText),waitDelay);
 }
 function transient(text){
   clearTimeout(toast);$('toast').textContent=text;$('toast').hidden=false;
@@ -99,9 +113,11 @@ function requestAudio(force=false){
   }
 }
 function beginWhenReady(){
-  if(!wanted||failed||active||!primed||!ready||scrubbing)return;
+  if(!wanted||failed||active||!ready||scrubbing)return;
+  if(!primed)return buffering('SunVox を準備中…');
   if(generated<Math.min(total*rate,Math.ceil((position+.7)*rate))){
-    statusText('SunVox で音を準備中　'+clock(generated/rate)+' / '+clock(position));
+    const progress=position>=1&&generated/rate<position?'　'+clock(generated/rate)+' / '+clock(position):'…';
+    buffering('SunVox で音を準備中'+progress);
     return;
   }
   statusText('');
@@ -171,7 +187,7 @@ function tick(){
 async function start(){
   if(!ready||failed)return;
   if(position>=total)position=0;
-  wanted=true;controls();statusText('SunVox を準備中…');
+  wanted=true;controls();buffering('SunVox を準備中…');
   try{
     if(!context){
       context=new AudioContext({latencyHint:'interactive'});
@@ -240,6 +256,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&wanted)pau
 $('info').onclick=()=>$('credits').showModal();
 $('close').onclick=()=>$('credits').close();
 volume(.8);
+buffering('映像を準備中…');
 bootFilm().then(()=>{
   ready=true;statusText('');controls();
   if(position>0)showPosition(position,true);

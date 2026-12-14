@@ -19,7 +19,45 @@ function listen(p){
   p.on('console',m=>{if(m.type()==='error')failure.push(m.text().slice(0,300))});
   p.on('response',r=>{if(r.status()>=400)failure.push(r.url())});
 }
+// Hold only the project download. Verify cancellation, then resume the
+// same pending load and check that a long wait does get a notice.
+async function checkBuffering(){
+ const p=await b.newPage();listen(p);
+ let release;
+ const gate=new Promise(resolve=>{release=resolve});
+ await p.route('**/portal.sunvox',async route=>{await gate;await route.continue()});
+ try{
+   await p.goto(site.player);
+   await p.waitForFunction(()=>ready);
+   await p.evaluate(()=>{
+     window.notices=[];
+     const node=$('status');
+     new MutationObserver(()=>{
+       if(!node.hidden)notices.push(performance.now()-window.clicked);
+     }).observe(node,{attributes:true,attributeFilter:['hidden']});
+     document.addEventListener('click',()=>{window.clicked=performance.now()},true);
+   });
+   await p.locator('#cover').click();
+   await p.locator('#play').click();
+   await p.evaluate(()=>new Promise(done=>setTimeout(done,waitDelay+80)));
+   assert.ok(await p.evaluate(()=>!wanted&&$('status').hidden&&!notices.length));
+   await p.locator('#play').click();
+   await p.waitForFunction(()=>!$('status').hidden);
+   const elapsed=await p.evaluate(()=>notices[0]);
+   assert.ok(elapsed>=695);
+   release();
+   await p.waitForFunction(()=>active&&position>.12);
+   assert.ok(await p.evaluate(()=>$('status').hidden));
+   await p.locator('#play').click();
+   await p.evaluate(()=>{notices.length=0});
+   await p.locator('#play').click();
+   await p.waitForFunction(()=>active&&position>1);
+   assert.ok(await p.evaluate(()=>!notices.length&&$('status').hidden));
+   console.log('Buffering: pause cancelled, slow load visible at',Math.round(elapsed),'ms, cached resume hidden');
+ }finally{release();await p.close()}
+}
 try{
+ await checkBuffering();
  const page=await b.newPage({viewport:{width:1024,height:865}});
  listen(page);
  await page.goto(site.parent);
