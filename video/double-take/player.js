@@ -5,7 +5,7 @@ const duration = 15;
 let draw, observer, worker, loading, audio, gain, buffer, source, startAt;
 let levels = new Float32Array(450);
 let ready = false, playing = false, disposed = false, error = "", quality = "auto";
-let cursor = 0, level = .8, animation, frame = -1;
+let cursor = 0, level = .8, animation, frame = -1, looping = false;
 
 // One continuous stereo buffer, so neither seeking nor replaying can introduce
 // seams between individual SunVox callbacks. Decode only on the first play.
@@ -59,7 +59,15 @@ function position() {
   const at = stamp?.performanceTime > 0 && now-stamp.performanceTime < 250
     ? stamp.contextTime + (now-stamp.performanceTime)/1000
     : audio.currentTime - (audio.outputLatency || audio.baseLatency || 0);
-  return Math.min(duration, Math.max(cursor, cursor + Math.min(at, audio.currentTime) - startAt));
+  const time = cursor + Math.max(0, Math.min(at, audio.currentTime) - startAt);
+  if (looping && time >= duration) {
+    // Follow the same wrap as the native source. Rebase so turning repeat
+    // off during any later pass plays that pass through to its end.
+    startAt += Math.floor(time / duration) * duration - cursor;
+    cursor = 0;
+    return time % duration;
+  }
+  return Math.min(duration, time);
 }
 function stop() {
   cancelAnimationFrame(animation);
@@ -82,6 +90,7 @@ function schedule() {
   if (!playing || source || disposed || !buffer || audio.state !== "running") return;
   source = audio.createBufferSource();
   source.buffer = buffer;
+  source.loop = looping;
   source.connect(gain);
   startAt = audio.currentTime + .018;
   source.start(startAt, cursor);
@@ -132,6 +141,13 @@ function dispose() {
 }
 window.movie = {
   play, pause, seek, dispose,
+  setLoop(value) {
+    if (source) {
+      position();
+      source.loop = value;
+    }
+    looping = value;
+  },
   volume(value) {
     level = value;
     if (gain) gain.gain.setTargetAtTime(value, audio.currentTime, .008);

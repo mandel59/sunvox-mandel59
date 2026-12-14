@@ -18,6 +18,14 @@ export function clock(seconds) {
   return Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
 }
 
+// A repeated index keeps the current decoder, including in a one-item list.
+export function nextVideoIndex(index, count, repeat, auto) {
+  if (!count) return null;
+  if (repeat === "one") return index;
+  if (repeat === "all") return (index + 1) % count;
+  return auto && index + 1 < count ? index + 1 : null;
+}
+
 export function mediaPath(video) {
   return "/video-media/" + video.slug + "/";
 }

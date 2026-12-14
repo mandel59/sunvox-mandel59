@@ -6,6 +6,7 @@ function filePlayer(node) {
     pause: () => node.pause(),
     seek(at) { node.currentTime = at; },
     volume(value) { node.volume = value; node.muted = !value; },
+    setLoop(enabled) { node.loop = enabled; },
     setQuality(value) { node.playbackRate = Number(value); },
     read() {
       return {
@@ -23,10 +24,10 @@ function filePlayer(node) {
 
 // A fresh keyed surface owns a single decoder. User actions can arrive while
 // the iframe is booting, so keep the requested time and play intent until ready.
-export function usePlayback({ video, start, autoplay, volume, onEnd }) {
+export function usePlayback({ video, start, autoplay, volume, loop, onEnd }) {
   const element = useRef(null);
   const driver = useRef(null);
-  const intent = useRef({ time: start, playing: autoplay, level: volume });
+  const intent = useRef({ time: start, playing: autoplay, level: volume, loop });
   const ended = useRef(onEnd);
   ended.current = onEnd;
   const [state, setState] = useState({
@@ -83,6 +84,10 @@ export function usePlayback({ video, start, autoplay, volume, onEnd }) {
     driver.current?.setQuality(value);
   }
 
+  useLayoutEffect(() => {
+    intent.current.loop = loop;
+    driver.current?.setLoop?.(loop);
+  }, [loop]);
   useEffect(() => {
     intent.current.level = volume;
     driver.current?.volume(volume);
@@ -97,7 +102,7 @@ export function usePlayback({ video, start, autoplay, volume, onEnd }) {
     const node = element.current;
     const first = performance.now();
     let timer, api = video.kind === "mp4" ? filePlayer(node) : null;
-    let last, wasPlaying = false;
+    let last;
     function fail(error) {
       intent.current.playing = false;
       setState((s) => ({ ...s, playing: false, waiting: false, error }));
@@ -114,11 +119,21 @@ export function usePlayback({ video, start, autoplay, volume, onEnd }) {
           driver.current = api;
           api.volume(intent.current.level);
           api.setQuality(setting);
+          api.setLoop?.(intent.current.loop);
           if (intent.current.time > 0) api.seek(intent.current.time);
           if (intent.current.playing) play();
           next = api.read();
         }
         if (next.ready) {
+          // Only advance on a playing-to-ended transition. A paused seek to
+          // the last frame must not start a loop or open the next item.
+          const finished = next.ended && intent.current.playing && !document.hidden;
+          if (finished && intent.current.loop) {
+            // Runtimes without native looping can replay their cached audio.
+            api.seek(0);
+            play();
+            next = api.read();
+          }
           if (next.time > 0 || (next.playing && !next.waiting)) setOpened(true);
           if (!last || Object.keys(next).some((key) => next[key] !== last[key])) {
             setState(next);
@@ -127,8 +142,7 @@ export function usePlayback({ video, start, autoplay, volume, onEnd }) {
           }
           intent.current.playing = next.playing;
           intent.current.time = next.time;
-          if (wasPlaying && next.ended) ended.current();
-          wasPlaying = next.playing;
+          if (finished && !intent.current.loop) ended.current();
         }
       }
       timer = setTimeout(sample, !last || last.playing ? 40 : 90);

@@ -1,21 +1,27 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  Maximize, Minimize, Pause, Play, RectangleHorizontal, RotateCcw, Settings,
+  Maximize, Minimize, Pause, Play, RectangleHorizontal, Repeat, Repeat1, RotateCcw, Settings,
   SkipBack, SkipForward, Volume1, Volume2, VolumeX,
 } from "lucide-react";
 import { clock, mediaPath } from "./routes.js";
+
+const repeatModes = {
+  off: { label: "ループオフ", next: "all" },
+  all: { label: "全体ループ", next: "one" },
+  one: { label: "単曲ループ", next: "off" },
+};
 
 function Action({ name, onClick, children, ...props }) {
   return <button className="icon" aria-label={name} title={name} onClick={onClick} {...props}>{children}</button>;
 }
 
-export default function Surface({ video, player, volume, adjust, theater, toggleTheater, skip }) {
+export default function Surface({ video, player, volume, adjust, theater, toggleTheater, skip, repeat, setRepeat }) {
   const stage = useRef(null);
   const level = useRef(volume || .8);
-  const [full, setFull] = useState(false);
+  const [full, setFull] = useState(() => !!document.fullscreenElement);
   const [idle, setIdle] = useState(false);
   const [tick, wake] = useState(0);
-  const [blocked, setBlocked] = useState("");
+  const [notice, setNotice] = useState("");
   const { time, playing, dragging, ended, error, buffering, opened } = player;
   const show = () => { setIdle(false); wake(performance.now()); };
   const hidden = idle && playing && !dragging && !buffering;
@@ -23,6 +29,12 @@ export default function Surface({ video, player, volume, adjust, theater, toggle
   const isFile = video.kind === "mp4";
   const action = playing ? "一時停止" : ended ? "もう一度再生" : "再生";
   const settings = isFile ? ["0.5", "0.75", "1", "1.25", "1.5", "2"] : ["auto", "1080", "720", "540"];
+  const mode = repeatModes[repeat];
+  function cycleRepeat() {
+    setRepeat(mode.next);
+    setNotice(repeatModes[mode.next].label);
+    show();
+  }
   function mute() {
     if (volume) level.current = volume;
     adjust(volume ? 0 : level.current);
@@ -30,26 +42,26 @@ export default function Surface({ video, player, volume, adjust, theater, toggle
   async function fullscreen() {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
-      else await stage.current.requestFullscreen();
+      else await stage.current.closest(".app").requestFullscreen();
     } catch {
-      setBlocked("この環境では全画面を利用できません。");
+      setNotice("この環境では全画面を利用できません。");
     }
   }
   useEffect(() => {
-    const update = () => setFull(document.fullscreenElement === stage.current);
+    const update = () => setFull(!!document.fullscreenElement);
     document.addEventListener("fullscreenchange", update);
     return () => document.removeEventListener("fullscreenchange", update);
   }, []);
   useEffect(() => {
-    if (!playing || dragging) { setIdle(false); return; }
+    if (!playing || dragging || player.waiting) { setIdle(false); return; }
     const id = setTimeout(() => setIdle(true), 2600);
     return () => clearTimeout(id);
-  }, [tick, playing, dragging]);
+  }, [tick, playing, dragging, player.waiting]);
   useEffect(() => {
-    if (!blocked) return;
-    const timer = setTimeout(() => setBlocked(""), 2600);
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 1500);
     return () => clearTimeout(timer);
-  }, [blocked]);
+  }, [notice]);
   useEffect(() => {
     const key = (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest("input,select,dialog")) return;
@@ -58,6 +70,7 @@ export default function Surface({ video, player, volume, adjust, theater, toggle
       else if (e.code === "ArrowLeft" || e.code === "ArrowRight") player.seek(time + (e.code === "ArrowLeft" ? -5 : 5));
       else if (e.code === "KeyM") mute();
       else if (e.code === "KeyF") fullscreen();
+      else if (e.code === "KeyR" && !e.repeat) cycleRepeat();
       else return;
       show();
       e.preventDefault();
@@ -84,8 +97,8 @@ export default function Surface({ video, player, volume, adjust, theater, toggle
       {!playing && !error && <span>{ended ? <RotateCcw/> : <Play fill="currentColor"/>}</span>}
     </button>
     {error ? <div className="error" role="alert">{error}<button onClick={player.reload}>再読み込み</button></div>
-      : (blocked || player.message || buffering) &&
-        <div className="notice" role="status">{blocked || player.message || "読み込み中…"}</div>}
+      : (notice || player.message || buffering) &&
+        <div className="notice" role="status">{notice || player.message || "読み込み中…"}</div>}
     <div className="transport">
       <div className="progress">
         <input type="range" min="0" max={video.duration} value={time} step=".01"
@@ -113,6 +126,10 @@ export default function Surface({ video, player, volume, adjust, theater, toggle
         <input type="range" min="0" max="1" step=".01" value={volume} aria-label="音量"
           style={{ "--fill": volume * 100 + "%" }} onChange={(e) => adjust(e.target.valueAsNumber)}/>
         <span className="clock">{clock(time)} <span>/</span> {clock(video.duration)}</span>
+        <Action name={"ループ設定（" + mode.label + "）"} title={repeatModes[mode.next].label + "に切り替え（R）"}
+          data-repeat={repeat} aria-keyshortcuts="R" onClick={cycleRepeat}>
+          {repeat === "one" ? <Repeat1/> : <Repeat/>}
+        </Action>
         <label className="icon settings" title={isFile ? "再生速度" : "画質"}>
           <Settings/>
           <select aria-label={isFile ? "再生速度" : "画質"} value={player.setting}

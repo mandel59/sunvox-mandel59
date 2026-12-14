@@ -90,7 +90,13 @@ article, aside { min-width: 0; }
   filter: blur(58px) brightness(.42);
   opacity: .87;
 }
-.surface:fullscreen { border-radius: 0; width: 100vw; height: 100vh; aspect-ratio: auto; }
+/* The app stays mounted when the playlist advances in fullscreen. */
+.app:fullscreen { padding: 0; overflow: hidden; background: black; }
+.app:fullscreen :is(.top, .ambient, .meta, aside, footer) { display: none; }
+.app:fullscreen main { display: block; width: 100%; padding: 0; }
+.app:fullscreen .surface {
+  border-radius: 0; width: 100vw; height: 100vh; max-height: none; aspect-ratio: auto;
+}
 .surface :is(video, iframe, .poster), .tap, .error {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border: none;
 }
@@ -144,6 +150,7 @@ input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border: none; b
   color: inherit; transition: background .16s;
 }
 .icon:hover, .icon[aria-pressed=true] { background: #ffffff1a; }
+.bar [data-repeat]:not([data-repeat="off"]) { color: var(--accent); background: var(--soft); }
 .bar svg.lucide { width: 21px; height: 21px; stroke-width: 2; }
 .bar .lucide-skip-back, .bar .lucide-skip-forward { width: 18px; height: 18px; }
 .bar input { width: clamp(50px,6vw,90px); --active: white; }
@@ -182,6 +189,11 @@ h2 { font-size: 16px; gap: 10px; font-weight: 650; letter-spacing: .03em; }
 h2 svg.lucide { color: var(--accent); width: 20px; height: 20px; }
 .section-top { justify-content: space-between; margin-bottom: 15px; }
 .section-top button { font-size: 12px; gap: 8px; color: var(--muted); min-height: 28px; }
+.section-top .repeat-mode {
+  color: var(--accent); background: var(--soft); padding: 0 10px;
+  border-radius: 20px; font-weight: 600; gap: 6px;
+}
+.repeat-mode svg.lucide { width: 14px; height: 14px; }
 .section-top i { width: 32px; padding: 3px; border-radius: 16px; background: #ffffff3b; }
 .section-top i::before {
   content: ""; display: block; width: 13px; height: 13px; border-radius: 50%;
@@ -269,12 +281,12 @@ kbd { background: #ffffff16; border-radius: 6px; padding: 4px 8px; font: inherit
   .top nav a { font-size: 12px; gap: 5px; }
   .keys, .top nav a svg:first-child { display: none; }
   .surface { border-radius: 10px; }
-  .surface.portrait:not(:fullscreen) { aspect-ratio: 4/5; max-height: 62svh; }
+  .app:not(:fullscreen) .surface.portrait { aspect-ratio: 4/5; max-height: 62svh; }
   .transport { padding: 32px 14px 4px; }
   .tap span { width: 54px; }
   .progress input { height: 16px; background-size: 100% 3px; }
   .progress i { height: 3px; }
-  .bar .icon { width: clamp(32px,9.7vw,44px); height: 39px; }
+  .bar .icon { width: clamp(32px,9.35vw,44px); height: 39px; }
   .bar .icon svg { width: 18px; }
   .bar .icon .lucide-skip-back, .bar .icon .lucide-skip-forward { width: 15px; }
   .bar input { display: none; }

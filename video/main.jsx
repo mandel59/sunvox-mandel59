@@ -4,7 +4,7 @@ import {
   ArrowUpRight, AudioLines, Check, Clapperboard, Keyboard, Link2, ListVideo,
   Music2, X,
 } from "lucide-react";
-import { clock, matchVideo, mediaPath, startTime, videoPath } from "./routes.js";
+import { clock, matchVideo, mediaPath, nextVideoIndex, startTime, videoPath } from "./routes.js";
 import { usePlayback } from "./usePlayback.js";
 import Surface from "./Surface.jsx";
 import "./video.css";
@@ -30,8 +30,8 @@ function Header() {
     </nav>
     <dialog ref={help} aria-labelledby="shortcuts">
       <form method="dialog"><h2 id="shortcuts">キーボード操作</h2><button className="icon" aria-label="閉じる"><X/></button></form>
-      {["再生・一時停止", "5秒戻る・進む", "ミュート", "全画面"].map((name, i) =>
-        <p key={name}>{name}<kbd>{["Space / K", "←　→", "M", "F"][i]}</kbd></p>)}
+      {["再生・一時停止", "5秒戻る・進む", "ミュート", "全画面", "ループ切り替え"].map((name, i) =>
+        <p key={name}>{name}<kbd>{["Space / K", "←　→", "M", "F", "R"][i]}</kbd></p>)}
     </dialog>
   </header>;
 }
@@ -80,11 +80,15 @@ function Share({ video }) {
   </>;
 }
 
-function Playlist({ video, select, auto, setAuto, playing }) {
+function Playlist({ video, select, auto, repeat, update, playing }) {
   return <section className="playlist" aria-label="再生リスト">
     <div className="section-top">
       <h2><ListVideo/>再生リスト</h2>
-      <button role="switch" aria-checked={auto} onClick={() => setAuto(!auto)}>連続再生<i/></button>
+      {repeat === "off" ?
+        <button role="switch" aria-checked={auto} onClick={() => update({ auto: !auto })}>連続再生<i/></button> :
+        <button className="repeat-mode" aria-label="ループを解除" onClick={() => update({ repeat: "off" })}>
+          {repeat === "all" ? "全体ループ" : "単曲ループ"}<X aria-hidden="true"/>
+        </button>}
     </div>
     {videos.map((item) => <a key={item.slug} href={videoPath(item)}
       aria-current={video === item ? "page" : undefined}
@@ -110,15 +114,17 @@ function Viewing({ route, go, preferences, update }) {
   const { video } = route;
   const index = videos.indexOf(video);
   const move = (offset, playing) => go(videos[(index + offset + videos.length) % videos.length], playing);
-  const player = usePlayback({ ...route, volume: preferences.volume, onEnd() {
-    if (preferences.auto && index + 1 < videos.length) move(1, true);
+  const { theater, auto, volume, repeat } = preferences;
+  const next = nextVideoIndex(index, videos.length, repeat, auto);
+  const player = usePlayback({ ...route, volume, loop: next === index, onEnd() {
+    if (next !== null && next !== index) go(videos[next], true, repeat === "all");
   } });
   const selected = video.chapters.findLastIndex(([t]) => t <= player.time);
-  const { theater, auto, volume } = preferences;
   const link = "/#file=" + video.project;
   return <main className={theater ? "wide" : ""}>
     <article>
       <Surface video={video} player={player} volume={volume} adjust={(value) => update({ volume: value })}
+        repeat={repeat} setRepeat={(value) => update({ repeat: value })}
         theater={theater} toggleTheater={() => update({ theater: !theater })}
         skip={videos.length > 1 ? (n) => move(n, player.playing) : null}/>
       <div className="meta">
@@ -134,7 +140,7 @@ function Viewing({ route, go, preferences, update }) {
     </article>
     <aside>
       <Playlist video={video} select={(item) => go(item, player.playing)} playing={player.playing} auto={auto}
-        setAuto={(value) => update({ auto: value })}/>
+        repeat={repeat} update={update}/>
       {video.chapters.length > 0 && <section className="chapters">
         <h2><Clapperboard/>チャプター</h2>
         <div className="list">
@@ -150,7 +156,7 @@ function Viewing({ route, go, preferences, update }) {
 
 function App() {
   const [route, setRoute] = useState(readRoute);
-  const [prefs, setPrefs] = useState({ auto: false, volume: .8, theater: false });
+  const [prefs, setPrefs] = useState({ auto: false, repeat: "off", volume: .8, theater: false });
   const { video } = route;
   useEffect(() => {
     const change = () => setRoute(readRoute());
@@ -161,8 +167,10 @@ function App() {
     document.title = video ? video.title + " / " + video.subtitle + " — SunVox Video" : "SunVox Video";
     if (video) document.querySelector('meta[name="theme-color"]').content = video.theme.background;
   }, [video]);
-  function go(item, autoplay) {
-    history.pushState(null, "", videoPath(item));
+  function go(item, autoplay, replace = false) {
+    // A long-running loop should not fill up the browser's history.
+    if (replace) history.replaceState(null, "", videoPath(item));
+    else history.pushState(null, "", videoPath(item));
     setRoute({ video: item, autoplay, start: 0 });
     if (window.scrollY > 0) window.scrollTo(0, 0);
   }
