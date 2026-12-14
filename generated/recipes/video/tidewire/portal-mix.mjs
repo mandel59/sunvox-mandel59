@@ -95,4 +95,3 @@ writeFileSync(file+'.sunvox',bytes);
 writeFileSync(file+'.wav',wav);
 console.log({project:sha256(bytes),wav:sha256(wav),duration:audio.songSeconds,peak:stats.peak,
   clipped:stats.clippedSamples,glassBytes:stretched.length});
-

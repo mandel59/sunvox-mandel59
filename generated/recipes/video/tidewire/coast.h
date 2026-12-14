@@ -235,4 +235,3 @@ void windowFrame(F at){
     line({x,160},{x+297,160},3,cream*.073);
   }
 }
-
