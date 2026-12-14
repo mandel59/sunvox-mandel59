@@ -78,7 +78,7 @@ void landscape(){
     F u=t-8;
     clouds(u*.34,1);islands(u*29,242);town(u*47,horizon,154,1);
     beacon(854-u*47,horizon,1.56);
-    catenary(43+u*49,251,791,1.14f);
+    stationWire(u);
     rain(u,.69);
   }else if(t<24){
     F u=t-16;
@@ -108,7 +108,7 @@ void foreground(){
     if(t>=108)closeTitle();
   }else if(t<16){
     F u=t-8;
-    train(-257+u*311+u*u*52,804,1.93f,5);
+    train(-257+u*311+u*u*52,commuterRail,commuterScale,5);
     station(u);
   }else if(t<24){
     F u=t-16;

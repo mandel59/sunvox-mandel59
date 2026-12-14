@@ -46,15 +46,16 @@ int main(int argc,char**argv)try{
   auto start=chrono::steady_clock::now();
   int frames=proof?argc-5:116*fps;
   for(int i=0;i<frames;i++){
-    F at=proof?atof(argv[5+i]):F(i)/fps;
+    // Keep exact frame boundaries even under fast-math reciprocal folding.
+    const int sec=i/fps;
+    F at=proof?atof(argv[5+i]):F(sec)+F(i%fps)/fps;
     poster=proof&&at<0;
     if(poster)at=75.35f;
-    bool fast=(at>8&&at<16)||(at>24&&at<68)||(at>80&&at<96);
-    // Three shutter samples on fast shots, without bleeding across hard cuts.
-    // 44–68 s is a single moving shot. Keep the same shutter as lights
-    // cross the image edges, even at two-second bar boundaries.
-    bool cabShot=at>44&&at<68;
-    if(!test&&!proof&&fast&&(cabShot||i%(fps*2)!=0)){
+    bool fast=(sec>=8&&sec<68)||(sec>=72&&sec<104);
+    // Never accumulate samples across a cut. Test the integer frame, not time in floats.
+    bool cut=i%fps==0 && (sec==8||sec==16||sec==24||sec==32||sec==40||
+                          sec==44||sec==68||sec==72||sec==80||sec==88||sec==96);
+    if(!test&&!proof&&fast&&!cut){
       F shutter=(at>=32&&at<40?.192f:.144f)/fps;
       render(at-shutter);render(at,.5f);render(at+shutter,1.f/3);
     }else render(at);

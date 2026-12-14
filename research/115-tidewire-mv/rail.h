@@ -1,4 +1,27 @@
 // Side elevations are in carriage units. The contact shoe meets the lower wire.
+constexpr F platformHeight=803, commuterScale=1.93f;
+constexpr F commuterRail=platformHeight+(179-136)*commuterScale;
+void stationWire(F at){
+  constexpr F wire=commuterRail-244*commuterScale;
+  constexpr F span=791;
+  F start=-43-at*49;
+  for(int i=0;i<4;i++){
+    F x=start+span*i;
+    P end={x+span,wire-66};
+    curve({x,wire-66},{x+span/3,wire-14},{x+2*span/3,wire-14},end,3.4f,dark);
+    for(int j=1;j<6;j++){
+      F f=j/6.f;
+      rect(x+span*f,wire-66+156*f*(1-f),1.8f,66-156*f*(1-f),dark);
+    }
+    rect(x-6,wire-128,12,782,ink);
+    rect(x-41,wire-69,84,9,ink);
+    line({x,wire-43},{x+52,wire},5,ink);
+    rect(x+25,wire-3,40,5,ink);
+  }
+  rect(0,wire-1.8f,1920,3.6f,ink);
+  // A recessed track bed behind the platform edge.
+  grad(0,platformHeight-27,1920,27,dark*.82f,ink);
+}
 void car(F tail,F rail,F s,bool leading,bool back,bool pan){
   if(tail>1940||tail+s*870< -100)return;
   F x=tail,y=rail-s*179;
@@ -54,7 +77,8 @@ void car(F tail,F rail,F s,bool leading,bool back,bool pan){
   for(int j:{0,1}){
     int u=j?780:13;
     rr(u,28,24,54,3,plum);box(u+3,31,18,45,rose);
-    l(u+3,72,u+20,53,2,ink);
+    if((j&&leading)||(!j&&back))l(u+3,72,u+20,53,2,ink);
+    else box(u+3,31,18,45,gold);
   }
   if(leading||back){
     int u=leading?807:8;
@@ -65,10 +89,10 @@ void car(F tail,F rail,F s,bool leading,bool back,bool pan){
     }
   }
   box(749,16,24,5,gold);box(32,109,18,6,gold);
-  if(s>.46f)glyphs(p(416,107),14*s,13*s,cream,{0,1,2,3});
+  if(s>.46f)glyphs(p(360,109),15*s,15*s,cream,{0,1,2,3});
 }
 void train(F nose,F rail,F s,int n){
-  for(int i=n-1;i>=0;i--)car(nose-s*(816+831*i),rail,s,!i,i==n-1,i%2==0);
+  for(int i=n-1;i>=0;i--)car(nose-s*(816+831*i),rail,s,!i,i==n-1,s>1.5f&&i%2==0);
 }
 void viaduct(F pan,F y,F span,F s,bool truss){
   int start=floorf(pan/span)-1;
@@ -103,7 +127,8 @@ void viaduct(F pan,F y,F span,F s,bool truss){
 }
 void station(F at){
   F dx=39*at+11*at*at;
-  F y=803;
+  F y=platformHeight;
+  rect(0,y-3,1920,3,peach);
   // Converging platform seams and tactile guidance.
   grad(0,y,1920,280,dark,plum);
   rect(0,y+12,1920,10,rose);rect(0,y+31,1920,19,gold);
@@ -170,20 +195,21 @@ void wheel(P p,F r,F angle){
   }
   ring(p,.81f*r,.03f*r,plum);ring(p,.64f*r,.013f*r,rose);
   dot(p,r*.38f,ink);ring(p,r*.33f,5,rose);
+  ring(p,r*(.68f+.05f*bass),1.4f+4*pluck,gold*(.25f+.51f*bass));
   for(int j=0;j<7;j++)dot(at(tau*j/7,.274),r*.028f,peach);
   dot(p,.16f*r,iris);dot(p,r*.11f,ink);star(p,.09f*r,gold,angle);
 }
 void wheels(F at){
-  F y=859+3*bass,r=359+20*sinf(at*pi*.25f);
+  constexpr F y=859,r=350,scroll=134;
   F phase=at*pi*.87f;
-  F pan=at*1600;
+  F pan=at*scroll+r*phase;
   for(int j=0;j<110;j++){
     F x=mod(rand1(j)*2200-pan*(.13f+rand1(j*11)),2250)-290;
     rect(x,rand1(j*27)*1080,rand1(j+9)*387,1+rand1(j*17)*6,(j%3?pink:gold)*.56);
   }
   rect(0,0,1920,192,ink);rect(0,122,1920,41,iris);
   rect(0,132,1920,5,gold);rect(0,176,1920,8,violet);
-  F o=mod(367-at*134,872)-872;
+  F o=mod(367-at*scroll,872)-872;
   for(int j=0;j<4;j++){
     F a=o+j*872;
     rect(a-231,121,462,280,dark);roundbox(a-213,176,426,281,85,ink);
@@ -193,17 +219,30 @@ void wheels(F at){
     F x=o+j*872;
     wheel({x,y-r},r,phase);
   }
-  for(int j=-1;j<4;j++){
-    F x=o+j*872;
-    P crank={x+cosf(phase)*r*.48f,y-r+sinf(phase)*r*.48f};
-    line(crank,crank+P{872,0},72,ink);
-    line(crank,crank+P{872,0},40,plum);
-    line(crank,crank+P{872,0},7,rose);
-  }
+  // Independent axleboxes hang from the frame. The outer rim never pulses.
   for(int j=0;j<4;j++){
     F x=o+j*872;
-    P crank={x+cosf(phase)*r*.48f,y-r+sinf(phase)*r*.48f};
-    dot(crank,53,ink);dot(crank,38,peach);dot(crank,24,dark);star(crank,18,gold,phase);
+    P p={x,y-r};
+    for(int k:{-1,1}){
+      F a=x+k*112;
+      path({{x+k*55,p.y+21},{a,p.y-17},{a,181}},33,ink);
+      rect(a-11,196,22,256,plum);
+      for(int m=0;m<7;m++){
+        F z=227+21*m;
+        roundbox(a-28,z,56,18,6,ink);
+        rect(a-20,z+4,40,3,iris);
+      }
+      rect(a-18,387,36,12,ink);
+      rect(a-16,389,32,3,peach);
+    }
+    roundbox(x-148,p.y-61,296,122,35,ink);
+    roundbox(x-141,p.y-47,282,94,25,plum);
+    for(int k:{-1,1}){
+      dot({x+110*k,p.y},15,ink);ellipse({x+110*k,p.y},8,8,peach,6);
+    }
+    dot(p,94,ink);ring(p,84,6,rose);dot(p,70,violet);
+    ring(p,54,4,peach);dot(p,45,ink);
+    star(p,33+9*pluck,gold,phase);
   }
   rect(0,y,1920,220,dark);rect(0,y,1920,10,gold);rect(0,y+15,1920,39,iris);
   rect(0,y+65,1920,6,rose);
@@ -223,4 +262,3 @@ void wheels(F at){
     }
   }
 }
-
