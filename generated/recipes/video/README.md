@@ -1,6 +1,6 @@
 # MVレシピの管理
 
-「潮待ち線」と「二度見」のローカル試写用ソース。楽曲の制作記録は [#115](https://github.com/mandel59/sunvox-mandel59/issues/115) と [#111](https://github.com/mandel59/sunvox-mandel59/issues/111) を参照。プレイヤーの画面と再生リストは [video/](../../../video/) で管理する。[試写手順](../../../video/README.md#試写) はリポジトリのルートで実行する。
+「潮待ち線」と「二度見」の試写と配信に使うソース。楽曲の制作記録は [#115](https://github.com/mandel59/sunvox-mandel59/issues/115) と [#111](https://github.com/mandel59/sunvox-mandel59/issues/111) を参照。プレイヤーの画面と再生リストは [video/](../../../video/) で管理する。[試写手順](../../../video/README.md#試写) はリポジトリのルートで実行する。
 
 | 作品 | レシピと入力 | 出力の照合 |
 | --- | --- | --- |

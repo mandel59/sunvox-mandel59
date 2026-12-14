@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { readGeneratedManifest } from "../tools/build-generated-assets.mjs";
-import { describeVideo, manifestDir, previewMedia, recipePath, verifyVideoAssets } from "../tools/video-assets.mjs";
+import { copyPublishedVideos, describeVideo, manifestDir, previewMedia, recipePath, verifyVideoAssets } from "../tools/video-assets.mjs";
 import { videoFiles } from "../tools/video-pages.mjs";
 import { review } from "../video/catalog.mjs";
 
@@ -63,4 +63,27 @@ test("preview checks reject modified tracks, modified or missing files and stale
   await assert.rejects(check, /Unexpected video asset/);
   await mkdir(join(media, "unlisted"));
   await assert.rejects(check, /Unexpected video in preview/);
+
+  const out = join(root, "dist");
+  const publish = () => copyPublishedVideos(out, { root, videos: [video] });
+  await publish();
+  assert.deepEqual(await readdir(join(out, "video-media")), [video.slug]);
+  assert.deepEqual(await describeVideo(video, join(out, "video-media"), root), record);
+  await writeFile(scene, "tampered");
+  await assert.rejects(publish, /manifest mismatch.*scene\.js/);
+  await rm(scene);
+  await assert.rejects(publish, /video:prepare/);
+
+  const restore = () => copyPublishedVideos(out, { root, videos: [video], fromSite: true });
+  const requests = [];
+  const fetch = t.mock.method(globalThis, "fetch", async (url) => {
+    requests.push(url.href);
+    return new Response("original");
+  });
+  await restore();
+  assert.deepEqual(requests.sort(), videoFiles(video).map((file) =>
+    "https://sunvox-projects.ryusei.dev/video-media/double-take/" + (file === "index.html" ? "" : file)).sort());
+  fetch.mock.mockImplementation(async () => new Response("wrong"));
+  await assert.rejects(restore, /manifest mismatch/);
+  assert.deepEqual(await describeVideo(video, join(out, "video-media"), root), record);
 });

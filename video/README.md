@@ -1,6 +1,6 @@
 # Ryusei Video
 
-[制作 #115](https://github.com/mandel59/sunvox-mandel59/issues/115) のローカル試写版。楽曲プレイヤーは `/play/`、動画プレイヤーは `/video/`。どの個別URLでも同一のReactアプリを読み込む。再生リストは通常のリンクなので、別タブで開く操作、URLのコピー、戻る・進むに対応する。
+[潮待ち線](https://sunvox-projects.ryusei.dev/video/tidewire/) と [二度見](https://sunvox-projects.ryusei.dev/video/double-take/) を再生するためのWebアプリ。楽曲プレイヤーは `/play/`、動画プレイヤーは `/video/`。どの個別URLでも同一のReactアプリを読み込む。再生リストは通常のリンクなので、別タブで開く操作、URLのコピー、戻る・進むに対応する。
 
 ## 制作クレジットとチャプター
 
@@ -84,4 +84,8 @@ node tools/browser-debug/check-double-take.mjs http://127.0.0.1:43115 /path/to/w
 
 ## 公開の境界
 
-楽曲とMVは公開判断が別。現在の2本は試写用である。公開対象が決まった時点で、許可されたファイルだけを `public/video-media/<slug>/` に用意し、`published` に登録する。Viteは `public/` 全体をコピーするため未公開の素材を置かない。サイトの本番反映は [AGENTS.md](../AGENTS.md) の承認手順に従う。
+楽曲とMVの公開判断は別に行う。新作を `review` に追加しても、本番用の一覧には含まれない。
+
+初回は上記の `npm run video:prepare` で素材を用意する。`npm run build` は `published` に明記した作品の配信用ファイルだけを `dist/video-media/` に書き出す。その前に、関連楽曲を含めてサイズとSHA-256を照合する。ファイルが欠けていたり、記録と一致しなかったりした場合はビルドを停止する。
+
+公開済みの版を別の環境で検証するときは、`npm run build -- --published-media-from-site` で本番サイトから同じ配信用ファイルを取得して照合できる。ローカルの試写素材は変更しない。未公開の変更を検証する場合はレシピから生成する。本番反映は [AGENTS.md](../AGENTS.md) の承認手順に従う。

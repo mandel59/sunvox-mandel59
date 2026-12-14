@@ -68,8 +68,8 @@ jobs:
       - name: Verify SunVox samples
         run: npm run sunvox:verify:all
 
-      - name: Build frontend
-        run: npm run build
+      - name: Build frontend with verified published video assets
+        run: npm run build -- --published-media-from-site
 
       - name: Check built license notices
         run: npm run licenses:check:dist

@@ -1,5 +1,4 @@
 import { resolve } from "node:path";
-import { existsSync } from "node:fs";
 import { published, review } from "../video/catalog.mjs";
 import { withVideoCredits } from "./video-credits.mjs";
 import { videoCard } from "../src/social-cards.js";
@@ -43,11 +42,16 @@ export function videoFiles(video) {
 function videoRequest(videos, dev) {
   return (req, res, next) => {
     const { pathname, search } = new URL(req.url, "http://localhost");
-    // The dev server only matches exact files in publicDir. Without this
-    // rewrite the frame gets the music app through Vite's HTML fallback.
-    if (dev && videos.some((video) => video.kind === "sunvox" && mediaPath(video) === pathname)) {
-      req.url = pathname + "index.html" + search;
-      return next();
+    if (dev && pathname.startsWith("/video-media/")) {
+      const video = videos.find((item) => pathname.startsWith(mediaPath(item)));
+      // Vite requires an exact public file or the frame gets the music app.
+      if (video?.kind === "sunvox" && pathname === mediaPath(video)) {
+        req.url = pathname + "index.html" + search;
+        return next();
+      }
+      if (video && videoFiles(video).includes(pathname.slice(mediaPath(video).length))) return next();
+      res.writeHead(404);
+      return res.end();
     }
     if (pathname !== "/video" && !pathname.startsWith("/video/")) return next();
     // Source modules, styles and the physical HTML entries are served by Vite.
@@ -71,17 +75,13 @@ export function videoPages(root) {
   return {
     name: "sunvox-video-pages",
     enforce: "post",
-    config(_, { mode }) {
+    config(_, { mode, command }) {
       const local = mode === "video-preview";
       videos = local ? review : published;
       validateVideos(videos);
-      const publicDir = resolve(root, local ? "var/video-preview/public" : "public");
-      for (const video of videos) {
-        const media = resolve(publicDir, "video-media", video.slug);
-        for (const file of videoFiles(video)) {
-          if (!existsSync(resolve(media, file))) throw new Error("Missing video asset: " + video.slug + "/" + file);
-        }
-      }
+      // Only the local server and review build use the preview tree directly.
+      // The site build copies individual published assets after Vite cleans dist.
+      const publicDir = local || command === "serve" ? resolve(root, "var/video-preview/public") : false;
       return {
         publicDir,
         define: { __VIDEOS__: JSON.stringify(videos.map((video) => withVideoCredits(root, video))), __HAS_VIDEOS__: videos.length > 0 },

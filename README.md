@@ -11,7 +11,7 @@ paths. Downloadable files retain their original paths.
 
 ## Video player
 
-[Ryusei Video](video/README.md) runs on `/video/` with a shared player and a stable URL per video. [MV recipes](generated/recipes/video/) and [per-video manifests](generated/manifests/video/) are tracked separately from the player. `npm run video:prepare` rebuilds local review media in `var/video-preview/`.
+[Ryusei Video](video/README.md) runs on `/video/` with a shared player and a stable URL per video. [MV recipes](generated/recipes/video/) and [per-video manifests](generated/manifests/video/) are tracked separately from the player. `npm run video:prepare` rebuilds the media in `var/video-preview/`. The site build selects only the files listed for [TIDEWIRE](https://sunvox-projects.ryusei.dev/video/tidewire/) and [DOUBLE TAKE](https://sunvox-projects.ryusei.dev/video/double-take/) and verifies their hashes.
 
 ## Link previews
 
@@ -462,7 +462,7 @@ The site build combines these records into the public `generated/manifest.json`.
 `npm run generated:build` builds instruments first, then music, in a temporary
 staging directory and verifies every hash before copying distributed files.
 `npm test`, `npm run dev` and `npm run build` automatically restore missing
-assets and verify existing ones. A hash mismatch fails instead of silently
+music and instrument assets and verify existing ones. A hash mismatch fails instead of silently
 accepting changed music. After reviewing an intentional recipe change, run
 `npm run generated:build -- --update-manifest` and review the changed records.
 See [generated/README.md](generated/README.md) for the promotion process.
@@ -470,13 +470,20 @@ See [generated/README.md](generated/README.md) for the promotion process.
 ```sh
 npm ci
 sh scripts/install_sunvox_lib.sh
+npm ci --prefix tools/browser-debug
+npm run video:prepare # see video/README.md for browser, FFmpeg and Clang requirements
 npm run cloudflare:dev # rebuild dist/ and preview it through Wrangler
 ```
+
+For a clean checkout of an already published version, CI uses
+`npm run build -- --published-media-from-site` to retrieve the selected MV
+files from the site and verify them against the same manifests. Use local
+recipes for new or changed videos. Deployment always uses local files.
 
 ### Local build cache
 
 Both builds report stage timings and reuse counts. They verify generated
-assets on every run. The video preview also verifies its media manifests.
+music, instruments and the selected video packages on every run.
 Vite cleans each output directory and runs alongside library analysis.
 HTML, notes, credits and the library index are refreshed every time.
 

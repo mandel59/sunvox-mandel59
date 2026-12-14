@@ -63,7 +63,11 @@ test("Double Take uses the portrait WebGL runtime and the existing 15 s project"
 test("normal builds select only the publication catalog", () => {
   const plugin = videoPages(process.cwd());
   const config = plugin.config({}, { mode: "production" });
-  assert.deepEqual(JSON.parse(config.define.__VIDEOS__), published);
+  const entries = JSON.parse(config.define.__VIDEOS__);
+  assert.deepEqual(entries.map(({ slug }) => slug), ["tidewire", "double-take"]);
+  assert.deepEqual(entries.map(({ credits, ...entry }) => entry), published);
+  assert.ok(entries.every(({ credits }) => credits.materials.length && credits.tools.length && credits.agents.length));
+  assert.equal(config.define.__HAS_VIDEOS__, true);
   assert.equal(config.build.outDir, "dist");
-  assert.ok(!config.publicDir.includes("video-preview"));
+  assert.equal(config.publicDir, false);
 });

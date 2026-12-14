@@ -14,6 +14,7 @@ import { writeSiteData } from "./generate-site-data.mjs";
 import { playerFiles } from "./player-data.mjs";
 import { cardPage } from "./social-html.mjs";
 import { writeCardImages } from "./social-images.mjs";
+import { copyPublishedVideos, verifyVideoAssets } from "./video-assets.mjs";
 
 const root = process.cwd();
 const videoPreview = process.argv.includes("--video-preview");
@@ -34,10 +35,7 @@ async function step(name, action) {
 
 async function verifyInputs() {
   const manifest = await buildGeneratedAssets({ ifMissing: true });
-  if (videoPreview) {
-    const { verifyVideoAssets } = await import("./video-assets.mjs");
-    await verifyVideoAssets();
-  }
+  if (videoPreview) await verifyVideoAssets();
   return manifest;
 }
 
@@ -57,6 +55,7 @@ async function copyStatic(manifest) {
       recursive: true,
       filter: source => !excluded.has(source),
     })));
+  if (!videoPreview) await copyPublishedVideos(outDir, { fromSite: process.argv.includes("--published-media-from-site") });
   await writeFile(resolve(outDir, "generated/manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 }
 

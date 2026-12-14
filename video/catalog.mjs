@@ -1,7 +1,3 @@
-// Only entries explicitly selected for publication go into the normal site build.
-// The local review build has its own media directory and output directory.
-export const published = [];
-
 export const review = [
   {
     slug: "tidewire",
@@ -39,3 +35,10 @@ export const review = [
     chapters: [],
   },
 ];
+
+// An entry in review alone never authorizes publication.
+export const published = ["tidewire", "double-take"].map((slug) => {
+  const video = review.find((item) => item.slug === slug);
+  if (!video) throw new Error("Unknown published video: " + slug);
+  return video;
+});

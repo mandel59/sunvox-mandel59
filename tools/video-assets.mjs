@@ -1,8 +1,9 @@
-import { readFile, readdir } from "node:fs/promises";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
-import { review } from "../video/catalog.mjs";
+import { metadata, videoCard } from "../src/social-cards.js";
+import { published, review } from "../video/catalog.mjs";
 import { assetDigest } from "./build-generated-assets.mjs";
 import { validateVideos, videoFiles } from "./video-pages.mjs";
 
@@ -13,9 +14,6 @@ export const recipePath = (video) => "generated/recipes/video/" + video.slug + "
 // Derive every path from the catalog. A manifest only supplies expected values.
 export async function describeVideo(video, mediaRoot, root = process.cwd()) {
   validateVideos([video]);
-  if (!/^generated\/music\/[\w-]+\.sunvox$/.test(video.project)) {
-    throw new Error("Invalid music project for " + video.slug);
-  }
   const dir = resolve(mediaRoot, video.slug);
   const files = videoFiles(video);
   const entries = await readdir(dir, { withFileTypes: true });
@@ -24,13 +22,18 @@ export async function describeVideo(video, mediaRoot, root = process.cwd()) {
       throw new Error("Unexpected video asset: " + video.slug + "/" + entry.name);
     }
   }
-  const [music, ...assets] = await Promise.all([
-    readFile(resolve(root, video.project)),
-    ...files.map(async (file) => ({
-      path: "video-media/" + video.slug + "/" + file,
-      ...assetDigest(await readFile(resolve(dir, file))),
-    })),
-  ]);
+  return videoRecord(video, root, files, await Promise.all(files.map((file) => readFile(resolve(dir, file)))));
+}
+
+async function videoRecord(video, root, files, contents) {
+  if (!/^generated\/music\/[\w-]+\.sunvox$/.test(video.project)) {
+    throw new Error("Invalid music project for " + video.slug);
+  }
+  const music = await readFile(resolve(root, video.project));
+  const assets = files.map((file, index) => ({
+    path: "video-media/" + video.slug + "/" + file,
+    ...assetDigest(contents[index]),
+  }));
   if (!music.length || assets.some((asset) => !asset.bytes)) throw new Error("Empty input or output for " + video.slug);
   return {
     schemaVersion: 1, slug: video.slug, recipe: recipePath(video),
@@ -47,6 +50,37 @@ export async function checkVideoRecord(record, root = process.cwd()) {
   throw new Error("MV manifest mismatch in " + path + ": " +
     (changed.map((item) => item.path).join(", ") || "metadata or asset list") +
     ". Run npm run video:prepare to rebuild. Only use --update-manifest after review.");
+}
+
+async function publishedFile(video, file) {
+  const path = "/video-media/" + video.slug + "/" + (file === "index.html" ? "" : file);
+  const url = new URL(path, metadata(videoCard(video)).url);
+  const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(30000) });
+  if (!response.ok) throw new Error("Failed to load " + url + " (HTTP " + response.status + ")");
+  return Buffer.from(await response.arrayBuffer());
+}
+
+// Never copy the preview tree wholesale. Check the exact bytes before writing
+// them, including when reproducing the published build on a clean CI runner.
+export async function copyPublishedVideos(outDir, { root = process.cwd(), videos = published, fromSite = false } = {}) {
+  validateVideos(videos);
+  for (const video of videos) {
+    const files = videoFiles(video);
+    const contents = await Promise.all(files.map(async (file) => {
+      if (fromSite) return publishedFile(video, file);
+      const source = resolve(root, previewMedia, video.slug, file);
+      try {
+        return await readFile(source);
+      } catch (error) {
+        if (error.code !== "ENOENT") throw error;
+        throw new Error("Missing " + source + ". Run npm run video:prepare first.", { cause: error });
+      }
+    }));
+    await checkVideoRecord(await videoRecord(video, root, files, contents), root);
+    const dir = resolve(outDir, "video-media", video.slug);
+    await mkdir(dir, { recursive: true });
+    await Promise.all(files.map((file, i) => writeFile(resolve(dir, file), contents[i])));
+  }
 }
 
 export async function verifyVideoAssets(root = process.cwd(), videos = review) {
