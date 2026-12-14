@@ -57,15 +57,17 @@ const noticeMatch = /REQUIREMENT 1:\s*([\s\S]*?)\s*REQUIREMENT 2:/u.exec(sunvoxL
 const requiredPageTexts = [
   "Application and runtime notices",
   "Distributed project data",
-  "Files under music/ and instruments/ were created by Ryusei Yamaguchi (@mandel59).",
-  "Files under generated/instruments/ are generated SunSynth assets. Codex and/or Claude Code produced the recipes under generated/recipes/, and project tooling builds the distributed .sunsynth files from those recipes.",
-  "music/ files are distributed under CC BY 4.0.",
-  "Some music/ project files use modules by Aden Cheney (ACheney). Those modules are distributed under the ACheney modules MIT License.",
+  "「CC BY 4.0」と表示された楽曲は、商用目的でも共有・リミックスできます。",
+  "「CC0 1.0」と表示された楽曲と音色が対象です。",
+  "Ryusei Yamaguchi (@mandel59) composed the original tracks and designed the handcrafted instruments.",
+  "For generated SunSynth instruments, the build tools create the downloadable .sunsynth files from recipes produced by Codex, Claude Code, or both.",
+  "The original tracks are available under CC BY 4.0.",
+  "Some of these tracks use modules by Aden Cheney (ACheney). Those modules are distributed under the ACheney modules MIT License.",
   "Ryusei Yamaguchi が保有する権利のみ",
   "第三者の権利はこの宣言の対象外です。",
   "楽曲の「基本情報」に記載した生成・制作ツールとその利用規約をご確認のうえ、ご自身の判断でご利用ください。",
   "Please review the tools listed under “基本情報” (Track Info) and their terms of use, then decide for yourself whether to use the track.",
-  "For files under instruments/, generated/instruments/, and generated/music/, CC0 1.0 applies only to copyright and related rights held by Ryusei Yamaguchi, if any. Third-party rights are unaffected.",
+  "For instruments and generated tracks marked “CC0 1.0”, the dedication applies only to copyright and related rights held by Ryusei Yamaguchi, if any. Third-party rights are unaffected.",
 ];
 
 if (!noticeMatch) {
