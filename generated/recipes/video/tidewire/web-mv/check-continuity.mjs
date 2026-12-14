@@ -242,18 +242,37 @@ for(let f=960;f<1440;f++){
   for(const [,h] of wheels)assert.ok(near(h,railY),'wheel contact at '+f);
   collectorCount+=shoes.length;
   const faces=front(f);
-  let visible=0;
-  for(let i=0;i+23<faces.length;i+=24){
-    const x=faces[i],y=faces[i+1];
-    if(y<600||y>620||!near(faces[i+9],y)||!near(faces[i+8]-x,22)||!near(faces[i+17]-y,17))continue;
-    const center=x+27;
-    if(center<0||center>=1920||!posts.some(p=>near(p,center)))continue;
-    assert.ok(seams.some(p=>near(p,center)),'pier joint at '+f);
-    assert.ok(vertex(faces,center+5,y),'unpaired bearing at '+f);
-    visible++;
+  assert.ok(seams.length===2||seams.length===3,'visible supports at '+f);
+  const unit=244*s/(4.70-.112),half=3.36;
+  const scale=z=>94/(94+z);
+  for(const center of seams){
+    assert.ok(posts.some(x=>near(x,center)),'pier joint at '+f);
+    // Reconstruct this pier from the visible truss joint. Distinguish its
+    // horizontal planes by the elevation of the third corner of the quad.
+    const offset=(center-960)/scale(-half);
+    const y=(h,z)=>784+(railY+unit*(.112-h)-784)*scale(z);
+    function face(z,height,width,thirdY,dx=0){
+      const left=960+(offset+unit*(dx-width))*scale(z);
+      const right=960+(offset+unit*(dx+width))*scale(z);
+      for(let j=0;j+47<faces.length;j+=24){
+        if(near(faces[j],left)&&near(faces[j+8],right)&&near(faces[j+1],height)&&
+           near(faces[j+9],height)&&near(faces[j+17],thirdY))return j;
+      }
+      return -1;
+    }
+    const cap=face(-4,y(-1.36,-4),1.57,y(-2.08,-4));
+    const underside=face(-4,y(-2.08,-4),1.36,y(-2.08,4));
+    const footing=face(4,y(-7.43,4),1.26,y(-7.43,-4));
+    const stem=face(-3.49,y(-2.08,-3.49),.75,y(-7.43,-3.49));
+    assert.ok(underside>=0&&underside<cap&&cap<stem,'cap underside against shaft at '+f);
+    assert.ok(footing>=0&&footing<stem,'footing behind shaft at '+f);
+    assert.equal(face(4,y(-1.36,4),1.57,y(-1.36,-4)),-1,'hidden top of cap at '+f);
+    for(const k of [-1,1]){
+      const far=face(half-.76,y(-.95,half-.76),.33,y(-1.36,half-.76),k*.48);
+      const close=face(-half,y(0,-half)+32,.33,y(-1.36,-half),k*.48);
+      assert.ok(far>=0&&far<close&&close<cap,'bearing depth at '+f+' side '+k);
+    }
+    pierCount++;
   }
-  assert.equal(visible,seams.length,'bearing count at '+f);
-  assert.ok(visible===2||visible===3,'visible supports at '+f+': '+visible);
-  pierCount+=visible;
 }
 console.log('Bridge frames: 480, pantographs:',collectorCount,'aligned pier caps:',pierCount);

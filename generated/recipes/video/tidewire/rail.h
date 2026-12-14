@@ -189,15 +189,24 @@ struct NightBridge {
   void piers()const{
     for(int i=first;i<=first+8;i++){
       if(i%2)continue;
-      auto block=[&](F y1,F y2,F w1,F w2,F depth,C face,C shade){
-        P a=at(i,y1,-depth,-w1),b=at(i,y1,-depth,w1);
-        P c=at(i,y2,-depth,w2),d=at(i,y2,-depth,-w2);
-        P e=at(i,y1,depth,-w1),f=at(i,y1,depth,w1);
-        quad(e,f,b,a,shade);
-        if(e.x<a.x)quad(e,a,d,at(i,y2,depth,-w2),shade);
-        if(f.x>b.x)quad(b,f,at(i,y2,depth,w2),c,shade);
+      // Project the tapered solids with the same camera as the truss.
+      // Only expose faces that turn towards the eye, even near frame centre.
+      auto block=[&](F y1,F y2,F w1,F w2,F front,F rear,C face,C shade,F offset=0){
+        P a=at(i,y1,front,offset-w1),b=at(i,y1,front,offset+w1);
+        P c=at(i,y2,front,offset+w2),d=at(i,y2,front,offset-w2);
+        P e=at(i,y1,rear,offset-w1),f=at(i,y1,rear,offset+w1);
+        P g=at(i,y2,rear,offset+w2),h=at(i,y2,rear,offset-w2);
+        auto cross=[](P v,P w){return v.x*w.y-v.y*w.x;};
+        if(a.y>horizon)quad(e,f,b,a,shade);
+        if(d.y<horizon)quad(d,c,g,h,ink);
+        if(cross(d-a,e-a)>0)quad(e,a,d,h,shade);
+        if(cross(c-b,f-b)<0)quad(b,f,g,c,shade);
         quad(a,b,c,d,face);
-        line(a,d,2.4f,violet);line(a,b,2.1f,iris);
+        if(offset==0){
+          line(a,d,2.4f,violet);line(a,b,2.1f,iris);
+        }else{
+          line(mix(d,a,.29f),mix(c,b,.29f),2.4f,iris);
+        }
       };
       P foot=at(i,-8.04f,-4);
       F center=(foot.x+at(i,-8.04f,4).x)*.5f;
@@ -210,17 +219,17 @@ struct NightBridge {
         line({x-width,y},{x+width,y},h,ink*((.48f+.3f*rand1(41*j))*(1-k)),h*.61f);
       }
       ellipse({center,foot.y},reach+46,6,plum*.72f);
-      block(-1.92f,-7.65f,.75f,1.07f,3.49f,dark,plum);
-      block(-7.43f,-8.04f,1.26f,1.34f,4,ink,violet);
-      block(-1.36f,-2.08f,1.57f,1.36f,4,ink,plum);
-      for(F z:{half,-half}){
-        P b=at(i,-1.37f,z);
-        for(int k:{-1,1}){
-          F x=b.x+k*16;
-          rect(x-11,b.y-17,22,17,ink);
-          rect(x-12,b.y-5,24,2.6f,iris);
-        }
+      // The eye is below the cap and above the footing. Seat the shoes
+      // behind the cap lip, then let the shaft occlude both contact planes.
+      constexpr F seat=-1.36f,soffit=-2.08f,plinth=-7.43f;
+      for(int side:{1,-1}){
+        F z=side>0?half-.76f:-half;
+        F girder=side>0?-.95f:-32.f/(unit*scale(-half));
+        for(int k:{-1,1})block(girder,seat,.33f,.33f,z,z+.76f,ink,dark,k*.48f);
       }
+      block(seat,soffit,1.57f,1.36f,-4,4,ink,plum);
+      block(plinth,-8.04f,1.26f,1.34f,-4,4,ink,violet);
+      block(soffit,plinth,.75f,1.07f,-3.49f,3.49f,dark,plum);
       for(int j=0;j<9;j++){
         F x=center+(reach+10)*sinf(j*6.9f+t*1.3f);
         ellipse({x,foot.y+1+rand1(5*j)*16},10+22*rand1(31*j),1.2f,(j%3?pink:gold)*.71f);

@@ -25,8 +25,8 @@
     },
     {
       "path": "video-media/tidewire/scene.wasm",
-      "sha256": "94390e300a034afdc13f874dc7d751d3e112d3fcfd04d95076dfaa7009cebd7c",
-      "bytes": 156785
+      "sha256": "4fa9a12ad4c1f7fa1c353324297bd4b7f5568d1a4e0d4b132d8f38e352e42730",
+      "bytes": 156860
     },
     {
       "path": "video-media/tidewire/sound-worker.js",
