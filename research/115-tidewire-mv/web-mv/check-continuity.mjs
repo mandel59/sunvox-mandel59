@@ -82,3 +82,44 @@ for(const frame of [1650,1710,5520]){
 const cover=front(5280);
 assert.ok(vertex(cover,-80,0)&&vertex(cover,2000,1080),'cut at 1:28 is exposed');
 console.log('Distant trusses and chase transition OK');
+
+// Check painter order against the projected geometry, independently of the
+// coach-side test in crossing.h. A roof edge crosses the shaft above the
+// 3.48 m mark if the car is farther from the camera than the mast.
+let mastFirst=0,carFirst=0;
+for(let frame=4800;frame<5280;frame++){
+  const v=front(frame),roofs=[],masts=[];
+  const point=i=>[v[i],v[i+1]];
+  const color=(i,r,g,b)=>Math.abs(v[i+2]*255-r)<.1&&Math.abs(v[i+3]*255-g)<.1&&Math.abs(v[i+4]*255-b)<.1;
+  for(let i=0;i+53<v.length;i+=24){
+    if(v[i]!==v[i+24]||v[i+1]!==v[i+25])continue;
+    // The peach roof is immediately followed by its cream inset.
+    if(color(i,255,188,174)&&color(i+48,255,243,204))
+      roofs.push({i,corners:[point(i),point(i+8),point(i+16),point(i+40)]});
+    if(!color(i,80,20,95))continue;
+    const width=Math.hypot(v[i+8]-v[i],v[i+9]-v[i+1]);
+    const dx=v[i+16]-v[i+8],dy=v[i+17]-v[i+9];
+    if(!near(Math.hypot(dx,dy)/width,8.8/.16))continue;
+    masts.push({i,x:(v[i]+v[i+8])/2,y:(v[i+1]+v[i+9])/2,dx,dy});
+  }
+  assert.equal(roofs.length,5,'coach count at '+frame);
+  assert.ok(masts.length>=8,'too few full-size masts at '+frame);
+  for(const {i,x,y,dx,dy} of masts){
+    const side=([a,b])=>(a-x)*dy-(b-y)*dx;
+    for(const {i:car,corners} of roofs){
+      for(let j=0;j<4;j++){
+        const a=corners[j],b=corners[(j+1)%4];
+        const u=side(a),w=side(b);
+        if((u<0)===(w<0))continue;
+        const s=u/(u-w);
+        const level=(a[1]+s*(b[1]-a[1])-y)/dy;
+        if(level<0||level>1)continue;
+        const closer=level>3.48/8.8;
+        assert.equal(i>car,closer,'mast occlusion at '+frame);
+        if(closer)carFirst++;else mastFirst++;
+      }
+    }
+  }
+}
+assert.ok(mastFirst>0&&carFirst>0);
+console.log('Mast in front:',carFirst,'coach in front:',mastFirst);
