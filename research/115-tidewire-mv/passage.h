@@ -176,7 +176,7 @@ void profileShot(bool east){
 // Cab shot. Z is distance in metres along one continuous railway.
 // 4 m lighting bays pass at 120 BPM. Both ends use the same arch section.
 struct Passage {
-  static constexpr F R=3.25f, focal=1060, velocity=8, half=3.25f;
+  static constexpr F R=3.25f, focal=1060, velocity=8, bay=4.f, clipZ=.76f;
   const F start=3.35f+(48-t)*velocity, end=start+16*velocity;
   const F h=2.12f+.012f*sinf(t*2*pi);
   const F turn=ss(47,51,t)*ss(61,56,t);
@@ -210,8 +210,8 @@ struct Passage {
       }
     }
     Gate{c,r,1}.face();
-    if(start>6.2f){
-      F z=start-3.2f;
+    F z=start-3.2f;
+    if(z>clipZ){
       P foot=q(-3.02f,0,z);
       blockSignal(foot,4.08f*focal/z);
       for(int side:{-1,1}){
@@ -222,8 +222,12 @@ struct Passage {
       }
     }
   }
-  void lining(F a,F b,int j)const{
-    if(b<=a)return;
+  void lining(F b,int j)const{
+    if(b<=clipZ)return;
+    // Anchor each feature to the full bay. Clipping the bay first makes
+    // the lights slide and drops the recess while its far jamb is visible.
+    auto depth=[b](F fraction){return max(clipZ,mix(b-bay,b,fraction));};
+    F a=depth(0);
     F s=focal/b, v=focal/a;
     F wash=ss(113,128,F(j*4))*rise;
     F level=.12f+.82f*wash+.07f*pluck;
@@ -245,26 +249,26 @@ struct Passage {
       for(int i=0;i<7;i++){
         F y=.32f+i*.404f;
         line(edge(y,b),edge(y,a),.015f*s,ink*.9f,.015f*v);
-        F z=mix(a,b,i%2?.76f:.32f);
+        F z=depth(i%2?.76f:.32f);
         line(edge(y,z),edge(y+.4f,z),.019f*focal/z,ink*.78f);
       }
       for(F y:{.16f,.92f,1.05f,2.88f,3.14f}){
         line(edge(y,b),edge(y,a),.07f*s,ink,.07f*v);
         line(edge(y+.034,b),edge(y+.034,a),.019f*s,mix(iris,peach,wash),.019f*v);
       }
-      F z=mix(a,b,.64f);
+      F z=depth(.64f);
       C lamp=mix(rose,gold,.38f+.51f*rise);
       quad(edge(1.62,b),edge(1.84,b),edge(1.84,a),edge(1.62,a),plum);
       line(edge(1.76,b),edge(1.76,a),.044f*s,lamp,.044f*v);
       line(edge(2.63,b),edge(2.63,z),.205f*s,ink,.205f*focal/z);
       line(edge(2.63,b),edge(2.63,z),.113f*s,lamp,.113f*focal/z);
       // Side recesses give the tunnel a human scale.
-      if(j%4==2&&a>1.2f){
-        F e=mix(a,b,.9f),d=mix(a,b,.54f);
+      if(j%4==2){
+        F e=depth(.9f),d=depth(.54f),markEnd=depth(.64f+.18f/bay);
         quad(edge(.24,e),edge(2.31,e),edge(2.31,d),edge(.24,d),ink);
         line(edge(2.13,e),edge(2.13,d),.044f*s,pink,.044f*focal/d);
         line(edge(.9,e),edge(.9,d),.070f*s,violet,.070f*focal/d);
-        for(int m=0;m<5;m++)line(edge(.47+.23f*m,z),edge(.47+.23f*m,z+.18f),.07f*s,peach);
+        for(int m=0;m<5;m++)line(edge(.47+.23f*m,z),edge(.47+.23f*m,markEnd),.07f*s,peach);
       }
     }
     // The lip of each ring has depth, including side piers.
@@ -346,7 +350,7 @@ struct Passage {
     }
     for(int j=9;j>=1;j--){
       F z=end+j*12;
-      if(z<=3||z>100)continue;
+      if(z<=clipZ||z>100)continue;
       for(int k:{-1,1}){
         line(q(k*2.77f,0,z),q(k*2.77f,6.09f,z),137/z,plum);
         line(q(k*2.77f,5.02f,z),q(k*1.9f,5.85f,z),72/z,plum);
@@ -396,15 +400,12 @@ struct Passage {
   }
   void draw()const{
     glints(t*21,horizon,.8f);
-    if(start>2.84f) slope();
+    if(start>clipZ) slope();
     else if(t<56)rect(0,0,1920,1080,ink);
-    if(end>.76f){
+    if(end>clipZ){
       // The distant sea is visible only where the arch ends. No circular wipe.
       if(t>=56)rect(0,0,1920,1080,ink*ss(59,56,t));
-      for(int j=32;j>=1;j--){
-        F b=start+4*j;
-        if(b>.76f)lining(max(.76f,b-4),b,j);
-      }
+      for(int j=32;j>=1;j--)lining(start+bay*j,j);
     }
     route();
     afterimage();
@@ -418,4 +419,3 @@ struct Passage {
     }
   }
 };
-
