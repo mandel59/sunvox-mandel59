@@ -97,7 +97,7 @@ vec3 glassLayer(vec3 base,vec2 p,vec2 grid,float seed,float at){
  float j=hash(tile+seed+31.);
  float speed=.11+.14*id;
  float phase=at*speed+j;
- float slide=.19*sin(phase*6.283)+.055*sin(phase*12.566);
+ float slide=.06*at-.17+.095*s(2.*id,2.*id+1.3,at)+.02*sin(phase*6.283);
  vec2 pos=vec2(.18+.64*id,.29+.42*j+slide);
  vec2 q=(local-pos)*grid;
  q.x+=sin(13.*j+slide*7.)*2.;
@@ -106,6 +106,15 @@ vec3 glassLayer(vec3 base,vec2 p,vec2 grid,float seed,float at){
  float d=length(q);
  float trail=s(1.9,.1,abs(q.x+sin(q.y*.08)*.88))*s(-size*.5,-size,q.y)*s(-size*5.6,-size,q.y);
  base=mix(base,peach,.32*trail*glass*s(3.,8.,size));
+ float bell=t-106.-.27*j;
+ if(bell>0.&&id>.37){
+   float h=fract(bell*1.5);
+   float scale=grid.x*.17;
+   float spark=length(q*vec2(1.3,.83))+.37*abs(q.x*q.y);
+   float flare=s(scale,0.,spark)*(.74+.26*cos(h*6.28))*(1.+.35*hiss);
+   float echo=.67*s(1.4,0.,abs(d-h*scale))*s(1.,.0,h);
+   return mix(base,cream,glass*sat(flare*1.75+echo));
+ }
  if(d>size+4.) return base;
  vec2 norm=q/size;
  vec3 col=textureLod(img,(p-q*4.+vec2(0.,-55.))/res,1.).rgb;
@@ -148,5 +157,5 @@ void main(){
  vec2 p=uv*res;
  if(stage.x<.5)result=vec4(skyPrint(p),1);
  else if(stage.x<1.5)result=vec4(waterPass(p),1);
- else result=vec4(press(p),1);
+ else result=vec4(press(p),stage.y);
 }

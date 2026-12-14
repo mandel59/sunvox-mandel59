@@ -207,17 +207,18 @@ struct Canvas{
   void mip(){glBindTexture(GL_TEXTURE_2D,tex);GenerateMipmap(GL_TEXTURE_2D);
     glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);}
 } base,water,output;
-void flush(bool screen=false){
+void flush(bool screen=false,bool accumulate=false){
   if(vertices.empty())return;
   if(!screen){UseProgram(flat);glEnable(GL_BLEND);glBindTexture(GL_TEXTURE_2D,letters);}
+  else if(accumulate)glEnable(GL_BLEND);
   else glDisable(GL_BLEND);
   BufferData(GL_ARRAY_BUFFER,sizeof(Vertex)*vertices.size(),vertices.data(),GL_STREAM_DRAW);
   glDrawArrays(GL_TRIANGLES,0,(GLsizei)vertices.size());vertices.clear();
 }
 void uniform(const char* key,F a,F b=0,F c=0,F d=0){Uniform4f(GetUniformLocation(shader,key),a,b,c,d);}
-void screen(int pass,GLuint tex=0){
-  UseProgram(shader);glBindTexture(GL_TEXTURE_2D,tex);uniform("stage",pass);
-  rect(0,0,1920,1080,cream);flush(true);
+void screen(int pass,GLuint tex=0,F opacity=1){
+  UseProgram(shader);glBindTexture(GL_TEXTURE_2D,tex);uniform("stage",pass,opacity);
+  rect(0,0,1920,1080,cream);flush(true,opacity<1);
 }
 // Single atlas for station signage and the Japanese title.
 void makeAtlas(){
