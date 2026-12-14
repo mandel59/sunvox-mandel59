@@ -27,7 +27,9 @@ export async function checkMobileInstrument(browser, url) {
     await page.goto(new URL("#file=instruments%2Fmandel59%20SuperSaw.sunsynth", url).href);
     const download = page.getByRole("link", { name: "ダウンロード 26.7 KB" });
     await download.locator("small").waitFor();
-    assert.equal(await download.getAttribute("href"), "instruments/mandel59 SuperSaw.sunsynth");
+    assert.equal(new URL(page.url()).pathname, "/play/instruments/mandel59-supersaw/");
+    assert.equal(new URL(page.url()).hash, "");
+    assert.equal(await download.getAttribute("href"), "/instruments/mandel59 SuperSaw.sunsynth");
     const stable = page.getByRole("checkbox", { name: "安定優先" });
     const shared = await page.evaluate(() => crossOriginIsolated && typeof SharedArrayBuffer === "function");
     if (shared) {

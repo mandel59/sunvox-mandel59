@@ -27,7 +27,7 @@ const server = http.createServer(async (request, response) => {
   try {
     const url = new URL(request.url, 'http://127.0.0.1');
     const pathname = decodeURIComponent(url.pathname);
-    const relativePath = pathname === '/' ? 'index.html' : pathname.slice(1);
+    const relativePath = pathname.slice(1) + (pathname.endsWith('/') ? 'index.html' : '');
     const filePath = path.resolve(distRoot, relativePath);
 
     if (!filePath.startsWith(distRoot)) {

@@ -72,11 +72,17 @@ export async function checkMobilePlayer(browser, url) {
     await page.goto(new URL("#file=" + short + "&t=3", url).href);
     await page.locator(".notes").waitFor();
     const download = page.locator(".actions .download");
-    assert.equal(await download.getAttribute("href"), short);
+    assert.equal(new URL(page.url()).pathname, "/play/double-take-15s/");
+    assert.equal(new URL(page.url()).searchParams.get("t"), "3");
+    assert.equal(new URL(page.url()).hash, "");
+    assert.equal(await download.getAttribute("href"), "/" + short);
     assert.equal(await download.locator("small").innerText(), "5.42 MB");
     assert.doesNotMatch(await page.locator(".headline").textContent(), /CC0|CC BY/);
     assert.match(await page.locator(".generation-tools").textContent(), /Codex.*15秒/);
     assert.equal((await state()).isPlaying, false);
+    assert.equal(await progress.inputValue(), "3");
+    await page.reload();
+    await page.locator(".notes").waitFor();
     assert.equal(await progress.inputValue(), "3");
     assert.ok(!requests.some((path) => /\/site-data\/(project-|sunvox-projects)/.test(path)));
     const credits = page.getByRole("dialog", { name: "ライセンス" });
@@ -101,6 +107,7 @@ export async function checkMobilePlayer(browser, url) {
     const originals = await credits.locator("a[download]").evaluateAll(async (links) => {
       const normalize = (text) => text.replace(/\s+/g, " ").trim();
       return Promise.all(links.map(async (link) => {
+        if (!link.getAttribute("href").startsWith("/sunvox")) return false;
         const response = await fetch(link.href);
         const body = link.parentElement.querySelector("[lang=en]");
         return response.ok && normalize(await response.text()) === normalize(body.innerText);
@@ -145,11 +152,12 @@ export async function checkMobilePlayer(browser, url) {
     const before = (await cue.boundingBox()).y;
     await cue.tap();
     await at(full, 30);
-    assert.equal(await download.getAttribute("href"), full);
+    assert.equal(await download.getAttribute("href"), "/" + full);
     assert.equal(await download.locator("small").innerText(), "6.46 MB");
     assert.doesNotMatch(await page.locator(".generation-tools").textContent(), /15秒/);
     assert.ok(Math.abs(before - (await cue.boundingBox()).y) < 3, "keep the paragraph in view");
-    assert.equal(new URLSearchParams(new URL(page.url()).hash.slice(1)).get("file"), full);
+    assert.equal(new URL(page.url()).pathname, "/play/double-take/");
+    assert.equal(new URL(page.url()).searchParams.get("t"), "30");
     const playingLayout = await actionLayout();
     await play.tap();
     await page.waitForFunction(() => window.getPlayerState().isPaused);
