@@ -2,6 +2,7 @@ import React, { useRef } from "react";
 import { ChevronDown, Info, X } from "lucide-react";
 import reactLicense from "../node_modules/react/LICENSE?raw";
 import lucideLicense from "../node_modules/lucide-react/LICENSE?raw";
+import letteringLicense from "../generated/recipes/video/lettering/OFL.txt?raw";
 
 const sunvox = import.meta.glob("../sunvox_lib/sunvox_lib/docs/license/*.txt", {
   eager: true, query: "?raw", import: "default",
@@ -68,6 +69,17 @@ export default function PlayerInfo() {
                 {text.trim().split(/\r?\n\s*\r?\n/).map((part, i) => <p key={i}>{part}</p>)}
               </div>
             </details>)}
+        </section>
+        <section aria-labelledby="lettering-title">
+          <h3 id="lettering-title">映像に使用した書体</h3>
+          <details name="player-license" onToggle={reveal}>
+            <summary>書体一覧とライセンス<ChevronDown aria-hidden="true"/></summary>
+            <div className="license-body">
+              <p>「潮待ち線」の和文タイトルにはしっぽり明朝B1、駅名標と隧道の銘板にはしっぽりアンチックB1を使用しています。英字ロゴはオリジナルです。</p>
+              <p>「二度見」の英字には Bowlby One、和文には Zen Maru Gothic を使用しています。</p>
+              {letteringLicense.trim().split(/\r?\n\s*\r?\n/).map((part, i) => <p key={i} lang="en">{part}</p>)}
+            </div>
+          </details>
         </section>
       </div>
     </dialog>
