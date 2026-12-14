@@ -15,9 +15,12 @@ export const review = [
     kind: "sunvox",
     files: ["portal.sunvox", "scene.wasm", "sunvox.wasm", "sound-worker.js"],
     theme: { background: "#160f20", glow: "#833955", accent: "#ff98ba", secondary: "#ffca8c" },
+    // Each named SunVox section begins on the same line in the MV edit.
     chapters: [
-      [0, "雨の車窓"], [10, "潮待駅"], [25, "夜の鉄橋"], [44, "潮待隧道"],
-      [72, "朝の海"], [81, "追走"], [97, "クジラの瞳"], [104.2, "帰りの窓"],
+      [0, "雨の車窓"], [8, "潮待駅"], [16, "夜の鉄橋"], [24, "橋上の列車"],
+      [32, "車輪のリズム"], [40, "回転する鉄橋"], [48, "潮待隧道"], [56, "出口の光"],
+      [64, "朝の海"], [72, "クジラの跳躍"], [80, "尾灯を追って"], [88, "朝の高架橋"],
+      [96, "クジラの瞳"], [104, "帰りの窓"],
     ],
   },
   {

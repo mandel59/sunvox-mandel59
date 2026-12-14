@@ -60,7 +60,11 @@ try {
   await checkHeader();
   await shot("tidewire");
   const pink = await accent();
-  assert.equal(await page.locator(".chapters button").count(), 8);
+  const chapters = page.locator(".chapters button");
+  assert.equal(await chapters.count(), 14);
+  const markers = await page.locator(".progress i").evaluateAll(items => items.map(el => parseFloat(el.style.left)));
+  assert.equal(markers.length, 13);
+  markers.forEach((percent, i) => assert.ok(Math.abs(percent * 116 / 100 - (i + 1) * 8) < .001));
   await button("ミュート").click();
   await button("再生").click();
   await waitAt(.35);
@@ -90,9 +94,12 @@ try {
   await leave();
   assert.ok(!await page.locator(".surface").evaluate((el) => el.classList.contains("idle")));
   console.log("Controller mouse exit, re-entry, drag, keyboard and pause OK");
-  await page.getByRole("button", { name: /朝の海/ }).click();
-  await waitAt(72);
-  assert.equal((await playback()).time, 72);
+  for (const [i, seconds] of [[6, 48], [8, 64], [13, 104], [9, 72]]) {
+    await chapters.nth(i).click();
+    await page.waitForFunction(t => Number(document.querySelector(".progress input").value) === t, seconds);
+    assert.equal((await playback()).time, seconds);
+    assert.equal(await chapters.nth(i).getAttribute("aria-current"), "true");
+  }
   await page.getByLabel("画質", { exact: true }).selectOption("1080");
   assert.equal(await page.frameLocator("iframe").locator("#art").evaluate((el) => el.width), 1920);
   const bar = await seek.boundingBox();

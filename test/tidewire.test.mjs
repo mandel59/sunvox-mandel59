@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import recipe from "../generated/recipes/music/tidewire.mjs";
+import { review } from "../video/catalog.mjs";
 import { banks, stride } from "../generated/recipes/music-lib/tidewire.mjs";
 import { parseContainer } from "../tools/sunvox-codec.mjs";
 import { readMusicNotes, renderMusicNote } from "../tools/music-notes.mjs";
@@ -39,6 +40,13 @@ test("TIDEWIRE uses all 55 guarded Vorbis offsets with matching note labels", ()
   }
   assert.equal(used.size, 55);
   assert.equal(count, 122);
+});
+
+test("TIDEWIRE video chapters match every musical section, including Last light", () => {
+  const film = review.find(video => video.project === path);
+  const secondsPerLine = 60 * song.project.speed / (24 * song.project.bpm);
+  const starts = new Set(song.patterns.map(pattern => pattern.position.x * secondsPerLine));
+  assert.deepEqual(film.chapters.map(([time]) => time), [...starts].sort((a, b) => a - b));
 });
 
 test("TIDEWIRE listening links match the start of their sections", async () => {

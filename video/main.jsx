@@ -138,6 +138,11 @@ function Viewing({ route, go, preferences, update, showTheme }) {
     return () => clearTimeout(timer);
   }, [settled, video, showTheme]);
 
+  function jumpToScene(seconds) {
+    player.seek(seconds);
+    player.element.current?.closest(".surface")?.scrollIntoView({ block: "nearest" });
+  }
+
   const selected = video.chapters.findLastIndex(([t]) => t <= player.time);
   const link = playPath(video.project);
   return <main className={theater ? "wide" : ""}>
@@ -162,7 +167,7 @@ function Viewing({ route, go, preferences, update, showTheme }) {
         <h2><Clapperboard/>チャプター</h2>
         <div className="list">
           {video.chapters.map(([at, label], i) =>
-            <button key={at} aria-current={i === selected ? "true" : undefined} onClick={() => player.seek(at)}>
+            <button key={at} aria-current={i === selected ? "true" : undefined} onClick={() => jumpToScene(at)}>
               <i/>{label}<time>{clock(at)}</time>
             </button>)}
         </div>
