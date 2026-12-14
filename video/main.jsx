@@ -7,6 +7,7 @@ import {
 import { clock, matchVideo, mediaPath, nextVideoIndex, startTime, videoPath } from "./routes.js";
 import { usePlayback } from "./usePlayback.js";
 import Surface from "./Surface.jsx";
+import PlayerInfo from "./PlayerInfo.jsx";
 import "./video.css";
 
 const videos = __VIDEOS__;
@@ -27,6 +28,7 @@ function Header() {
     <nav>
       <a href="/"><AudioLines size={18}/>楽曲プレイヤー<ArrowUpRight size={15}/></a>
       <button className="icon keys" title="キーボード操作" aria-label="キーボード操作" onClick={() => help.current.showModal()}><Keyboard/></button>
+      <PlayerInfo/>
     </nav>
     <dialog ref={help} aria-labelledby="shortcuts">
       <form method="dialog"><h2 id="shortcuts">キーボード操作</h2><button className="icon" aria-label="閉じる"><X/></button></form>
@@ -181,10 +183,6 @@ function App() {
     {video ? <Viewing key={video.slug + "/" + route.start} route={route} go={go}
       preferences={prefs} update={(value) => setPrefs((p) => ({ ...p, ...value }))}/> :
       <section className="empty"><Clapperboard size={34}/><h1>公開中の動画はありません</h1><a href="/">楽曲プレイヤーへ</a></section>}
-    {video?.kind === "sunvox" && <footer>
-      <a href={mediaPath(video)} target="_blank" rel="noopener">Powered by SunVox <ArrowUpRight size={13}/></a>
-      <span>© 2008–2026 Alexander Zolotov</span>
-    </footer>}
   </div>;
 }
 
