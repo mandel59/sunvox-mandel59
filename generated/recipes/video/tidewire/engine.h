@@ -227,7 +227,7 @@ void makeAtlas(){
   bi.bmiHeader.biWidth=w;bi.bmiHeader.biHeight=-h;bi.bmiHeader.biPlanes=1;bi.bmiHeader.biBitCount=32;
   void* bits;auto bmp=CreateDIBSection(dc,&bi,DIB_RGB_COLORS,&bits,NULL,0);SelectObject(dc,bmp);
   SetBkMode(dc,TRANSPARENT);SetTextColor(dc,RGB(255,255,255));SetTextAlign(dc,TA_CENTER|TA_BASELINE);
-  const wchar_t* chars=L"潮待ち線海行朝凪潮待ち線普通隧道";
+  const wchar_t* chars=L"潮待ち線海行朝凪潮待しおまち隧道";
   for(int j=0;j<2;j++){
     auto font=CreateFontW(-210,0,0,0,700,FALSE,FALSE,0,SHIFTJIS_CHARSET,OUT_DEFAULT_PRECIS,0,ANTIALIASED_QUALITY,0,j?L"Yu Gothic":L"Yu Mincho");
     SelectObject(dc,font);for(int i=0;i<8;i++) TextOutW(dc,n*i+128,n*j+202,chars+j*8+i,1);

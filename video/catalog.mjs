@@ -14,7 +14,7 @@ export const review = [
     files: ["portal.sunvox", "scene.wasm", "sunvox.wasm", "sound-worker.js"],
     theme: { background: "#160f20", glow: "#833955", accent: "#ff98ba", secondary: "#ffca8c" },
     chapters: [
-      [0, "雨の車窓"], [10, "潮待ち駅"], [25, "夜の鉄橋"], [44, "潮待隧道"],
+      [0, "雨の車窓"], [10, "潮待駅"], [25, "夜の鉄橋"], [44, "潮待隧道"],
       [72, "朝の海"], [81, "追走"], [97, "クジラの瞳"], [104.2, "帰りの窓"],
     ],
   },

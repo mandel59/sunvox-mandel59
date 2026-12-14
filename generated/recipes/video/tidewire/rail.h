@@ -364,7 +364,8 @@ void station(F at){
   for(int k:{-1,1})rect(x+151*k,90,8,121,ink);
   roundbox(x-207,189,414,158,12,ink);
   roundbox(x-196,198,392,138,6,cream);
-  glyphs({x,246},70,74,dark,{8,9,10});
+  glyphs({x,233},66,96,dark,{8,9});            // 潮待
+  glyphs({x,275},25,33,dark,{10,11,12,13});  // しおまち
   rect(x-196,291,392,21,violet);
   star({x,301},12,gold);
   line({x+141,301},{x+169,301},4,gold);
@@ -385,7 +386,7 @@ void station(F at){
     for(int k:{-1,1})line({q+35,322},{q+35+231*k,70},25,ink);
     for(int j=0;j<7;j++)rect(q,656+23*j,76,11,iris);
     rect(q-11,883,98,66,ink);rect(q+9,395,47,191,dark);
-    for(int j=0;j<3;j++)glyphs({q+33,435+54.f*j},41,44,cream,{8+j});
+    for(int j=0;j<4;j++)glyphs({q+33,427+42.f*j},42,42,cream,{10+j});
   }
 }
 void wheel(P p,F r,F angle){

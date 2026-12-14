@@ -17,6 +17,13 @@ const errors = [];
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.setDefaultTimeout(13000);
+  // Neither MV may substitute the host's fonts for its embedded outlines.
+  await page.addInitScript(() => {
+    if (!location.pathname.startsWith("/video-media/")) return;
+    for (const name of ["fillText", "strokeText", "measureText"]) {
+      CanvasRenderingContext2D.prototype[name] = () => { throw Error("MV used " + name); };
+    }
+  });
   page.on("pageerror", (e) => { console.error(e.message); errors.push(e.message); });
   page.on("response", (r) => { if (r.status() >= 400) errors.push(r.status() + " " + r.url()); });
   const shot = (name) => page.screenshot({ path: output + "/" + name + ".jpg", quality: 92, fullPage: true });

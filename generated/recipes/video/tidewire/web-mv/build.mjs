@@ -6,6 +6,7 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
+import titleCells from '../../lettering/tidewire.json' with { type: 'json' };
 
 const [site,source,dest]=process.argv.slice(2);
 if(!dest)throw Error('node build.mjs repo TIDEWIRE-Portal.sunvox output-directory');
@@ -66,7 +67,7 @@ assert.equal(frag.match(/view\.z/g)?.length,4);
 const audio=Buffer.from(svJS+'\n;\n'+worker);
 const assets={'sound-worker.js':audio,'sunvox.wasm':svWasm,'scene.wasm':scene,'portal.sunvox':song};
 const html=template.replace('/*STYLE*/',()=>style).replace('<!--NOTICES-->',()=>credits).replace('/*FRAGMENT*/',()=>frag)
-  .replace('/*APP*/',()=>webgl+'\n'+app);
+  .replace('/*APP*/',()=>'const titleCells='+JSON.stringify(titleCells)+';\n'+webgl+'\n'+app);
 const embedded=Object.entries(assets).map(([name,buf])=>'<script type="application/octet-stream" id="'+name+'">'+buf.toString('base64')+'</script>').join('\n');
 const offline=html.replace('<!--ASSETS-->',()=>embedded);
 await Promise.all([

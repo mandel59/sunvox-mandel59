@@ -3,13 +3,19 @@ import { copyFile, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-export async function prepare({ video, output, work, page, save }) {
+export async function prepare(context) {
+  const { work } = context;
   const run = (script, ...args) => execFileSync(process.execPath,
     [join(import.meta.dirname, script), process.cwd(), ...args],
     { stdio: "inherit", windowsHide: true });
   run("portal-mix.mjs", work);
   run("web-mv/build.mjs", join(work, "TIDEWIRE-Portal.sunvox"), work);
 
+  return packagePlayer(context);
+}
+
+// Visual reviews can package an existing, hash-checked Web build without remixing audio.
+export async function packagePlayer({ video, output, work, page, save }) {
   const player = join(work, "player");
   const [html, adapter] = await Promise.all([
     readFile(join(player, "index.html"), "utf8"), readFile(join(import.meta.dirname, "adapter.js"), "utf8"),

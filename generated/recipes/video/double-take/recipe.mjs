@@ -1,9 +1,15 @@
-import { copyFile } from "node:fs/promises";
+import { copyFile, readFile, writeFile } from "node:fs/promises";
+import posterPaths from "../lettering/double-take.json" with { type: "json" };
 import { join, resolve } from "node:path";
 
 export async function prepare({ video, output, page, save }) {
-  await Promise.all(["index.html", ...video.files].map((file) =>
-    copyFile(join(import.meta.dirname, file), join(output, file))));
+  await Promise.all(["index.html", ...video.files].map(async (file) => {
+    const from = join(import.meta.dirname, file);
+    const to = join(output, file);
+    if (file !== "atlas.js") return copyFile(from, to);
+    const atlas = await readFile(from, "utf8");
+    await writeFile(to, "const posterPaths=" + JSON.stringify(posterPaths) + ";\n" + atlas);
+  }));
 
   // Render the same WebGL scene and meter as the player without loading video.
   const staticFiles = new Map([

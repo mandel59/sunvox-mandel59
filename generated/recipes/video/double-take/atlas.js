@@ -27,30 +27,29 @@ export function makeAtlas() {
     if (fill) { c.fillStyle=fill; c.fill(p); }
     if (edge) { c.strokeStyle=edge; c.lineWidth=width; c.stroke(p); }
   }
-  function text(value,font,x,y,w,h,fill,outline) {
+  // The recipe embeds three complete outlines in quarter-pixel poster units.
+  function word(name,x,y,fill,shadow=false) {
+    const p=new Path2D(posterPaths[name]);
     c.save();
-    c.font=font;
-    const m=c.measureText(value);
     c.translate(x,y);
-    c.scale(w/m.width,h/(m.actualBoundingBoxAscent+m.actualBoundingBoxDescent));
-    if (outline) {
-      c.lineWidth=15;
-      c.strokeStyle=ink;
-      c.strokeText(value,0,m.actualBoundingBoxAscent);
+    c.scale(.25,.25);
+    if (shadow) {
+      c.strokeStyle=c.fillStyle=ink;
+      c.lineWidth=4*19;
+      c.save();
+      c.translate(4*7.6,4*19);
+      c.fill(p);
+      c.stroke(p);
+      c.restore();
+      c.stroke(p);
     }
     c.fillStyle=fill;
-    c.fillText(value,0,m.actualBoundingBoxAscent);
+    c.fill(p);
     c.restore();
   }
   add("title",-502,-268,1004,520,1.5,()=>{
-    const font='900 180px "Arial Black", "Arial", sans-serif';
-    for (const [s,x,y,w,h,accent] of [
-      ["DOUBLE",-467,-242,934,197,milk], ["TAKE",-458,-26,660,224,lime],
-    ]) {
-      text(s,font,x+7.6,y+19,w,h,ink,true);
-      text(s,font,x,y,w,h,ink,true);
-      text(s,font,x,y,w,h,accent,false);
-    }
+    word("DOUBLE",-459,-242,milk,true);
+    word("TAKE",-457,-25,lime,true);
   });
   for (const i of [0,1]) {
     const accent=i ? pink : lime;
@@ -68,7 +67,7 @@ export function makeAtlas() {
       c.beginPath(); c.ellipse(x,y,170,80,0,0,Math.PI*2);
       c.fillStyle=fill; c.fill(); c.strokeStyle=ink; c.lineWidth=10; c.stroke();
     }
-    text("二度見",'bold 100px "Yu Gothic", "Hiragino Sans", sans-serif',-129,-41,258,82,ink,false);
+    word("二度見",-122,-39,ink);
   });
   for (const i of [0,1]) {
     const accent=i ? pink : lime;

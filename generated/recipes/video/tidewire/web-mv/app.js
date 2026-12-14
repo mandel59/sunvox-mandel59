@@ -1,7 +1,7 @@
 const player=$('player'),timeline=$('seek'),play=$('play'),cover=$('cover');
 const embedded=window.self!==window.top||new URLSearchParams(location.search).has('embed');
 document.body.classList.toggle('embed',embedded);
-const cues=[[0,'雨の車窓'],[10,'潮待ち駅'],[25,'夜の鉄橋'],[44,'潮待隧道'],[72,'朝の海'],[81,'追走'],[97,'クジラの瞳'],[104.2,'帰りの窓']];
+const cues=[[0,'雨の車窓'],[10,'潮待駅'],[25,'夜の鉄橋'],[44,'潮待隧道'],[72,'朝の海'],[81,'追走'],[97,'クジラの瞳'],[104.2,'帰りの窓']];
 const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const clamp=t=>Math.max(0,Math.min(total,t));
 const initial=Number(new URLSearchParams(location.search).get('t'));

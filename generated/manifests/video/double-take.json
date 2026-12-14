@@ -10,13 +10,13 @@
   "assets": [
     {
       "path": "video-media/double-take/atlas.js",
-      "sha256": "e5aaad7b241a807793fe34a62608fd137708b8e47fca7098e6472b95a72105b6",
-      "bytes": 4073
+      "sha256": "2b2227e6ec3ee5fdbe2aad89da8ae3d2f59dab6624809c7cd92e96db9082ca91",
+      "bytes": 10696
     },
     {
       "path": "video-media/double-take/backdrop.webp",
-      "sha256": "6060b43fb9e99e6b478cb26dba6034cf7d193274294661861c96d9ec4de37580",
-      "bytes": 27070
+      "sha256": "3ce01035701797b7849ce750de21ed9dab88fdf10ce1fd74450326d741a46573",
+      "bytes": 27076
     },
     {
       "path": "video-media/double-take/graphics.js",
@@ -35,8 +35,8 @@
     },
     {
       "path": "video-media/double-take/poster.webp",
-      "sha256": "f88b622966b239c38dda2ff3914e662ce88019bdf2651fbb01bb0384e2fb8393",
-      "bytes": 213716
+      "sha256": "4f56803ddd0fdb554adcbe96f3a1669fa9c8b9b477fe35975da15417a1a0f07b",
+      "bytes": 217404
     },
     {
       "path": "video-media/double-take/scene.js",

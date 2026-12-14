@@ -10,8 +10,8 @@
   "assets": [
     {
       "path": "video-media/tidewire/index.html",
-      "sha256": "a5d79386967b1af296b877b02e85a75a71c3a15136aaa1bccff31fa70791b634",
-      "bytes": 47394
+      "sha256": "7a619f2fd137a97c49dec128f4641da8c031ca8c7feb63cfd4930d7f4a41ae02",
+      "bytes": 73465
     },
     {
       "path": "video-media/tidewire/portal.sunvox",
@@ -25,8 +25,8 @@
     },
     {
       "path": "video-media/tidewire/scene.wasm",
-      "sha256": "3338bddbbbc305e2fceca8a902c1429e39a9e902f79e83553fd32cbaf511fc6d",
-      "bytes": 156639
+      "sha256": "94390e300a034afdc13f874dc7d751d3e112d3fcfd04d95076dfaa7009cebd7c",
+      "bytes": 156785
     },
     {
       "path": "video-media/tidewire/sound-worker.js",
@@ -40,8 +40,8 @@
     },
     {
       "path": "video-media/tidewire/thumb.webp",
-      "sha256": "a5955b0ee5d1ff04bb51dbd1205bd75e1c375b48d6faae1519812221cff9c21c",
-      "bytes": 50234
+      "sha256": "46eaaa3f97c8159408115a56c33de85d265d2f5c8bdd758d97d6c1f799411501",
+      "bytes": 50240
     }
   ]
 }

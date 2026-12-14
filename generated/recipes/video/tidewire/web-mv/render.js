@@ -49,13 +49,15 @@ function initRenderer(){
       if(stage.x>1.5)uv.y=1.-uv.y;
       gl_Position=vec4(xy*2.-1.,0.,1.);
     }`,$('film').textContent.trim());
+  // Keep edge samples inside the glyph quad under MSAA. Otherwise the left
+  // edge of cell zero can interpolate a negative UV and bypass the mask.
   const flat=link(`#version 300 es
     layout(location=0)in vec2 p;layout(location=1)in vec4 c;layout(location=2)in vec2 st;
-    out vec2 uv;out vec4 col;out vec2 glyph;
+    out vec2 uv;out vec4 col;centroid out vec2 glyph;
     void main(){uv=p/vec2(1920,1080);gl_Position=vec4(uv*2.-1.,0.,1.);col=c;glyph=st;}`,
     `#version 300 es
     precision highp float;uniform sampler2D img;uniform vec4 lens;
-    in vec2 uv;in vec4 col;in vec2 glyph;out vec4 result;
+    in vec2 uv;in vec4 col;centroid in vec2 glyph;out vec4 result;
     void main(){
       if(lens.z>0. && distance(uv*vec2(1920,1080),lens.xy)>lens.z)discard;
       result=col;if(glyph.x>0.)result.a*=texture(img,glyph).r;
@@ -72,11 +74,13 @@ function initRenderer(){
   atlas.width=2048;atlas.height=512;
   const g=atlas.getContext('2d',{alpha:false});
   g.fillStyle='black';g.fillRect(0,0,atlas.width,atlas.height);
-  g.fillStyle='white';g.textAlign='center';g.textBaseline='alphabetic';
-  Array.from('潮待ち線海行朝凪潮待ち線普通隧道').forEach((ch,i)=>{
-    g.font=i<8?'700 210px "Yu Mincho","Hiragino Mincho ProN",serif':'700 210px "Yu Gothic","Hiragino Kaku Gothic ProN",sans-serif';
-    g.fillText(ch,(i%8)*256+128,(i>>3)*256+202,239);
-  });
+  // build.mjs embeds just the used cells. Match the UV indices in glyphs().
+  g.fillStyle='white';
+  for(const [i,d] of Object.entries(titleCells)){
+    // 1000 units per em, with the baseline 80 pixels below the cell center.
+    g.setTransform(.21,0,0,-.21,(i%8)*256+23,(i>>3)*256+208);
+    g.fill(new Path2D(d));
+  }
   const letters=texture();
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas);
   gl.generateMipmap(gl.TEXTURE_2D);
