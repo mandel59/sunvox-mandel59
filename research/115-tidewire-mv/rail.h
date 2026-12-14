@@ -90,27 +90,149 @@ void car(F tail,F rail,F s,bool leading,bool back,bool pan){
   }
   box(749,16,24,5,gold);box(32,109,18,6,gold);
 }
-void train(F nose,F rail,F s,int n){
-  for(int i=n-1;i>=0;i--)car(nose-s*(816+831*i),rail,s,!i,i==n-1,s>1.5f&&i%2==0);
+void train(F nose,F rail,F s,int n,bool overhead=false){
+  for(int i=n-1;i>=0;i--)car(nose-s*(816+831*i),rail,s,!i,i==n-1,overhead&&i%2==0);
 }
-void viaduct(F pan,F y,F span,F s,bool truss){
+// Lateral view of the through truss. Share the cab view's panel size and
+// clearance. The rail head and contact shoe set the drawing scale.
+struct NightBridge {
+  static constexpr F bay=12, half=3.36f, top=5.68f, contact=4.70f, lamp=3.83f;
+  static constexpr F rail=.112f, trainScale=.615f, railY=588;
+  static constexpr F unit=244*trainScale/(contact-rail), pitch=bay*unit;
+  F u=t-16, nose=614+161*u;
+  // Keep the framing of the train. Reach 24 m/s (one bay per beat) at the cut.
+  F origin=nose-54-pitch*u*(1+u/16);
+  int first=int(floorf(-origin/pitch))-1;
+  static F scale(F z){return 94/(94+z);}
+  P at(int i,F y,F z,F dx=0)const{
+    return P{960,horizon}+P{origin+pitch*i+unit*dx-960,railY+unit*(rail-y)-horizon}*scale(z);
+  }
+  void side(int i,F z)const{
+    bool facing=z<0;
+    F s=unit*scale(z);
+    C steel=facing?ink:mix(plum,violet,.27f), edge=facing?iris:rose*.5f;
+    P a=at(i,-.26f,z),b=at(i+1,-.26f,z),c=at(i,top,z),d=at(i+1,top,z);
+    // Both diagonals land on the same nodes as the verticals and floor beams.
+    for(int k=0;k<2;k++){
+      P from=k?a:b,to=k?d:c;
+      line(from,to,.157f*s,steel);
+      line(from+P{0,-1},to+P{0,-1},.036f*s,edge);
+    }
+    line(a,c,.36f*s,steel);
+    line(a+P{.12f*s,0},c+P{.12f*s,0},.034f*s,edge);
+    line(c,d,.43f*s,steel);
+    line(c+P{0,-.17f*s},d+P{0,-.17f*s},.046f*s,edge);
+    for(int end:{0,1}){
+      P joint=end?c:a;
+      F h=end?.66f:-.66f;
+      quad(joint-P{.65f*s,0},joint+P{.65f*s,0},joint+P{.20f*s,h*s},joint+P{-.20f*s,h*s},steel);
+      for(int k:{-1,1})dot(joint+P{k*.27f*s,h*.32f*s},.043f*s,facing?peach:iris);
+    }
+    if(facing){
+      P light=at(i,lamp,z);
+      line(light,light+P{-.27f*s,0},.14f*s,ink);
+      light=light+P{-.27f*s,0};
+      dot(light,.17f*s,ink);dot(light,.10f*s,gold);
+      star(light,(.21f+.13f*bass)*s,cream,0,1.28f);
+    }
+  }
+  void structure()const{
+    for(int i=first;i<=first+8;i++){
+      side(i,half);
+      P a=at(i,top,half),b=at(i,top,-half);
+      line(a,at(i+1,top,-half),3.4f,dark);
+      line(b,at(i+1,top,half),3.4f,dark);
+      line(a,b,10,ink);line(a,b,1.6f,iris);
+      // The wire hangs from the portal, directly over the running rails.
+      P drop=at(i,contact,0);
+      line(at(i,top,0),drop,2.2f,ink);
+      line(drop-P{14,0},drop+P{14,0},2.6f,dark);
+      quad(at(i,0,-half),at(i+1,0,-half),at(i+1,-.95f,half),at(i,-.95f,half),ink);
+      line(at(i,-.92f,half),at(i+1,-.92f,half),2.8f,violet);
+      line(at(i,0,-half),at(i,0,half),11,ink);
+    }
+    rect(0,railY,1920,5,ink);
+    rect(0,railY,1920,1.5f,peach);
+    F wire=railY-244*trainScale;
+    rect(0,wire-1,1920,2,ink);
+    train(nose,railY,trainScale,5,true);
+    for(int i=first;i<=first+8;i++){
+      side(i,-half);
+      // The near edge girder hides the very bottom of the running gear.
+      P a=at(i,0,-half),b=at(i+1,0,-half);
+      F w=b.x-a.x;
+      rect(a.x,a.y,w+.5f,32,ink);
+      rect(a.x,a.y,w+.5f,2.5f,pink);
+      rect(a.x,a.y+5,w+.5f,20,dark);
+      rect(a.x,a.y+26,w+.5f,2,iris);
+      for(int j=0;j<6;j++){
+        F x=a.x+w*j/6;
+        rect(x-2,a.y+4,4,22,ink);rect(x+2,a.y+5,1.5f,20,violet);
+        line({x,a.y},{x,a.y-27},1.9f,ink);
+      }
+      for(F y:{15,27})line(a-P{0,y},b-P{0,y},1.6f,ink);
+    }
+    // Place the joint plates last so adjacent panels share a single joint.
+    for(int i=first;i<=first+8;i++){
+      P a=at(i,0,-half);
+      F w=i%2?10:16;
+      quad(a+P{-w,-3},a+P{w,-3},a+P{w-2,29},a+P{2-w,29},ink);
+      for(int k:{-1,1}){
+        rect(a.x+k*(w-4),a.y+1,1.4f,23,iris);
+        for(F y:{4,12,20})dot(a+P{k*(w-6),y},1.24f,peach);
+      }
+      if(i%2==0)rect(a.x-1.3f,a.y,2.6f,32,plum);
+    }
+  }
+  // Project the solid piers into the water in front of the horizon. Keep
+  // their reflections broken up by the waves, below the foot of each pier.
+  void piers()const{
+    for(int i=first;i<=first+8;i++){
+      if(i%2)continue;
+      auto block=[&](F y1,F y2,F w1,F w2,F depth,C face,C shade){
+        P a=at(i,y1,-depth,-w1),b=at(i,y1,-depth,w1);
+        P c=at(i,y2,-depth,w2),d=at(i,y2,-depth,-w2);
+        P e=at(i,y1,depth,-w1),f=at(i,y1,depth,w1);
+        quad(e,f,b,a,shade);
+        if(e.x<a.x)quad(e,a,d,at(i,y2,depth,-w2),shade);
+        if(f.x>b.x)quad(b,f,at(i,y2,depth,w2),c,shade);
+        quad(a,b,c,d,face);
+        line(a,d,2.4f,violet);line(a,b,2.1f,iris);
+      };
+      P foot=at(i,-8.04f,-4);
+      F center=(foot.x+at(i,-8.04f,4).x)*.5f;
+      F reach=46+abs(foot.x-center);
+      for(int j=0;j<91;j++){
+        F k=j/91.f,swirl=sinf(1.75f*j+3.1f*t+i);
+        F width=(reach+23*rand1(91*j))*(1-.43f*k);
+        F x=center+swirl*(4+37*k),y=foot.y+2.48f*j;
+        F h=1.9f+2.6f*rand1(j+5);
+        line({x-width,y},{x+width,y},h,ink*((.48f+.3f*rand1(41*j))*(1-k)),h*.61f);
+      }
+      ellipse({center,foot.y},reach+46,6,plum*.72f);
+      block(-1.92f,-7.65f,.75f,1.07f,3.49f,dark,plum);
+      block(-7.43f,-8.04f,1.26f,1.34f,4,ink,violet);
+      block(-1.36f,-2.08f,1.57f,1.36f,4,ink,plum);
+      for(F z:{half,-half}){
+        P b=at(i,-1.37f,z);
+        for(int k:{-1,1}){
+          F x=b.x+k*16;
+          rect(x-11,b.y-17,22,17,ink);
+          rect(x-12,b.y-5,24,2.6f,iris);
+        }
+      }
+      for(int j=0;j<9;j++){
+        F x=center+(reach+10)*sinf(j*6.9f+t*1.3f);
+        ellipse({x,foot.y+1+rand1(5*j)*16},10+22*rand1(31*j),1.2f,(j%3?pink:gold)*.71f);
+      }
+    }
+  }
+};
+void viaduct(F pan,F y,F span,F s){
   int start=floorf(pan/span)-1;
   C front=day>.8f?plum:ink;
   for(int i=start;i<start+int(1920/span)+4;i++){
     F x=i*span-pan;
-    if(truss){
-      F top=y-span*.39f;
-      for(int k=0;k<4;k++){
-        F a=x+span*k/4,b=a+span/4;
-        P low={a,y},high={b,top};
-        line(low,high,13*s,dark);
-        line({b,y},{a,top},10*s,dark);
-        line({a,y},{a,top},4*s,violet);
-        dot(low,7*s,pink);
-        rect(a,top-5*s,span/4+1,15*s,dark);
-        rect(a,top-5*s,span/4+1,2*s,iris);
-      }
-    }
     rect(x-19*s,y,38*s,1080-y,front);
     rect(x+10*s,y,9*s,1080-y,violet);
     for(int j:{-1,1}){

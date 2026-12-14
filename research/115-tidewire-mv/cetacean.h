@@ -185,6 +185,6 @@ void seaBridge(){
   F a=t-64;
   F level=860+269*(1-ss(3,5.83f,a));
   if(level>1100)return;
-  viaduct(a*121,level,415,1.03f,false);
+  viaduct(a*121,level,415,1.03f);
   train((a-8)*442,level,.39f,5);
 }

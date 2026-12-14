@@ -66,7 +66,7 @@ struct Crossing {
     }
     return track((lo+hi)*.5f);
   }
-  static constexpr F wireHeight=4.7f,mastPitch=24;
+  static constexpr F wireHeight=NightBridge::contact,mastPitch=24;
   void collector(P base,P forward)const{
     // Single-arm collector in the gap between the two roof ventilators.
     P across={forward.y,-forward.x};
@@ -228,7 +228,7 @@ struct Crossing {
     drawMastsTo(1.09f,1.09f);
   }
   void trusses(){
-    constexpr int pitch=12;
+    constexpr F pitch=NightBridge::bay;
     // Spans enter with zero opacity beyond the visible track. Use a common
     // depth envelope for the braces, outlines, bolts, wires and lamps.
     for(int i=int(farZ/pitch);i>=0;i--){
@@ -237,10 +237,10 @@ struct Crossing {
       F s=1020/z*taper(z),v=1020/a*taper(a);
       F alpha=ss(farZ,74,z);
       C iron=(day>.5?plum:ink)*alpha,edge=(day>.5?rose:iris)*alpha;
-      constexpr F top=5.68f;
+      constexpr F top=NightBridge::top;
       auto beam=[&](P p,P q,F w,F w2,C color){line(p,q,w,color,w2);};
       for(int k:{-1,1}){
-        F x=k*3.36f;
+        F x=k*NightBridge::half;
         F f=(a-z+pitch)/pitch;
         for(int flip:{-1,1}){
           F y=flip<0?.0f:top,dy=top-y;
@@ -260,7 +260,7 @@ struct Crossing {
         beam(point(x,top,b),point(mix(-x,x,f),top,a),.118f*s,.118f*v,iron);
         beam(point(k*.21f,4.7,b),point(k*.21f,4.7,a),.018f*s,.018f*v,dark*alpha);
         beam(point(k*2.72f,2.08,b),point(k*2.72f,2.08,a),.028f*s,.028f*v,rose*alpha);
-        lamp(k,z,3.83f,s,iron);
+        lamp(k,z,NightBridge::lamp,s,iron);
       }
       line(point(-3.53,top,b),point(3.53,top,b),.43f*s,iron);
       line(point(-3.53,top+.065f,b),point(3.53,top+.065f,b),.047f*s,edge);

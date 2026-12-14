@@ -54,7 +54,7 @@ void landscape(){
     Voyager whale{{741,367},.942f,-.018f,20.72f};
     whale.stream();whale.draw();
     flock(.245f,515,38,9);flock(.57f,97,24,7,-1);
-    viaduct(65,747,463,1.56f,false);train(1305,747,.515f,4);
+    viaduct(65,747,463,1.56f);train(1305,747,.515f,4);
     return;
   }
   if(portal()){
@@ -87,8 +87,7 @@ void landscape(){
     F u=t-16;
     clouds(u*.51,1);islands(u*57,271);town(u*68,horizon,133,1);
     beacon(1593-u*68,horizon,1.63);
-    viaduct(u*172,591,696,1.44,true);
-    train(614+u*161,588,.615,5);
+    NightBridge().structure();
     rain(u,.49);
   }
 }
@@ -114,12 +113,12 @@ void foreground(){
     if(t>=108)closeTitle();
   }else if(t<16){
     F u=t-8;
-    train(-257+u*311+u*u*52,commuterRail,commuterScale,5);
+    train(-257+u*311+u*u*52,commuterRail,commuterScale,5,true);
     station(u);
   }else if(t<24){
     F u=t-16;
     glints(u*33,800,1.5);
-    catenary(u*485+603,19,1670,2.24,true);
+    NightBridge().piers();
   }else if(t>=32&&t<40)wheels(t-32);
   // Passing columns cut between the platform, track and exterior shots.
   for(F cut:{8.f,24.f,88.f,96.f}){
