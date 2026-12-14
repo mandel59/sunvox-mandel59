@@ -2,7 +2,7 @@
 
 ## Video player
 
-[Ryusei Video](video/README.md) runs on `/video/` with a shared player and a stable URL per video. Local review assets and builds are kept under `var/video-preview/`.
+[Ryusei Video](video/README.md) runs on `/video/` with a shared player and a stable URL per video. [MV recipes](generated/recipes/video/) and [per-video manifests](generated/manifests/video/) are tracked separately from the player. `npm run video:prepare` rebuilds local review media in `var/video-preview/`.
 
 ## Music production notes
 

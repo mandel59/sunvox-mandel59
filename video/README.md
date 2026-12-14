@@ -18,23 +18,24 @@ SunVox Libと同梱ライブラリの原文は `sunvox_lib/sunvox_lib/docs/licen
 
 ## 試写
 
-リポジトリのルートで通常の依存関係とブラウザーテスト用の依存関係を準備する。ChromiumはWindowsのEdge、PlaywrightのChromium、または `TEST_BROWSER` で指定した実行ファイルを使う。
+Node.js 24、WebGL 2 が使える Chromium 系のブラウザーを用意する。Windows では Edge を優先し、`TEST_BROWSER` で実行ファイルを指定できる。ほかの環境では Playwright の Chromium を利用する。「潮待ち線」には FFmpeg（rubberband と libvorbis 対応）と wasm32 対応の Clang、wasm-ld も必要になる。[ツールの設定と検証環境](../generated/recipes/video/README.md) を参照。
+
+リポジトリのルートで実行する。過去の試写版や MP4 は不要。
 
 ```sh
 npm ci
-npm run browser:debug:install
-npm run generated:build
-npm run video:prepare -- /path/to/workspace/var
+npm ci --prefix tools/browser-debug
+npm run video:prepare
+npm run video:verify
 npm run video:build
 npm run video:preview -- --port 43115 --strictPort
 ```
 
-引数を省略した場合は現在のリポジトリの `var/` が入力。以下のローカル素材が必要になる。
+- `video:prepare` は楽曲・楽器を検証し、不足分を生成する。続いて各作品のレシピを `var/video-build/` 内の一時ディレクトリで実行し、検証後に試写素材を `var/video-preview/public/video-media/` へコピーする。
+- `video:verify` は現在の試写素材と関連楽曲を[作品別マニフェスト](../generated/manifests/video/)と照合する。コンパイラーやブラウザーは使わない。
+- `video:build` は照合を再実行し、試写サイトを `var/video-preview/dist/` に出力する。開発中は `npm run video:dev` でプレイヤーの変更を確認できる。
 
-- `tidewire-mv/portal/sunvox-continuous/` の単体HTMLと `player/`。映像、SunVox Lib、音源は既存の分割版から取得。静止画は単体版のWebGL描画から取り出す。
-- [二度見](../generated/recipes/video/double-take/) はサイトの `generated/music/double-take-15s.sunvox` と `sunvox_lib/sunvox_lib/js/lib/` を共用する。試写版には音源のコピーや動画ファイルを追加しない。ポスターは実際のWebGL描画の1.3秒地点、サムネイルは既存の `src/double-take.jpg` から生成する。
-
-試写用素材は `var/video-preview/public/video-media/`、試写サイトは `var/video-preview/dist/` に置く。これらを本番サイトへ転送しない。開発中は `npm run video:dev` でコード変更を確認できる。映像コードを更新したときは試写用素材の準備も再実行する。
+映像の変更後は `npm run video:prepare -- --only double-take` のように作品単位で再生成できる。初回の試写サイト作成には全作品が必要。意図した差分を確認した後の更新方法は[レシピ管理手順](../generated/recipes/video/README.md)にまとめた。
 
 - [動画プレイヤー](http://127.0.0.1:43115/video/)
 - [潮待ち線](http://127.0.0.1:43115/video/tidewire/) ・ [まばたきの直前](http://127.0.0.1:43115/video/tidewire/?t=102.6)
@@ -59,9 +60,9 @@ node tools/browser-debug/check-double-take.mjs http://127.0.0.1:43115 /path/to/w
 [カタログ](catalog.mjs) の `review` に、重複しない英小文字・数字・ハイフンの `slug`、和英タイトル、作者、関連楽曲のパス、秒数、形式、テーマ4色、秒数と名前の組で表したチャプターを登録する。縦長の動画には `portrait: true` を付ける。空のチャプター配列も使える。全作品に `poster.webp` と `thumb.webp` を用意する。縦動画では余白用に `backdrop.webp` も用意する。「二度見」では全画面解除時にぼかしが消えるのを防ぐため、ポスターと同じフレームからぼかした背景を事前に生成する。
 
 - `mp4` は `movie.mp4` をHTMLのvideo要素で再生する。
-- `sunvox` は同一オリジンのWebGLプレイヤーを読み込み、`window.movie` を介して音声時計、再生、シーク、音量、画質、後片付けを親アプリに公開する。TIDEWIREの[アダプター](../generated/recipes/video/tidewire/adapter.js)と「二度見」の[実装](../generated/recipes/video/double-take/player.js)がこの契約を使う。映像の必須ファイルは `files` で指定し、省略時はTIDEWIREの分割形式を想定する。
+- `sunvox` は同一オリジンのWebGLプレイヤーを読み込み、`window.movie` を介して音声時計、再生、シーク、音量、画質、後片付けを親アプリに公開する。TIDEWIREの[アダプター](../generated/recipes/video/tidewire/adapter.js)と「二度見」の[実装](../generated/recipes/video/double-take/player.js)がこの契約を使う。`index.html` と画像以外の必須ファイルを `files` に列挙する。
 
-動画ごとのHTMLを手で書く必要はない。[Viteプラグイン](../tools/video-pages.mjs) が静的な `/video/<slug>/index.html` を生成する。既定の `npm run build` は `published` のみ参照する。公開作品がないときは音楽側から動画への導線も非表示になる。
+[レシピ](../generated/recipes/video/) と検証用のマニフェストを作品ごとに追加する。動画ページのHTMLは自動で生成される。[Viteプラグイン](../tools/video-pages.mjs) が静的な `/video/<slug>/index.html` を生成する。既定の `npm run build` は `published` のみ参照する。公開作品がないときは音楽側から動画への導線も非表示になる。
 
 ## 公開の境界
 
