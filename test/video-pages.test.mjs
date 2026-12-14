@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { published, review } from "../video/catalog.mjs";
-import { clock, matchVideo, mediaPath, startTime, videoPath } from "../video/routes.js";
+import { clock, matchVideo, mediaPath, nextVideoIndex, startTime, videoPath } from "../video/routes.js";
 import { validateVideos, videoPages } from "../tools/video-pages.mjs";
 
 test("video slugs support direct access with or without trailing slashes", () => {
@@ -16,6 +16,20 @@ test("video slugs support direct access with or without trailing slashes", () =>
   }
   assert.equal(matchVideo("/video/missing/", review), undefined);
   assert.equal(matchVideo("/video/", []), undefined);
+});
+
+test("repeat overrides autoplay and wraps even a one-video playlist", () => {
+  assert.equal(nextVideoIndex(0, 2, "off", false), null);
+  assert.equal(nextVideoIndex(0, 2, "off", true), 1);
+  assert.equal(nextVideoIndex(1, 2, "off", true), null);
+  for (const auto of [false, true]) {
+    assert.equal(nextVideoIndex(0, 2, "all", auto), 1);
+    assert.equal(nextVideoIndex(1, 2, "all", auto), 0);
+    assert.equal(nextVideoIndex(0, 2, "one", auto), 0);
+    assert.equal(nextVideoIndex(1, 2, "one", auto), 1);
+    assert.equal(nextVideoIndex(0, 1, "all", auto), 0);
+    assert.equal(nextVideoIndex(0, 0, "all", auto), null);
+  }
 });
 
 test("video catalog rejects unsafe paths, collisions and incorrect chapter order", () => {

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
+import { checkVideoLoops } from "./check-video-loops.mjs";
 
 const site = process.argv[2] || "http://127.0.0.1:4173";
 const output = "var/video-preview/checks";
@@ -172,6 +173,7 @@ try {
   await page.locator(".playlist a").first().click();
   await page.waitForURL(site + "/video/tidewire/");
   assert.equal(await page.locator(".actions a").getAttribute("href"), "/#file=generated/music/tidewire.sunvox");
+  await checkVideoLoops(page, site, shot);
   assert.deepEqual(errors, []);
   console.log("Responsive layout, reduced motion and console checks OK");
 } finally {
