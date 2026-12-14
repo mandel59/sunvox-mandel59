@@ -173,15 +173,9 @@ void openSea(){
       if(i%3==1)star({x,y},r*2,cream);
       else ring({x,y},r,2.1f,gold);
     }
-    Voyager whale{{2144-171*a,867-f*498-197*sinf(.47f*a-2.76f)-58*ss(6,9,a)},1.24f+.17f*sinf(a*.33f),.20f-.26f*ss(8,14,a),1.91f*a};
+    Voyager whale{{2144-171*a,867-f*498-197*sinf(.47f*a-2.76f)-102*ss(6,9,a)},1.24f+.17f*sinf(a*.33f),.20f-.26f*ss(8,14,a),1.91f*a};
     whale.stream();whale.draw();
     flock(a*.105f,282,46,17);
-    if(a>6){
-      F q=ss(6,8,a);
-      F level=mix(horizon+48,horizon-58,q);
-      viaduct(a*121,level,385,.85f,false);
-      train((a-8)*393,level,.34,5);
-    }
   }else{
     Voyager whale{{225-a*130,285+61*sinf(a*.83f)},1.62f,.038f,sinf(a)*.38f+1.73f*a};
     whale.stream();whale.draw();
@@ -190,4 +184,12 @@ void openSea(){
     train(490+a*247,687,.67,4);
   }
 }
-
+void seaBridge(){
+  // A foreground span enters below the frame during the turn out to sea.
+  // Keep it in front of the water layer and fixed before the breach.
+  F a=t-64;
+  F level=860+269*(1-ss(3,5.83f,a));
+  if(level>1100)return;
+  viaduct(a*121,level,415,1.03f,false);
+  train((a-8)*442,level,.39f,5);
+}

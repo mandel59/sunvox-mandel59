@@ -125,21 +125,26 @@ struct Passage {
   const F h=2.12f+.012f*sinf(t*2*pi);
   const F turn=ss(47,51,t)*ss(61,56,t);
   const F rise=ss(55,64,t);
-  const F bend=ss(62.8f,66,t);
+  const F bend=ss(62.8f,66,t),pitch=ss(61.5f,64,t);
+  const F level=mix(548,horizon-11,pitch);
   const F seaward=ss(65.92f,67.96f,t);
   P origin(F z)const{
     F f=z/(z+16),lean=turn*219*sinf((t-47)*.67f+.58f);
-    return {960+f*(lean+345*bend*(.86f+.36f*sinf(.052f*z)))+3*sinf(t*3.37f),
-            548+f*(turn*29*sinf(t*.79f)-84*bend)+2*sinf(t*2.13f)};
+    return {960+f*(lean+bend*(316+178*ss(31,92,z)))+3*sinf(t*3.37f),
+            level+f*turn*29*sinf(t*.79f)+2*sinf(t*2.13f)};
   }
+  F visibility(F z)const{return 1-pitch*ss(59,109,z);}
   P q(F x,F y,F z)const{
     P p=origin(z)+P{x+5.35f*seaward,h+1.2f*seaward-y}*(focal/z);
+    // Carry both rails and gantries to one point in the sunrise. Only
+    // change distant geometry after the tunnel, never the near wall.
+    if(z>59 && t>61.5f) p=mix(P{961+507*bend,level},p,visibility(z));
     if(seaward==0)return p;
     // Ease out over the water, looking left of the curving viaduct.
     // Project the yaw before clipping so the near posts leave the frame first.
     F angle=.739f*seaward,c=cosf(angle),s=sinf(angle),nx=(p.x-960)/focal;
     F w=max(.36f,c-nx*s);
-    return {960+focal*(nx*c+s)/w,548+(p.y-548)/w};
+    return {960+focal*(nx*c+s)/w,level+(p.y-level)/w};
   }
   P roof(F angle,F z,F radius=R)const{
     return q(radius*cosf(angle),R-radius*sinf(angle),z);
@@ -251,7 +256,7 @@ struct Passage {
     if(j%4==0)star(p,.182f*s,gold);
   }
   void strip(F x,F width,F y,F a,F b,C c)const{
-    quad(q(x-width/2,y,a),q(x+width/2,y,a),q(x+width/2,y,b),q(x-width/2,y,b),c);
+    quad(q(x-width/2,y,a),q(x+width/2,y,a),q(x+width/2,y,b),q(x-width/2,y,b),c*visibility((a+b)*.5f));
   }
   void route()const{
     F pass=(t-44)*velocity;
@@ -271,7 +276,7 @@ struct Passage {
       F z=i*.625f-mod(pass,.625f);
       if(z<1.35)continue;
       strip(0,2.91f,.021f,z-.23f,z,plum);
-      line(q(-1.46,.024f,z),q(1.46,.024f,z),14.f/z,iris*.8f);
+      line(q(-1.46,.024f,z),q(1.46,.024f,z),14.f/z,iris*(.8f*visibility(z)));
       for(int k:{-1,1})strip(k*.78,.40f,.039,z-.207,z-.032,ink);
     }
     for(int i=155;i>=0;i--){
@@ -284,30 +289,31 @@ struct Passage {
         strip(k*.79f,.133f,.105,a,b,rail);
         strip(k*.74f,.034f,.127,a,b,mix(rose,cream,.49f+.48f*rise));
         if(outside>.01f){
-          line(q(k*2.61,.82,a),q(k*2.61,.82,b),51/a,dark*outside,51/b);
-          line(q(k*2.61,.87,a),q(k*2.61,.87,b),12/a,peach*outside,12/b);
+          line(q(k*2.61,.82,a),q(k*2.61,.82,b),51/a,dark*(outside*visibility(z)),51/b);
+          line(q(k*2.61,.87,a),q(k*2.61,.87,b),12/a,peach*(outside*visibility(z)),12/b);
         }
       }
-      if(z<69)line(q(0,5.54,a),q(0,5.54,b),.019f*focal/a,ink,.019f*focal/b);
+      if(z<90)line(q(0,5.54,a),q(0,5.54,b),.019f*focal/a,ink*ss(90,62,z),.019f*focal/b);
     }
     for(int i=0;i<54;i++){
       F z=i*2.0f-mod(pass,2);
       if(z>1.04f&&(z<start||z>end)){
         for(int k:{-1,1}){
-          line(q(k*2.59f,0,z),q(k*2.59f,.9,z),65/z,dark);
-          dot(q(k*2.59f,.88,z),36/z,cream);
+          line(q(k*2.59f,0,z),q(k*2.59f,.9,z),65/z,dark*visibility(z));
+          dot(q(k*2.59f,.88,z),36/z,cream*visibility(z));
         }
       }
     }
     for(int j=9;j>=1;j--){
       F z=end+j*12;
-      if(z<=clipZ||z>100)continue;
+      if(z<=clipZ||z>109)continue;
+      C post=plum*(visibility(z)*ss(109,93,z));
       for(int k:{-1,1}){
-        line(q(k*2.77f,0,z),q(k*2.77f,6.09f,z),137/z,plum);
-        line(q(k*2.77f,5.02f,z),q(k*1.9f,5.85f,z),72/z,plum);
-        star(q(k*2.77f,6.14f,z),195/z,gold);
+        line(q(k*2.77f,0,z),q(k*2.77f,6.09f,z),137/z,post);
+        line(q(k*2.77f,5.02f,z),q(k*1.9f,5.85f,z),72/z,post);
+        star(q(k*2.77f,6.14f,z),195/z,gold*post.a);
       }
-      line(q(-3.1f,5.88f,z),q(3.1f,5.88f,z),125/z,plum);
+      line(q(-3.1f,5.88f,z),q(3.1f,5.88f,z),125/z,post);
     }
   }
   void afterimage()const{

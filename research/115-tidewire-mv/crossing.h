@@ -15,13 +15,21 @@ struct Crossing {
       roll=tau*ss(.18,3.94,u)-.09*sinf(1.61*u);
       lift=157*sinf(u*.88)*ss(4,2,u);
     }
-    if(run){roll*=1.46;lift=204*sinf(u*.96);}
+    if(chase)roll=-.105f*sinf(.034f*dist+.18f);
+    if(run){roll*=1.46;lift=173*sinf(u*.96);}
   }
   P center(F z)const{
+    if(chase)return project(track(z),eye);
     F f=z/(z+30);
     return {960+bend*(f+.45f*sinf(z*.045f)*f)+44*sinf(z*.08f)*f,vanish+lift*f};
   }
   P point(F x,F y,F z)const{
+    if(chase){
+      P p=project(track(z)+P{x,0},y);
+      if(z<=104)return p;
+      // Let the visible bridge tend to its tangent at the far end.
+      return mix(p,project(track(119),1.28f),ss(104,122,z));
+    }
     F a=roll*(1-.19f*ss(1,48,z)*sinf(u*1.35f));
     return center(z)+P{x*cosf(a)-(eye-y)*sinf(a),x*sinf(a)+(eye-y)*cosf(a)}*(1020.f/z);
   }
@@ -33,46 +41,111 @@ struct Crossing {
   void rail(F x,F h,F width,F z,F b,C c){
     quad(point(x-width/2,h,z),point(x+width/2,h,z),point(x+width/2,h,b),point(x-width/2,h,b),c);
   }
+  // The plan of the chase is a fixed curve in world space. The camera
+  // travels along it, using the tangent at its current location as forward.
+  P track(F z)const{
+    F theta=.034f*dist+.18f;
+    return {-10.2f*(sinf(theta+.034f*z)-sinf(theta)-.034f*z*cosf(theta)),z};
+  }
+  P project(P p,F y)const{
+    F c=cosf(roll),s=sinf(roll);
+    return P{960,vanish}+P{p.x*c-(eye-y)*s,p.x*s+(eye-y)*c}*(1020/p.y);
+  }
+  // Find the next axle along the curve by chord length, not screen distance.
+  P advance(P a,F length)const{
+    F lo=a.y,hi=lo+length;
+    for(int i=0;i<16;i++){
+      F mid=.5f*(lo+hi);
+      if((track(mid)-a).len()<length)lo=mid;
+      else hi=mid;
+    }
+    return track((lo+hi)*.5f);
+  }
   void trainBack(){
-    F d=5.6f+u*1.84f+2.3f*cosf(u*.83f);
-    P p=point(0,1.92,d);
-    F s=1020/d;
-    auto q=[&](F x,F y){return p+P{x*cosf(roll)-y*sinf(roll),x*sinf(roll)+y*cosf(roll)}*s;};
-    auto box=[&](F x,F y,F w,F h,C c){quad(q(x,y),q(x+w,y),q(x+w,y+h),q(x,y+h),c);};
-    for(int j=28;j>=0;j--){
-      F z=d+j*2,b=z+2;
-      for(int k:{-1,1}){
-        F x=k*1.42f;
-        quad(point(x,.45,z),point(x,.45,b),point(x,3.42,b),point(x,3.42,z),violet);
-        quad(point(x,1.92,z+.17),point(x,1.92,b-.14),point(x,2.96,b-.14),point(x,2.96,z+.17),gold);
-        rail(x,3.43,.11,z,b,ink);
+    constexpr int count=5;
+    constexpr F axleSpan=10.8f, overhang=1.73f, length=axleSpan+overhang*2;
+    array<P,count> base,axis;
+    P bogie=track(9.64f+1.68f*u+.75f*sinf(u*.93f));
+    for(int i=0;i<count;i++){
+      P next=advance(bogie,axleSpan);
+      axis[i]=(next-bogie).unit();
+      base[i]=bogie-axis[i]*overhang;
+      bogie=advance(next,2*overhang+.51f);
+    }
+    for(int i=count-1;i>=0;i--){
+      P forward=axis[i],across={forward.y,-forward.x};
+      F scale=1020/base[i].y;
+      auto q=[&](F x,F h,F d=0){return project(base[i]+across*x+forward*d,h);};
+      auto deck=[&](F x,F w,F y,F a,F b,C c){
+        quad(q(x-w*.5f,y,a),q(x+w*.5f,y,a),q(x+w*.5f,y,b),q(x-w*.5f,y,b),c);
+      };
+      auto rear=[&](F x,F y,F w,F h,C c){
+        quad(q(x,y),q(x+w,y),q(x+w,y+h),q(x,y+h),c);
+      };
+      if(i+1<count){
+        P dir=axis[i+1],side={dir.y,-dir.x};
+        auto other=[&](F k,F y){return project(base[i+1]+side*k,y);};
+        for(int k:{-1,1})quad(q(k*.94,.6,length),other(k*.94,.6),other(k*.94,3.22),q(k*.94,3.22,length),ink);
+        quad(q(-.94,3.22,length),q(.94,3.22,length),other(.94,3.22),other(-.94,3.22),dark);
       }
-      rail(0,3.49,2.81,z,b,peach);
-      if(j%2==0)rail(0,3.66,1.41,z+.06,b-.04,plum);
-      if(j%8==0)rail(0,3.7,2.84,z,z+.18,dark);
+      deck(0,2.64f,.29,0,length,ink);
+      for(int k:{-1,1}){
+        F x=k*1.41f;
+        auto panel=[&](F a,F b,F bottom,F top,C c){
+          quad(q(x,bottom,a),q(x,bottom,b),q(x,top,b),q(x,top,a),c);
+        };
+        for(F a:{overhang,length-overhang})panel(a-.89f,a+.89f,.10,.69,ink);
+        panel(0,length,.44,3.45,dark);
+        panel(.05,length-.05,.55,1.82,iris);
+        panel(.05,length-.05,.60,.74,violet);
+        panel(.05,length-.05,1.35,1.45,gold);
+        panel(.05,length-.05,3.09,3.4,peach);
+        for(int n=0;n<4;n++){
+          F a=.32f+n*3.43f;
+          panel(a,a+1,.58,3.11,plum);
+          panel(a+.06f,a+.94f,.68,3,rose);
+          panel(a+.47f,a+.53f,.69,3,dark);
+          for(F d:{a+.11f,a+.58f})panel(d,d+.32f,1.96,2.88,gold);
+          for(F d:{a+1.17f,a+2.18f})panel(d,d+.90f,1.92,2.92,gold);
+        }
+        deck(x,.09f,3.47f,0,length,dark);
+      }
+      deck(0,2.76,3.48,0,length,peach);
+      deck(0,2.48,3.50f,.18f,length-.18f,cream);
+      for(F end:{4.6f,11.93f}){
+        deck(0,1.72f,3.59f,end-2.45f,end,plum);
+        deck(0,1.56f,3.65f,end-2.36f,end-.08f,iris);
+        for(int j=0;j<5;j++)deck(0,1.26f,3.67f,end-.35f-j*.39f,end-.22f-j*.39f,dark);
+      }
+      rear(-1.41,.43,2.82,2.99,ink);
+      rear(-1.29,.39,2.58,3.09,ink);
+      if(i) {
+        rear(-1.22,.68,2.44,2.57,plum);
+        rear(-.90,.64,1.8,2.53,ink);
+        continue;
+      }
+      rear(-1.32,.57,2.64,2.77,rose);
+      rear(-1.26,2.64,2.52,.76,cream);
+      rear(-1.31,1.53,2.62,1.63,dark);
+      rear(-1.32,1.31,2.64,.10,gold);
+      rear(-.43,.55,.86,2.66,ink);
+      rear(-.39,.59,.78,2.56,plum);
+      rear(-.31,1.63,.62,1.25,gold);
+      rear(-.29,1.71,.58,1.13,iris);
+      for(int k:{-1,1}){
+        F a=.88f*k;
+        rear(a-.35,1.65,.7,1.33,peach);rear(a-.31,1.69,.62,1.25,plum);
+        quad(q(a-.31,2.47),q(a+.31,2.91),q(a+.31,2.62),q(a-.31,2.18),iris);
+        line(q(a,2.47),q(a-.29,1.7),.024f*scale,ink);
+        P p=q(1.065f*k,.92f);
+        dot(p,.18f*scale,ink);dot(p,.127f*scale,C(0xe82e7c));
+        dot(p,.083f*scale,rose);dot(p,.044f*scale,pink);
+        ring(p,.148f*scale,.013f*scale,pink);
+      }
+      rear(-.37,3.18,.74,.22,ink);rear(-.26,3.26,.52,.064,pink);
+      rear(-.63,.22,1.26,.24,ink);rear(-.32,.29,.64,.079,iris);
+      star(q(0,1.05),scale*.177f,cream);
     }
-    box(-1.44,-1.47,2.88,3.06,ink);
-    box(-1.35,-1.61,2.70,3.32,ink);
-    box(-1.36,-1.45,2.72,2.86,rose);
-    box(-1.27,-1.52,2.54,1.7,cream);
-    box(-1.34,-1.3,2.68,1.80,dark);
-    box(-1.36,.65,2.72,.105,gold);
-    box(-.43,-1.34,.86,2.75,ink);
-    box(-.39,-1.27,.78,2.63,plum);
-    box(-.31,-.89,.62,1.33,gold);
-    box(-.29,-.86,.58,1.19,iris);
-    for(int k:{-1,1}){
-      F a=.88f*k;
-      box(a-.35,-1.08,.70,1.34,peach);box(a-.31,-1.04,.62,1.24,plum);
-      quad(q(a-.31,-.36),q(a+.31,-.94),q(a+.31,-.62),q(a-.31,-.04),rose);
-      line(q(a,-.7),q(a-.29,.20),4,ink);
-      dot(q(1.11*k,1.04),s*.178f,dark);dot(q(1.11*k,1.04),s*.11f,gold);
-      star(q(1.11*k,1.04),s*(.15f+.22f*hiss),cream);
-    }
-    box(-.36,-1.51,.72,.24,ink);
-    box(-.28,-1.44,.56,.084,pink);
-    box(-.6,1.54,1.2,.26,ink);box(-.3,1.62,.6,.09,rose);
-    star(q(0,.87),s*.21f,cream,spin);
   }
   void draw(){
     // Ground plane and the two railheads are continuous through the depth clips.
@@ -113,6 +186,7 @@ struct Crossing {
       F z=(i+1)*pitch-mod(dist,F(pitch)),a=max(1.06f,z-pitch),b=z;
       if(z<1.09f)continue;
       F s=1020/z,v=1020/a;
+      if(chase&&z>=122)continue;
       bool bridge=!chase;
       F top=bridge?5.68f:8.8f;
       auto beam=[&](P p,P q,F w,F w2,C color){line(p,q,w,color,w2);};
@@ -139,14 +213,16 @@ struct Crossing {
           beam(point(k*.21f,4.7,b),point(k*.21f,4.7,a),.018f*s,.018f*v,dark);
           beam(point(k*2.72f,2.08,b),point(k*2.72f,2.08,a),.028f*s,.028f*v,rose);
         }else{
-          line(point(x,-12,z),point(x,top,z),.16*s,iron);
+          iron=plum*ss(122,87,z);
+          line(point(k*2.48f,.08f,z),point(x,.08f,z),.24*s,iron);
+          line(point(x,0,z),point(x,top,z),.16*s,iron);
           line(point(x,top,z),point(k*1.91f,top,z),.12*s,iron);
           line(point(x,top-1,z),point(k*2.16f,top,z),.071*s,iron);
           beam(point(x,top,b),point(x,top,a),.022f*s,.022f*v,iron);
         }
         P lamp=point(k*3.11,bridge?3.83f:top-.35f,z);
-        dot(lamp,.24f*s,iron);dot(lamp,.15f*s,gold);
-        star(lamp,s*(.32f+.36f*bass),cream,roll,1.32);
+        dot(lamp,.24f*s,iron);dot(lamp,.15f*s,gold*iron.a);
+        star(lamp,s*(.32f+.36f*bass),cream*iron.a,roll,1.32);
       }
       if(bridge){
         line(point(-3.53,top,b),point(3.53,top,b),.43f*s,iron);

@@ -96,10 +96,12 @@ void foreground(){
   }
   if(portal()){
     Passage().draw();
+    if(t>=67)seaBridge();
   }else if(rails()){
     glints(t*15,horizon,1);Crossing().draw();
   }else if((t>=68&&t<80)||(t>=96&&t<104)){
     glints(t*17,horizon,1.79);
+    if(t<80)seaBridge();
   }else if(t<8||t>=104){
     F u=local;
     glints(u*26,742,1+1.3f*ss(106,106.12f,t));
