@@ -28,6 +28,7 @@ import "./styles.css";
 import Licenses from "./Licenses.jsx";
 import GenerationTools from "./GenerationTools.jsx";
 import { playLink, playPath, playerRoutes, readPlayUrl } from "./play-routes.js";
+import { musicCard, updateCard } from "./social-cards.js";
 
 const PROJECT_INDEX_PATH = "site-data/library.json";
 const SITE_DATA_UPDATE_EVENT = "sunvox-site-data:update";
@@ -316,6 +317,9 @@ function App() {
   const selected = cue && (cue.path ? projects.find((p) => p.path === cue.path) : first);
   const target = selected && cue.seconds < selected.duration ? cue : null;
   const player = usePlayer(projects, selected, target);
+  useEffect(() => {
+    if (projects.length) updateCard(musicCard(cue?.path ? selected : null));
+  }, [selected, cue?.path, projects.length]);
   useEffect(() => {
     let alive = true;
     async function refresh() {

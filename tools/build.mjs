@@ -1,8 +1,12 @@
-import { copyFile, cp, mkdir, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { build } from "vite";
 
 import { playerRoutes } from "../src/play-routes.js";
+import { musicCard } from "../src/social-cards.js";
+import { published, review } from "../video/catalog.mjs";
+import { cardPage } from "./social-html.mjs";
+import { writeCardImages } from "./social-images.mjs";
 import { playerFiles } from "./player-data.mjs";
 import { writeSiteData } from "./generate-site-data.mjs";
 
@@ -22,7 +26,8 @@ if (videoPreview) {
   await verifyVideoAssets();
 }
 const data = await writeSiteData();
-const routes = playerRoutes(data.projects.map((project) => project.path));
+const { projects } = data;
+playerRoutes(projects.map(project => project.path)); // Reject colliding URLs before writing cards.
 
 await build({
   configFile: resolve(root, "tools/vite.config.mjs"),
@@ -40,11 +45,14 @@ await Promise.all(
 await writeFile(resolve(outDir, "generated/manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 
 await Promise.all([...playerFiles(data)].map(([path, content]) => writeFile(resolve(outDir, path), content)));
-// Give every deep link a static entry on hosts without an SPA fallback.
-await Promise.all(["/play/", ...routes.keys()].map(async (route) => {
-  const dir = resolve(outDir, decodeURIComponent(route.slice(1)));
+// Share crawlers do not run the player. Give each route its own initial head.
+const shell = await readFile(resolve(outDir, "index.html"), "utf8");
+await writeFile(resolve(outDir, "index.html"), cardPage(shell, musicCard()));
+await Promise.all([musicCard(), ...projects.map(musicCard)].map(async card => {
+  const dir = resolve(outDir, decodeURIComponent(card.path.slice(1)));
   await mkdir(dir, { recursive: true });
-  await copyFile(resolve(outDir, "index.html"), resolve(dir, "index.html"));
+  await writeFile(resolve(dir, "index.html"), cardPage(shell, card));
 }));
+await writeCardImages(outDir, projects, videoPreview ? review : published);
 await compressSunVoxAssets(outDir);
 await writeFile(resolve(outDir, "_headers"), "/*\n  Cross-Origin-Opener-Policy: same-origin\n  Cross-Origin-Embedder-Policy: require-corp\n");

@@ -2,6 +2,8 @@ import { resolve } from "node:path";
 import { existsSync } from "node:fs";
 import { published, review } from "../video/catalog.mjs";
 import { withVideoNote } from "./video-notes.mjs";
+import { videoCard } from "../src/social-cards.js";
+import { cardPage } from "./social-html.mjs";
 import { matchVideo, mediaPath, videoPath } from "../video/routes.js";
 
 export function validateVideos(videos) {
@@ -100,8 +102,13 @@ export function videoPages(root) {
     generateBundle(_, bundle) {
       const page = bundle["video/index.html"];
       if (!page) throw new Error("Video player entry was not built");
+      const shell = page.source;
+      page.source = cardPage(shell, videoCard());
       for (const video of videos) {
-        this.emitFile({ type: "asset", fileName: videoPath(video).slice(1) + "index.html", source: page.source });
+        this.emitFile({
+          type: "asset", fileName: videoPath(video).slice(1) + "index.html",
+          source: cardPage(shell, videoCard(video)),
+        });
       }
     },
   };

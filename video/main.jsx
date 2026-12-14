@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { clock, matchVideo, mediaPath, nextVideoIndex, startTime, videoPath } from "./routes.js";
 import { playPath } from "../src/play-routes.js";
+import { updateCard, videoCard } from "../src/social-cards.js";
 import { usePlayback } from "./usePlayback.js";
 import Surface from "./Surface.jsx";
 import PlayerInfo from "./PlayerInfo.jsx";
@@ -102,6 +103,7 @@ function Playlist({ video, select, auto, repeat, update, playing }) {
         if (item !== video) select(item);
         else if (location.pathname !== videoPath(item)) {
           history.replaceState(null, "", videoPath(item) + location.search);
+          updateCard(videoCard(item));
         }
       }}>
       <div className="thumb">
@@ -180,8 +182,9 @@ function App() {
     return () => window.removeEventListener("popstate", change);
   }, []);
   useEffect(() => {
-    document.title = (video ? video.title + " / " + video.subtitle + " — " : "") + "Ryusei Video";
-  }, [video]);
+    const home = /^\/video\/(?:index\.html)?$/.test(location.pathname);
+    updateCard(videoCard(home ? null : video));
+  }, [route]);
   useEffect(() => {
     if (theme) document.querySelector('meta[name="theme-color"]').content = theme.background;
   }, [theme]);

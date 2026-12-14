@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { imagePath, metadata, musicCard, videoCard } from "../src/social-cards.js";
+import { cardPage } from "../tools/social-html.mjs";
+import { review } from "../video/catalog.mjs";
+
+const shell = '<html><head><title>Player</title></head><body><div id="app-root"></div></body></html>';
+
+test("each track, instrument and video has its own absolute social metadata", () => {
+  const track = musicCard({ path: "generated/music/tidewire.sunvox", title: "TIDEWIRE", duration: 116 });
+  const synth = musicCard({ path: "instruments/A B.sunsynth", title: "A B", type: "synth" });
+  const film = videoCard(review.find(v => v.slug === "tidewire"));
+  const cards = [musicCard(), track, synth, videoCard(), film];
+  assert.equal(new Set(cards.map(imagePath)).size, cards.length);
+  assert.equal(metadata(track).tags["music:duration"], "116");
+  assert.equal(metadata(film).tags["video:duration"], "116");
+  assert.equal(metadata(synth).tags["music:duration"], undefined);
+  for (const card of cards) {
+    const { url, tags } = metadata(card);
+    assert.equal(url, "https://sunvox-projects.ryusei.dev" + card.path);
+    assert.equal(tags["og:url"], url);
+    assert.equal(tags["og:image"], tags["twitter:image"]);
+    assert.equal(tags["twitter:card"], "summary_large_image");
+    assert.equal(tags["og:image:width"], "1200");
+    assert.match(tags["og:image"], /^https:\/\/sunvox-projects\.ryusei\.dev\/cards\/.+\.jpg$/);
+    const html = cardPage(shell, card);
+    assert.ok(html.includes(`<link rel="canonical" href="${url}">`));
+    assert.equal((html.match(/<title>/g) || []).length, 1);
+    assert.ok(html.includes('property="og:title"') && html.includes('name="twitter:title"'));
+  }
+});
+
+test("escape titles and keep local preview inputs out of public URLs", () => {
+  const path = "music/雪.sunvox";
+  const title = '雪 & "風" </title><script>alert(1)</script> $&';
+  const html = cardPage(shell, musicCard({ title, path, duration: 9 }));
+  assert.ok(!html.includes("<script>"));
+  assert.ok(html.includes("雪 &amp; &quot;風&quot;"));
+  assert.ok(html.includes("/play/%E9%9B%AA/"));
+  assert.deepEqual(musicCard({ path: "var/unreleased.sunvox", title }), musicCard());
+});
