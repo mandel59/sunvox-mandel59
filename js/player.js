@@ -52,5 +52,13 @@ window.loadAndPlay = async (url, seconds) => {
   try { await window.setMasterVolume(player.getMasterVolume()); } catch { /* non-fatal */ }
   return result;
 };
-window.addEventListener("beforeunload", () => player.dispose());
+// Back/forward cache restores this document, including the original player.
+window.addEventListener("pagehide", (event) => {
+  if (!event.persisted) {
+    player.dispose();
+    return;
+  }
+  // Keep the position, but wait for the user to resume after going back.
+  void player.pauseProject().catch((error) => console.warn("Could not pause SunVox", error));
+});
 updateStatus("Ready");

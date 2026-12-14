@@ -12,6 +12,7 @@ const output = "var/video-preview/checks";
 await mkdir(output, { recursive: true });
 const edge = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const browser = await chromium.launch({
+  ignoreDefaultArgs: ["--disable-back-forward-cache"],
   executablePath: process.env.TEST_BROWSER || (existsSync(edge) ? edge : undefined),
 });
 const errors = [];
@@ -241,6 +242,23 @@ try {
   await music.click();
   await page.waitForURL(site + "/play/tidewire/");
   await page.locator('.project-button[aria-current="true"] .project-path', { hasText: "generated/music/tidewire.sunvox" }).waitFor({ state: "attached" });
+  // Back may restore the old document with its original SunVox player.
+  await page.evaluate(() => {
+    window.addEventListener("pageshow", e => { window.restoredMusic = e.persisted; }, { once: true });
+  });
+  await page.locator(".topbar .video-link").click();
+  await ready();
+  await page.evaluate(() => history.back());
+  // A restored document receives pageshow without a second load event.
+  await page.locator(".transport .primary").waitFor();
+  assert.equal(page.url(), site + "/play/tidewire/");
+  await page.locator(".transport .primary").click();
+  await page.waitForFunction(() => document.querySelector('[role="alert"]') ||
+    (window.getPlayerState().isPlaying && document.querySelector(".progress input").valueAsNumber > .25));
+  assert.equal(await page.locator('[role="alert"]').count(), 0, "music should play after browser Back");
+  assert.equal(await page.evaluate(() => window.getPlayerState().loadedPath), "generated/music/tidewire.sunvox");
+  await page.locator(".transport .stop").click();
+  console.log("Music plays after returning from video", await page.evaluate(() => window.restoredMusic ? "(BFCache)" : "(reload)"));
   await page.goto(site + "/video/double-take/");
   await ready();
   assert.equal(await music.getAttribute("href"), "/play/double-take-15s/");

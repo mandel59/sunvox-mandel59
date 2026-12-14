@@ -246,6 +246,19 @@ test("MessagePort uses project buffering through preloads and notes, then its ow
   assert.equal(starts().at(-1).bufferFrames, undefined, "instrument-only output uses the interactive default");
 });
 
+test("pausing during initialization cancels the pending start without disposing the player", async t => {
+  const { requests } = browser(t);
+  const player = createSunVoxPlayer(options);
+  t.after(() => player.dispose());
+  const pending = player.loadAndPlay("song.sunvox");
+  await player.pauseProject();
+  assert.deepEqual(await pending, { cancelled: true });
+  assert.equal(player.getPlayerState().isPlaying, false);
+  assert.deepEqual(requests, []);
+  await player.loadAndPlay("song.sunvox");
+  assert.equal(player.getPlayerState().isPlaying, true);
+});
+
 test("pause and resume keep the same loaded project and stop clears paused state", async (t) => {
   const { workers, requests } = browser(t);
   const player = createSunVoxPlayer(options);

@@ -252,6 +252,8 @@ export function createSunVoxPlayer(options = {}) {
       });
     },
     pauseProject() {
+      // A pending load must not start playback after a pause or history navigation.
+      ++loadSerial;
       return enqueue(async () => {
         if (!state.isPlaying) return;
         checked(await engine.sv_pause(project.slot), "sv_pause");
