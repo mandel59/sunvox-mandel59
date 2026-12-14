@@ -319,6 +319,8 @@ struct Passage {
         dot(q(x,DawnBridge::handrail,z),20/z,pink*fade);
       }
     }
+  }
+  void bridgeMasts()const{
     // First pair half a span beyond the portal. Leave the sky open.
     for(int j=4;j>=0;j--){
       F z=end+(j+.5f)*DawnBridge::span;
@@ -371,10 +373,12 @@ struct Passage {
   }
   void draw()const{
     glints(t>=56?t*17:t*21,horizon,t>=56?seaGlints():.8f);
+    // The masts are seaward of the portal and outside the bridge railings.
+    // Draw them behind both, so the masonry clips the fixtures as we emerge.
+    bridgeMasts();
     if(start>clipZ) slope();
     else if(t<56)rect(0,0,1920,1080,ink);
     if(end>clipZ){
-      // The distant sea is visible only where the arch ends. No circular wipe.
       if(t>=56)rect(0,0,1920,1080,ink*ss(59,56,t));
       for(int j=32;j>=1;j--)lining(start+bay*j,j);
     }

@@ -86,6 +86,49 @@ const cover=front(5280);
 assert.ok(vertex(cover,-80,0)&&vertex(cover,2000,1080),'cut at 1:28 is exposed');
 console.log('Distant trusses and chase transition OK');
 
+// The exit arch obscures the first pair of lamps until the train draws near.
+// Test final visibility, even when a light straddles the curved inner lip.
+function tunnelCovers(v,i,x,y){
+  for(;i+23<v.length;i+=24){
+    // The light's own gold centre and cream glint are not occluders.
+    if(v[i+2]>.999||v[i+5]<.999||v[i+13]<.999||v[i+21]<.999)continue;
+    const ax=v[i]-x,ay=v[i+1]-y,bx=v[i+8]-x,by=v[i+9]-y,cx=v[i+16]-x,cy=v[i+17]-y;
+    const a=ax*by-ay*bx,b=bx*cy-by*cx,c=cx*ay-cy*ax;
+    if((a>=0&&b>=0&&c>=0||a<=0&&b<=0&&c<=0)&&Math.abs(a+b+c)>1e-5)return true;
+  }
+  return false;
+}
+let hidden=0,visible=0;
+for(let f=59*60;f<=62.8*60;f++){
+  const v=front(f),t=f/60,exit=3.35+8*(64-t),z=exit+12;
+  const eye=2.12+.012*Math.sin(2*Math.PI*t);
+  const offset=3.11*1060/z;
+  const fTurn=Math.max(0,(61-t)/5);
+  const turn=fTurn*fTurn*(3-2*fTurn);
+  const lean=219*turn*Math.sin((t-47)*.67+.58);
+  const center=960+3*Math.sin(3.37*t)+z/(z+16)*lean;
+  const shift=(z/(z+16)-exit/(exit+16))*exit/1060;
+  for(const side of [-1,1]){
+    const expected=center+side*offset;
+    let lamp=-1;
+    for(let i=0;i+23<v.length;i+=24){
+      if(near(v[i],expected)&&near(v[i+8]-v[i],.15*1060/z)&&near(v[i+9],v[i+1])&&
+         near(v[i+2]*255,255)&&near(v[i+3]*255,231)&&near(v[i+4]*255,147)){lamp=i;break}
+    }
+    assert.ok(lamp>=0,'missing bridge lamp at '+f);
+    // The last rib has an inner radius of .938 times the bore radius.
+    // Ignore only the sub-pixel tolerance at the polygonal edge.
+    const d=Math.hypot(side*3.11*exit/z+shift*lean,
+                       (eye-8.45)*exit/z-(eye-3.25)+shift*turn*29*Math.sin(t*.79));
+    if(Math.abs(d-.938*3.25)<.01)continue;
+    const occluded=d>.938*3.25;
+    assert.equal(tunnelCovers(v,lamp+24,v[lamp],v[lamp+1]),occluded,'bridge lamp at '+f+' side '+side);
+    if(occluded)hidden++;else visible++;
+  }
+}
+assert.ok(hidden&&visible);
+console.log('Bridge lamps behind vault:',hidden,'visible through exit:',visible);
+
 // Track the same 8.8 m masts in the portal, cab, broadside and eye shots.
 // The eye projection reverses x and only bends y, preserving vertical lengths.
 function morningBridge(v,side){
