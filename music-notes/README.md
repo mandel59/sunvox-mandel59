@@ -51,11 +51,11 @@ projects:
 曲と秒数を組にして指定します。同じ記事を別の版で読んでも、同じ演奏箇所を聴けます。
 
 ```md
-[フル版 0:30](https://sunvox-projects.ryusei.dev/#file=generated/music/double-take.sunvox&t=30)
-[15秒版 0:00](https://sunvox-projects.ryusei.dev/#file=generated/music/double-take-15s.sunvox&t=0)
+[フル版 0:30](https://sunvox-projects.ryusei.dev/play/double-take/?t=30)
+[15秒版 0:00](https://sunvox-projects.ryusei.dev/play/double-take-15s/?t=0)
 ```
 
-`file` は先頭の `projects` にあるパス、`t` は曲頭からの秒数です。リンクの表示にも版と時刻を含めてください。プレイヤー内では押すとその曲の指定位置から再生します。URLを直接開いたときは再生ボタンを押すまで音は出ません。通常の時刻表記や太字は操作になりません。
+`/play/` に続く名前は先頭の `projects` にある曲のファイル名から拡張子を除いたものです。`t` は曲頭からの秒数です。リンクの表示にも版と時刻を含めてください。プレイヤー内では押すとその曲の指定位置から再生します。URLを直接開いたときは再生ボタンを押すまで音は出ません。通常の時刻表記や太字は操作になりません。
 
 ## 生成・制作ツール
 

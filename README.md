@@ -1,5 +1,14 @@
 # SunVox files
 
+## Player links
+
+The library lives at `/play/`. Songs use paths such as `/play/tidewire/`,
+with optional cue times in seconds, for example `/play/tidewire/?t=104`.
+Instrument URLs use `/play/instruments/mandel59-supersaw/`. The player
+replaces old `#file=` links in browser history and preserves preview queries.
+The build writes a static entry for every catalog item and rejects conflicting
+paths. Downloadable files retain their original paths.
+
 ## Music production notes
 
 Read [二度見 / DOUBLE TAKE](music-notes/double-take.md) or use the

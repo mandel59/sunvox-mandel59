@@ -20,8 +20,8 @@ projects:
 そこで先に、サビを8小節、長さを15秒と決めた。
 4拍子の8小節は32拍。32拍を15秒で演奏すると、ちょうど128 BPMになる。
 
-[フル版 0:30](https://sunvox-projects.ryusei.dev/#file=generated/music/double-take.sunvox&t=30) から [フル版 0:45](https://sunvox-projects.ryusei.dev/#file=generated/music/double-take.sunvox&t=45) までがその8小節だ。
-[15秒版 0:00](https://sunvox-projects.ryusei.dev/#file=generated/music/double-take-15s.sunvox&t=0) では、譜面の `Double` と `Take` をそのまま曲頭に移した。
+[フル版 0:30](https://sunvox-projects.ryusei.dev/play/double-take/?t=30) から [フル版 0:45](https://sunvox-projects.ryusei.dev/play/double-take/?t=45) までがその8小節だ。
+[15秒版 0:00](https://sunvox-projects.ryusei.dev/play/double-take-15s/?t=0) では、譜面の `Double` と `Take` をそのまま曲頭に移した。
 フル版の冒頭では二音を聴かせてからキックを入れ、短い版では一音目からキックを重ねた。
 同じ二音でも、片方は呼びかけになり、もう片方は踊り出す合図になる。
 
@@ -43,9 +43,9 @@ projects:
 ## 二度目のサビの前で音を引く
 
 初稿を通して聴くと、サビに向かってドラムを増やす展開が二度続き、後半の行き先が早くわかってしまった。
-そこで [フル版 1:15](https://sunvox-projects.ryusei.dev/#file=generated/music/double-take.sunvox&t=75) からの4小節ではキックを最初と最後の小節の頭だけに絞り、笛のフレーズを前に出した。
+そこで [フル版 1:15](https://sunvox-projects.ryusei.dev/play/double-take/?t=75) からの4小節ではキックを最初と最後の小節の頭だけに絞り、笛のフレーズを前に出した。
 
-[フル版 1:30](https://sunvox-projects.ryusei.dev/#file=generated/music/double-take.sunvox&t=90) の直前には、ドラムの連打を半小節で切る。
+[フル版 1:30](https://sunvox-projects.ryusei.dev/play/double-take/?t=90) の直前には、ドラムの連打を半小節で切る。
 空いたところで巻き戻し音が落ちていき、シャッターが二度鳴る。
 そこへ冒頭のミが戻り、今度はベルの分散和音と、主旋律の下を動く笛が加わる。
 
@@ -54,7 +54,7 @@ projects:
 15秒版の最後の1拍は巻き戻し音。頭に戻ると、またシャッターが鳴る。
 動画用の音源はSunVoxで3周再生し、前の周の残響が頭に残る2周目を使った。
 
-[フル版 2:00](https://sunvox-projects.ryusei.dev/#file=generated/music/double-take.sunvox&t=120) に嬰ヘ短調の主音、ファ♯に着地する。
+[フル版 2:00](https://sunvox-projects.ryusei.dev/play/double-take/?t=120) に嬰ヘ短調の主音、ファ♯に着地する。
 最後はベルとシャッターで、最初の「二度」をもう一度だけ繰り返した。
 
 ## 二匹の猫も二度見する
