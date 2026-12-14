@@ -79,7 +79,7 @@
 
 ## ソースからの再現
 
-研究用ワークスペースの `research/115-tidewire-mv` またはZIP内の `source` から実行する。Node.js、wasm32対応のClangとwasm-ld、SunVox Lib 2.1.4dの入ったリポジトリを使う。実行ファイルがPATHにない場合は `TIDEWIRE_CLANG` と `TIDEWIRE_LD` で指定できる。テストには同リポジトリのPlaywrightとEdgeを使用。ブラウザーは `TEST_BROWSER` でも指定できる。
+研究用ワークスペースの `generated/recipes/video/tidewire` またはZIP内の `source` から実行する。Node.js、wasm32対応のClangとwasm-ld、SunVox Lib 2.1.4dの入ったリポジトリを使う。実行ファイルがPATHにない場合は `TIDEWIRE_CLANG` と `TIDEWIRE_LD` で指定できる。後者には `wasm-ld` のほか、汎用の `lld` も使える。テストには同リポジトリのPlaywrightとEdgeを使用。ブラウザーは `TEST_BROWSER` でも指定できる。
 
 ```powershell
 $root = Join-Path $HOME 'ws/sunvox-mandel59'

@@ -152,13 +152,13 @@
 
 ## 8　ローカルでの再現
 
-研究用ワークスペースの `research/115-tidewire-mv` を起点とする。生成済みの試写ページはそのまま開ける。テンプレートの `web-study/player.html` にはビルド時にGLSLを差し込む。
+研究用ワークスペースの `generated/recipes/video/tidewire` を起点とする。生成済みの試写ページはそのまま開ける。テンプレートの `web-study/player.html` にはビルド時にGLSLを差し込む。
 
 ```powershell
 $dest = Join-Path $env:TEMP 'tidewire-web-preview'
 node web-study/probe.mjs $dest
 # 別オリジンのHTTPテストも実行する場合、Playwrightの入ったディレクトリを渡す
-node web-study/probe.mjs $dest ../../tools/browser-debug
+node web-study/probe.mjs $dest ../../../../tools/browser-debug
 ```
 
 テストはループバック上に一時的な3つの配信元を作り、終了時に閉じる。WindowsではEdgeを優先し、必要なら環境変数 `TEST_BROWSER` でブラウザーの実行ファイルを指定できる。音源・実行ファイル・ユーザー情報は試写HTMLに含まれない。

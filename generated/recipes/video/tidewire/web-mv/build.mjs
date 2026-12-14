@@ -1,6 +1,6 @@
 // Local demo packager. The MV arrangement is an explicit input, not a site asset.
 import {readFile,writeFile,mkdir,readdir} from 'node:fs/promises';
-import {resolve,join,dirname} from 'node:path';
+import {resolve,join,dirname,basename} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
@@ -51,7 +51,9 @@ await Promise.all([
 ]);
 const obj=join(work,'scene.o'),sceneFile=join(split,'scene.wasm');
 execFileSync(process.env.TIDEWIRE_CLANG||'clang',['--target=wasm32-unknown-unknown','-std=c++17','-Os','-mbulk-memory','-ffast-math','-ffreestanding','-fno-exceptions','-fno-rtti','-nostdinc','-Wno-c++11-narrowing','-I'+work,'-I'+dirname(base),'-c',join(base,'scene.cpp'),'-o',obj],{stdio:'inherit'});
-execFileSync(process.env.TIDEWIRE_LD||'wasm-ld',['--no-entry','--strip-all','--export-memory','--initial-memory=16777216','--max-memory=16777216','-o',sceneFile,obj],{stdio:'inherit'});
+const linker=process.env.TIDEWIRE_LD||'wasm-ld';
+const flavor=/^lld(?:\.exe)?$/i.test(basename(linker))?['-flavor','wasm']:[];
+execFileSync(linker,[...flavor,'--no-entry','--strip-all','--export-memory','--initial-memory=16777216','--max-memory=16777216','-o',sceneFile,obj],{stdio:'inherit'});
 const scene=await readFile(sceneFile);
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const credits=licenses.map(([k,v])=>'<h3>'+esc(k)+'</h3><pre>'+esc(v)+'</pre>').join('');

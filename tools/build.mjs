@@ -11,7 +11,8 @@ import { compressSunVoxAssets } from "./compress-assets.mjs";
 const root = process.cwd();
 const videoPreview = process.argv.includes("--video-preview");
 const outDir = resolve(root, videoPreview ? "var/video-preview/dist" : "dist");
-const manifestDirectory = resolve(root, GENERATED_MANIFEST_DIRECTORY);
+// Neither private review manifests nor MV source belong in the static site.
+const excluded = new Set([resolve(root, GENERATED_MANIFEST_DIRECTORY), resolve(root, "generated/recipes/video")]);
 const staticDirectories = ["js", "music", "instruments", "generated", "sunvox", "sunvox_lib", "site-data"];
 
 const manifest = await buildGeneratedAssets({ ifMissing: true });
@@ -26,7 +27,7 @@ await Promise.all(
   staticDirectories.map((directory) =>
     cp(resolve(root, directory), resolve(outDir, directory), {
       recursive: true,
-      filter: (source) => source !== manifestDirectory,
+      filter: (source) => !excluded.has(source),
     }),
   ),
 );

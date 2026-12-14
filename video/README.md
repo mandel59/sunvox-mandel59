@@ -32,7 +32,7 @@ npm run video:preview -- --port 43115 --strictPort
 引数を省略した場合は現在のリポジトリの `var/` が入力。以下のローカル素材が必要になる。
 
 - `tidewire-mv/portal/sunvox-continuous/` の単体HTMLと `player/`。映像、SunVox Lib、音源は既存の分割版から取得。静止画は単体版のWebGL描画から取り出す。
-- [二度見](double-take/) はサイトの `generated/music/double-take-15s.sunvox` と `sunvox_lib/sunvox_lib/js/lib/` を共用する。試写版には音源のコピーや動画ファイルを追加しない。ポスターは実際のWebGL描画の1.3秒地点、サムネイルは既存の `src/double-take.jpg` から生成する。
+- [二度見](../generated/recipes/video/double-take/) はサイトの `generated/music/double-take-15s.sunvox` と `sunvox_lib/sunvox_lib/js/lib/` を共用する。試写版には音源のコピーや動画ファイルを追加しない。ポスターは実際のWebGL描画の1.3秒地点、サムネイルは既存の `src/double-take.jpg` から生成する。
 
 試写用素材は `var/video-preview/public/video-media/`、試写サイトは `var/video-preview/dist/` に置く。これらを本番サイトへ転送しない。開発中は `npm run video:dev` でコード変更を確認できる。映像コードを更新したときは試写用素材の準備も再実行する。
 
@@ -59,7 +59,7 @@ node tools/browser-debug/check-double-take.mjs http://127.0.0.1:43115 /path/to/w
 [カタログ](catalog.mjs) の `review` に、重複しない英小文字・数字・ハイフンの `slug`、和英タイトル、作者、関連楽曲のパス、秒数、形式、テーマ4色、秒数と名前の組で表したチャプターを登録する。縦長の動画には `portrait: true` を付ける。空のチャプター配列も使える。全作品に `poster.webp` と `thumb.webp` を用意する。縦動画では余白用に `backdrop.webp` も用意する。「二度見」では全画面解除時にぼかしが消えるのを防ぐため、ポスターと同じフレームからぼかした背景を事前に生成する。
 
 - `mp4` は `movie.mp4` をHTMLのvideo要素で再生する。
-- `sunvox` は同一オリジンのWebGLプレイヤーを読み込み、`window.movie` を介して音声時計、再生、シーク、音量、画質、後片付けを親アプリに公開する。TIDEWIREの[アダプター](tidewire-adapter.js)と「二度見」の[実装](double-take/player.js)がこの契約を使う。映像の必須ファイルは `files` で指定し、省略時はTIDEWIREの分割形式を想定する。
+- `sunvox` は同一オリジンのWebGLプレイヤーを読み込み、`window.movie` を介して音声時計、再生、シーク、音量、画質、後片付けを親アプリに公開する。TIDEWIREの[アダプター](../generated/recipes/video/tidewire/adapter.js)と「二度見」の[実装](../generated/recipes/video/double-take/player.js)がこの契約を使う。映像の必須ファイルは `files` で指定し、省略時はTIDEWIREの分割形式を想定する。
 
 動画ごとのHTMLを手で書く必要はない。[Viteプラグイン](../tools/video-pages.mjs) が静的な `/video/<slug>/index.html` を生成する。既定の `npm run build` は `published` のみ参照する。公開作品がないときは音楽側から動画への導線も非表示になる。
 

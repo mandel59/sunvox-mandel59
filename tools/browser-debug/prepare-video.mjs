@@ -17,7 +17,7 @@ if (!existsSync(resolve(doubleTake.project))) {
   throw new Error("Run npm run generated:build before preparing the video review");
 }
 const [html, adapter] = await Promise.all([
-  readFile(join(movie, "player/index.html"), "utf8"), readFile("video/tidewire-adapter.js", "utf8"),
+  readFile(join(movie, "player/index.html"), "utf8"), readFile("generated/recipes/video/tidewire/adapter.js", "utf8"),
 ]);
 if (!html.includes("function audiblePosition()") || !html.includes("</body>")) {
   throw new Error("Expected a split TIDEWIRE SunVox player");
@@ -28,7 +28,7 @@ await Promise.all([
     copyFile(join(movie, "player", file), join(tide, file))),
   writeFile(join(tide, "index.html"), html.replace("</body>", () => "<script>" + adapter + "</script></body>")),
   ...["index.html", ...doubleTake.files].map((file) =>
-    copyFile(join("video/double-take", file), join(take, file))),
+    copyFile(join("generated/recipes/video/double-take", file), join(take, file))),
 ]);
 
 const edge = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
