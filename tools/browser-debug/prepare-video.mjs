@@ -1,5 +1,6 @@
 // Only the local review build reads this folder. The main build never
 // scans var/ for music, videos, supporting files or candidate edits.
+import { review } from "../../video/catalog.mjs";
 import { chromium } from "playwright";
 import { existsSync } from "node:fs";
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
@@ -9,9 +10,12 @@ import { pathToFileURL } from "node:url";
 const sources = resolve(process.argv[2] ?? "var");
 const output = resolve("var/video-preview/public/video-media");
 const movie = join(sources, "tidewire-mv/portal/sunvox-continuous");
-const short = join(sources, "double-take/release/Double-Take-15s.mp4");
+const doubleTake = review.find((video) => video.slug === "double-take");
 const tide = join(output, "tidewire");
 const take = join(output, "double-take");
+if (!existsSync(resolve(doubleTake.project))) {
+  throw new Error("Run npm run generated:build before preparing the video review");
+}
 const [html, adapter] = await Promise.all([
   readFile(join(movie, "player/index.html"), "utf8"), readFile("video/tidewire-adapter.js", "utf8"),
 ]);
@@ -23,7 +27,8 @@ await Promise.all([
   ...["scene.wasm", "sound-worker.js", "sunvox.wasm", "portal.sunvox"].map((file) =>
     copyFile(join(movie, "player", file), join(tide, file))),
   writeFile(join(tide, "index.html"), html.replace("</body>", () => "<script>" + adapter + "</script></body>")),
-  copyFile(short, join(take, "movie.mp4")),
+  ...["index.html", ...doubleTake.files].map((file) =>
+    copyFile(join("video/double-take", file), join(take, file))),
 ]);
 
 const edge = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
@@ -46,28 +51,42 @@ try {
       return art.toDataURL("image/webp", 0.88);
     }, [time, width]));
   }
-  // Use one intercepted origin for canvas readback, including file:// sources.
+  // Render the same WebGL scene and meter as the player without loading video.
+  const staticFiles = new Map([
+    ["/", [join(take, "index.html"), "text/html"]],
+    ["/cover.jpg", [resolve("src/double-take.jpg"), "image/jpeg"]],
+    ["/generated/music/double-take-15s.sunvox", [resolve("generated/music/double-take-15s.sunvox"), "application/octet-stream"]],
+    ...["sunvox.wasm", "sunvox.js"].map((file) => {
+      const name = "sunvox_lib/sunvox_lib/js/lib/" + file;
+      return ["/" + name, [resolve(name), file.endsWith(".wasm") ? "application/wasm" : "text/javascript"]];
+    }),
+    ...doubleTake.files.map((file) => ["/" + file, [join(take, file), "text/javascript"]]),
+  ]);
   await page.route("http://media.test/**", (route) => {
-    const path = new URL(route.request().url()).pathname;
-    if (path === "/clip.mp4") return route.fulfill({ path: short, contentType: "video/mp4" });
-    if (path === "/cover.jpg") return route.fulfill({ path: resolve("src/double-take.jpg"), contentType: "image/jpeg" });
-    return route.fulfill({ contentType: "text/html", body: '<video muted src="/clip.mp4"></video><img src="/cover.jpg">' });
+    const entry = staticFiles.get(new URL(route.request().url()).pathname);
+    if (!entry) return route.fulfill({ status: 404 });
+    return route.fulfill({ path: entry[0], contentType: entry[1] });
   });
-  await page.goto("http://media.test/");
+  page.on("pageerror", (e) => console.error(e.message));
+  page.on("console", (m) => { if (m.type() === "error") console.error(m.text()); });
+  await page.goto("http://media.test/?surface");
+  await page.waitForFunction(() => window.movie);
   await save(join(take, "poster.webp"), await page.evaluate(async () => {
-    const movie = document.querySelector("video");
-    movie.muted = true;
+    const movie = window.movie;
+    if (movie.read().error) throw Error(movie.read().error);
+    movie.volume(0);
+    await movie.play();
+    if (movie.read().error) throw Error(movie.read().error);
     movie.pause();
-    if (movie.readyState < 1) await new Promise((ok, fail) => { movie.onloadedmetadata = ok; movie.onerror = fail; });
-    await new Promise((ok, fail) => { movie.onseeked = ok; movie.onerror = fail; movie.currentTime = 1.3; });
-    const canvas = document.createElement("canvas");
-    canvas.width = movie.videoWidth;
-    canvas.height = movie.videoHeight;
-    canvas.getContext("2d").drawImage(movie, 0, 0);
-    return canvas.toDataURL("image/webp", 0.93);
+    movie.setQuality("1080");
+    movie.seek(1.3);
+    const still = document.querySelector("#art").toDataURL("image/webp", 0.93);
+    movie.dispose();
+    return still;
   }));
   await save(join(take, "thumb.webp"), await page.evaluate(async () => {
-    const cover = document.querySelector("img");
+    const cover = new Image();
+    cover.src = "/cover.jpg";
     await cover.decode();
     const canvas = document.createElement("canvas");
     canvas.width = 512;

@@ -62,7 +62,7 @@ export function videoPages(root) {
       for (const video of videos) {
         const media = resolve(publicDir, "video-media", video.slug);
         const required = video.kind === "sunvox"
-          ? ["index.html", "portal.sunvox", "scene.wasm", "sunvox.wasm", "sound-worker.js"]
+          ? ["index.html", ...(video.files ?? ["portal.sunvox", "scene.wasm", "sunvox.wasm", "sound-worker.js"])]
           : ["movie.mp4"];
         for (const file of [...required, "poster.webp", "thumb.webp"]) {
           if (!existsSync(resolve(media, file))) throw new Error("Missing video asset: " + video.slug + "/" + file);

@@ -95,6 +95,16 @@ article, aside { min-width: 0; }
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border: none;
 }
 .surface :is(video, iframe, .poster) { display: block; pointer-events: none; }
+/* Keep the frame inside the 9:16 image so opaque iframe backgrounds
+   cannot cover the blurred side panels of the player. */
+.surface.portrait { container-type: size; }
+.surface.portrait iframe {
+  inset: 50% auto auto 50%;
+  transform: translate(-50%,-50%);
+  width: min(100%, 56.25cqh);
+  height: min(100%, 177.77778cqw);
+  background: transparent;
+}
 .tap { display: grid; place-items: center; outline: 0; }
 .tap span {
   display: grid; place-items: center;
