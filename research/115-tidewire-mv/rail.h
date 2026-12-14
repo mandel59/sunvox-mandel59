@@ -137,13 +137,16 @@ void station(F at){
     if(j%2)quad({x,y+4},{x+84,y+4},{x+198,1082},{x+18,1082},pink*.086);
   }
   for(int j=0;j<150;j++){
-    F x=mod(j*13.f-dx,1950);
+    F x=mod(j*13.f-dx+13,1950)-13;
     rect(x,y+35,6,4,rose);rect(x+2,y+43,6,4,rose);
   }
   for(int i=0;i<120;i++){
     F x=mod(rand1(i+41)*2050-dx,2050)-100;
     F a=rand1(14*i+97),w=9+rand1(i+86)*65;
-    ellipse({x,867+178*a},w,1+a,(i%2?pink:gold)*.26);
+    // Include the next reflection as soon as its left edge is on screen.
+    C color=(i%2?pink:gold)*.26f;
+    ellipse({x,867+178*a},w,1+a,color);
+    if(x+2050-w<1920)ellipse({x+2050,867+178*a},w,1+a,color);
   }
   // Steel canopy with fluorescent battens and hanging enamel destination signs.
   rect(0,0,1920,118,ink);
@@ -172,7 +175,9 @@ void station(F at){
   line({a,264},P{a,264}+polar(.14f+floorf(at)*pi/30,50),2,rose);
   dot({a,264},5,ink);
   for(int i=0;i<3;i++){
-    F q=mod(1290*i-dx*1.42f+138,3870)-60;
+    // These three columns span the entire eight-second dolly. Let the viewport
+    // clip the base and both braces independently as each column travels left.
+    F q=78+1290*i-dx*1.42f;
     rect(q,96,76,852,ink);rect(q+61,130,7,795,violet);
     for(int k:{-1,1})line({q+35,322},{q+35+231*k,70},25,ink);
     for(int j=0;j<7;j++)rect(q,656+23*j,76,11,iris);
@@ -204,7 +209,11 @@ void wheels(F at){
   F pan=at*scroll+r*phase;
   for(int j=0;j<110;j++){
     F x=mod(rand1(j)*2200-pan*(.13f+rand1(j*11)),2250)-290;
-    rect(x,rand1(j*27)*1080,rand1(j+9)*387,1+rand1(j*17)*6,(j%3?pink:gold)*.56);
+    F top=rand1(j*27)*1080,w=rand1(j+9)*387,h=1+rand1(j*17)*6;
+    C color=(j%3?pink:gold)*.56f;
+    rect(x,top,w,h,color);
+    // The longest streaks straddle the repeat boundary for several frames.
+    if(x+w>2250)rect(x-2250,top,w,h,color);
   }
   rect(0,0,1920,192,ink);rect(0,122,1920,41,iris);
   rect(0,132,1920,5,gold);rect(0,176,1920,8,violet);
