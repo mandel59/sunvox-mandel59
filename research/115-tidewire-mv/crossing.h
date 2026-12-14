@@ -1,20 +1,19 @@
 // Project a curved guideway in metres. A 12 metre span passes on every quarter note.
 struct Crossing {
   F u,speed=24,dist,eye=1.76f,roll=0,vanish,bend,lift=0;
-  bool chase,inside,twist,run;
+  bool chase,twist,run;
   Crossing(){
-    chase=t>=80&&t<88;inside=t>=56&&t<64;twist=t>=40&&t<48;run=t>=88;
+    chase=t>=80&&t<88;twist=t>=40&&t<44;run=t>=88;
     u=mod(t,8);
     if(chase)eye=4.1f+3.2f*ss(0,8,u);
-    if(inside)speed=18;
     dist=u*speed;
-    vanish=(inside?525:chase?371:run?459:536)+3*bass;
-    bend=inside?0:(chase?376:run?338:204)*sinf(.89f*u+(run?3:.25f));
-    roll=inside?0:-bend*.00052f;
+    vanish=(chase?371:run?459:536)+3*bass;
+    bend=(chase?376:run?338:204)*sinf(.89f*u+(run?3:.25f));
+    roll=-bend*.00052f;
     if(twist){
-      bend*=ss(7,3,u);
-      roll=tau*ss(2.4,7.55,u)-.09*sinf(1.61*u);
-      lift=157*sinf(u*.88)*ss(7,4,u);
+      bend*=ss(4,2,u);
+      roll=tau*ss(.18,3.94,u)-.09*sinf(1.61*u);
+      lift=157*sinf(u*.88)*ss(4,2,u);
     }
     if(run){roll*=1.46;lift=204*sinf(u*.96);}
   }
@@ -96,13 +95,10 @@ struct Crossing {
         rail(k*.79,.053,.24,z,b,ink);rail(k*.79,.082,.138,z,b,rose);
         rail(k*.79,.112,.118,z,b,gold);rail(k*.72,.112,.022,z,b,cream);
         rail(k*1.74,.083,.051,z,b,violet);
-        if(!inside){
-          for(F a:{.49f,.91f})
-            line(point(k*2.6,a,z),point(k*2.6,a,b),34/z,plum,34/b);
-        }
+        for(F a:{.49f,.91f})
+          line(point(k*2.6,a,z),point(k*2.6,a,b),34/z,plum,34/b);
       }
     }
-    if(inside)return;
     for(int j=50;j>0;j--){
       F z=j*2.4f-mod(dist,2.4);
       if(z<.9f)continue;
@@ -169,4 +165,3 @@ struct Crossing {
     }
   }
 };
-

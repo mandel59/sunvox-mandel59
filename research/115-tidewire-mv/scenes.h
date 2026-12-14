@@ -3,12 +3,26 @@
 #include "crossing.h"
 #include "echo.h"
 #include "cetacean.h"
-bool rails(){return (t>=24&&t<32)||(t>=40&&t<48)||(t>=56&&t<64)||(t>=80&&t<96);}
+#include "passage.h"
+bool portal(){return t>=44&&t<68;}
+bool sideView(){return t<46||t>=66;}
+bool rails(){return (t>=24&&t<32)||(t>=40&&t<44)||(t>=80&&t<96);}
 void layout(){
   if(poster){
     day=.68;horizon=838;sun={1370,415};radius=374;spin=-.09;drift=91;return;
   }
-  if(t>=64&&t<80){
+  if(portal()){
+    day=ss(53,61,t);
+    if(sideView()){
+      F u=t-(t>=66?66:44);
+      sun={t<46?477-31*u:1380-37*u,t<46?341.f:439.f};
+      horizon=861;radius=t<46?235:306;drift=u*41;
+    }else{
+      horizon=638;sun={t<48?383.f:1031+93*ss(61,66,t),t<48?239.f:425-43*ss(61,66,t)};
+      radius=t<48?154:226;
+      drift=t*33;
+    }
+  }else if(t>=64&&t<80){
     F u=t-64;horizon=706+73*ss(2,8,u);
     sun={1160-49*u,568-216*ss(1,12,u)};
     radius=306+74*ss(0,9,u);spin-=u*.055f;drift=u*59;
@@ -17,10 +31,9 @@ void layout(){
   }else if(rails()){
     Crossing p;
     horizon=p.vanish+47;sun=p.center(63)+P{0,-88};
-    radius=p.inside?152:p.chase?260:195;
+    radius=p.chase?260:195;
     drift=p.u*84;
     if(p.twist){radius+=96*ss(4,8,p.u);spin+=p.roll;}
-    if(p.inside)day=.75+.25*ss(0,8,p.u);
   }else if(t<8||t>=104){
     glass=1-ss(3.3,4.8,local);blur=glass*1.58;
     drift=26*local;sun={1395-10*local,374+12*cosf(local*.6f)};radius=206+3*pluck;
@@ -42,7 +55,12 @@ void landscape(){
     viaduct(65,747,463,1.56f,false);train(1305,747,.515f,4);
     return;
   }
-  if(rails()){
+  if(portal()){
+    clouds((t-44)*.41f,1-day*.6f);islands((t-44)*44,sideView()?193:83);
+    if(t<46)town((t-44)*38,horizon,99,1);
+    if(t>=61)flock((t-61)*.19f,223,43,14);
+    if(t>=66)chimes(t-64,.9);
+  }else if(rails()){
     Crossing p;clouds(p.u,1-day*.61f);islands(p.u*17,182);
     if(t<48){town(p.u*28,horizon,108,1);beacon(432-16*p.u,horizon,1.35);}
     else flock(p.u*.21f,269,33,12);
@@ -75,8 +93,10 @@ void foreground(){
     glints(180,horizon,1.6);
     title({477,227},721,ink,1);return;
   }
-  if(t>=48&&t<56){strings();}
-  else if(t>=56&&t<64){tunnel();}
+  if(portal()){
+    if(sideView())profileShot(t>=66);
+    else Passage().draw();
+  }
   else if(rails()){
     glints(t*15,horizon,1);Crossing().draw();
   }else if((t>=64&&t<80)||(t>=96&&t<104)){
@@ -96,14 +116,6 @@ void foreground(){
     glints(u*33,800,1.5);
     catenary(u*485+603,19,1670,2.24,true);
   }else if(t>=32&&t<40)wheels(t-32);
-  // Transition at the end of the bridge: the pinprick of light becomes a drop.
-  if(t>47.29f&&t<48){
-    F r=1320*sq(1-ss(47.3f,48,t));
-    P p={960,526};
-    aperture(p,r,ink);ring(p,r,6,gold);
-    ring(p,r+33,2,violet);
-  }
-  if(t>63.67f&&t<64.49f)rect(0,0,1920,1080,cream*(.46f*ss(63.67,64,t)*ss(64.49,64,t)));
   // Passing columns cut between the platform, track and exterior shots.
   for(F cut:{8.f,24.f,96.f}){
     if(abs(t-cut)>.238f)continue;
@@ -116,4 +128,3 @@ void foreground(){
     }
   }
 }
-

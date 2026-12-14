@@ -40,7 +40,7 @@ int main(int argc,char**argv)try{
   string size=to_string(w)+"x"+to_string(h);
   string cmd="ffmpeg -hide_banner -loglevel error -y -f rawvideo -pixel_format bgra -video_size "+size+
    " -framerate "+to_string(fps)+" -i pipe:0 -i \""+argv[1]+"\" -map 0:v:0 -map 1:a:0 -vf scale=out_color_matrix=bt709:out_range=tv,format=yuv420p -c:v h264_nvenc -preset p6 -tune hq -rc vbr -cq 17 -b:v 0 -maxrate 60M -bufsize 90M -multipass fullres -spatial-aq 1 -aq-strength 6 -bf 3 -g "+to_string(2*fps)+
-   " -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:a aac -b:a 320k -movflags +faststart -metadata title=TIDEWIRE \""+out+(test?"/check.mp4":"/TIDEWIRE.mp4")+"\"";
+   " -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:a aac -b:a 320k -movflags +faststart -metadata title=TIDEWIRE-Portal \""+out+(test?"/check.mp4":"/TIDEWIRE-Portal.mp4")+"\"";
   FILE* pipe=proof?nullptr:_popen(cmd.c_str(),"wb");
   if(!pipe&&!proof)throw runtime_error("ffmpeg failed to launch");
   auto start=chrono::steady_clock::now();
@@ -49,9 +49,9 @@ int main(int argc,char**argv)try{
     F at=proof?atof(argv[5+i]):F(i)/fps;
     poster=proof&&at<0;
     if(poster)at=75.35f;
-    bool fast=(at>8&&at<16)||(at>24&&at<48)||(at>56&&at<64)||(at>80&&at<96);
+    bool fast=(at>8&&at<16)||(at>24&&at<68)||(at>80&&at<96);
     // Three shutter samples on fast shots, without bleeding across hard cuts.
-    if(!test&&!proof&&fast&&i%(fps*8)!=0){
+    if(!test&&!proof&&fast&&i%(fps*2)!=0){
       F shutter=(at>=32&&at<40?.192f:.144f)/fps;
       render(at-shutter);render(at,.5f);render(at+shutter,1.f/3);
     }else render(at);
@@ -69,4 +69,3 @@ int main(int argc,char**argv)try{
   if(pipe&&_pclose(pipe))throw runtime_error("encoding");
   return 0;
 }catch(const exception& e){fprintf(stderr,"ERROR %s\n",e.what());return 1;}
-
