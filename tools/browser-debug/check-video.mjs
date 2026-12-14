@@ -218,6 +218,7 @@ try {
   console.log("Portrait auto sizing, seek, exact end and replay OK");
   await page.goto(site + "/");
   await page.locator(".topbar .video-link").waitFor();
+  await page.waitForURL(site + "/play/");
   assert.ok(await page.evaluate(() => {
     const head = document.querySelector(".topbar");
     return head.scrollWidth <= head.clientWidth;
@@ -226,7 +227,15 @@ try {
   await ready();
   await page.locator(".playlist a").first().click();
   await page.waitForURL(site + "/video/tidewire/");
-  assert.equal(await page.locator(".actions a").getAttribute("href"), "/#file=generated/music/tidewire.sunvox");
+  assert.equal(await page.locator(".top nav a").getAttribute("href"), "/play/");
+  const music = page.locator(".actions a");
+  assert.equal(await music.getAttribute("href"), "/play/tidewire/");
+  await music.click();
+  await page.waitForURL(site + "/play/tidewire/");
+  await page.locator('.project-button[aria-current="true"] .project-path', { hasText: "generated/music/tidewire.sunvox" }).waitFor({ state: "attached" });
+  await page.goto(site + "/video/double-take/");
+  await ready();
+  assert.equal(await music.getAttribute("href"), "/play/double-take-15s/");
   await checkVideoBackdrop(page, site);
   await checkPlayerInfo(page, site, shot);
   await checkVideoLoops(page, site, shot);

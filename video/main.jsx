@@ -5,6 +5,7 @@ import {
   Music2, X,
 } from "lucide-react";
 import { clock, matchVideo, mediaPath, nextVideoIndex, startTime, videoPath } from "./routes.js";
+import { playPath } from "../src/play-routes.js";
 import { usePlayback } from "./usePlayback.js";
 import Surface from "./Surface.jsx";
 import PlayerInfo from "./PlayerInfo.jsx";
@@ -26,7 +27,7 @@ function Header() {
       </svg>Ryusei <span>Video</span>
     </a>
     <nav>
-      <a href="/"><AudioLines size={18}/>楽曲プレイヤー<ArrowUpRight size={15}/></a>
+      <a href="/play/"><AudioLines size={18}/>楽曲プレイヤー<ArrowUpRight size={15}/></a>
       <button className="icon keys" title="キーボード操作" aria-label="キーボード操作" onClick={() => help.current.showModal()}><Keyboard/></button>
       <PlayerInfo/>
     </nav>
@@ -122,7 +123,7 @@ function Viewing({ route, go, preferences, update }) {
     if (next !== null && next !== index) go(videos[next], true, repeat === "all");
   } });
   const selected = video.chapters.findLastIndex(([t]) => t <= player.time);
-  const link = "/#file=" + video.project;
+  const link = playPath(video.project);
   return <main className={theater ? "wide" : ""}>
     <article>
       <Surface video={video} player={player} volume={volume} adjust={(value) => update({ volume: value })}
@@ -179,7 +180,7 @@ function App() {
     <Header/>
     {video ? <Viewing key={video.slug + "/" + route.start} route={route} go={go}
       preferences={prefs} update={(value) => setPrefs((p) => ({ ...p, ...value }))}/> :
-      <section className="empty"><Clapperboard size={34}/><h1>公開中の動画はありません</h1><a href="/">楽曲プレイヤーへ</a></section>}
+      <section className="empty"><Clapperboard size={34}/><h1>公開中の動画はありません</h1><a href="/play/">楽曲プレイヤーへ</a></section>}
   </div>;
 }
 

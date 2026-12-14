@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { checkMobileInstrument } from './check-mobile-instrument.mjs';
 import { checkMobilePlayer } from './check-mobile-player.mjs';
 import { chromium } from 'playwright';
@@ -44,6 +45,7 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
 
     await page.goto(url, { waitUntil: 'networkidle' });
 
+    assert.equal(new URL(page.url()).pathname, "/play/");
     const synthFixtureButton = page.locator('.project-button', { hasText: 'instruments/mandel59 shepard.sunsynth' });
     await synthFixtureButton.click();
     await page.waitForTimeout(100);
@@ -552,7 +554,7 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
           source.catalogText?.includes('Statusdeploy') ||
           source.sourceInsideProperties ||
           source.sourceText !== 'scratch-fmx.mjs' ||
-          source.sourceHref !== 'generated/recipes/sunvox-edit/scratch-fmx.mjs',
+          source.sourceHref !== '/generated/recipes/sunvox-edit/scratch-fmx.mjs',
       )
     ) {
       throw new Error(`Expected FMX atlas synths to show catalog source recipe links, got ${JSON.stringify(fmxAtlasSources)}`);
@@ -672,9 +674,9 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
       transportVolume: document.querySelector('.volume-control input[type="range"]')?.value ?? null,
       transportVolumeOutput: document.querySelector('.volume-control output')?.textContent ?? null,
       playerVolume: window.getMasterVolume?.() ?? null,
-      locationHash: window.location.hash,
+      locationPath: window.location.pathname + window.location.hash,
       copyLinkText: document.querySelector('.project-permalink')?.getAttribute('aria-label') ?? null,
-      permalinkHash: document.querySelector('.project-permalink')?.dataset.permalinkHash ?? null,
+      permalinkPath: document.querySelector('.project-permalink')?.dataset.permalinkPath ?? null,
       copyLinkWidth: document.querySelector('.project-permalink')?.getBoundingClientRect().width ?? null,
       propertiesHeading: document.querySelector('#properties-heading')?.textContent ?? null,
       propertiesText: document.querySelector('[aria-labelledby="properties-heading"] .properties-panel')?.textContent ?? null,
@@ -714,11 +716,11 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
       throw new Error(`Expected no top-level file metrics summary, got ${afterSelect.topLevelMetrics}`);
     }
     if (
-      afterSelect.locationHash !== '#file=music%2F2022-04-17.sunvox' ||
+      afterSelect.locationPath !== '/play/2022-04-17/' ||
       afterSelect.copyLinkText !== 'リンクをコピー' ||
-      afterSelect.permalinkHash !== '#file=music%2F2022-04-17.sunvox'
+      afterSelect.permalinkPath !== '/play/2022-04-17/'
     ) {
-      throw new Error(`Expected music file permalink hash, got ${JSON.stringify(afterSelect)}`);
+      throw new Error(`Expected music file permalink path, got ${JSON.stringify(afterSelect)}`);
     }
     if (
       afterSelect.propertiesHeading !== 'Project Properties' ||
@@ -834,7 +836,7 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
       label: document.querySelector('.project-permalink')?.textContent.trim() ?? null,
       width: document.querySelector('.project-permalink')?.getBoundingClientRect().width ?? null,
     }));
-    const expectedCopiedLink = new URL('#file=music%2F2022-04-17.sunvox', url).href;
+    const expectedCopiedLink = new URL('/play/2022-04-17/' + new URL(url).search, url).href;
     if (copiedLink.copied !== expectedCopiedLink || copiedLink.label !== 'コピーしました') {
       throw new Error(`Expected copy link button to copy ${expectedCopiedLink}, got ${JSON.stringify(copiedLink)}`);
     }
@@ -1045,19 +1047,34 @@ export async function checkSite({ url = DEFAULT_URL, headed = false } = {}) {
     const directLink = await page.evaluate(() => ({
       selected: document.querySelector('#project-details h2')?.textContent ?? null,
       selectedButtonPath: document.querySelector('.project-button[aria-current="true"] .project-path')?.textContent ?? null,
-      locationHash: window.location.hash,
+      locationPath: window.location.pathname + window.location.hash,
       copyLinkText: document.querySelector('.project-permalink')?.getAttribute('aria-label') ?? null,
-      permalinkHash: document.querySelector('.project-permalink')?.dataset.permalinkHash ?? null,
+      permalinkPath: document.querySelector('.project-permalink')?.dataset.permalinkPath ?? null,
     }));
     if (
       directLink.selected !== '2022-04-17 18-14' ||
       directLink.selectedButtonPath !== 'music/2022-04-18.sunvox' ||
-      directLink.locationHash !== '#file=music%2F2022-04-18.sunvox' ||
+      directLink.locationPath !== '/play/2022-04-18/' ||
       directLink.copyLinkText !== 'リンクをコピー' ||
-      directLink.permalinkHash !== '#file=music%2F2022-04-18.sunvox'
+      directLink.permalinkPath !== '/play/2022-04-18/'
     ) {
       throw new Error(`Expected direct file permalink to select music/2022-04-18.sunvox, got ${JSON.stringify(directLink)}`);
     }
+
+    // The old hash must be replaced, not left behind as a history entry.
+    const selectPath = (file) => page.waitForFunction((path) =>
+      document.querySelector('.project-button[aria-current="true"] .project-path')?.textContent === path, file);
+    await page.reload();
+    await selectPath('music/2022-04-18.sunvox');
+    await page.locator('.project-button', { hasText: 'generated/music/tidewire.sunvox' }).click();
+    await page.waitForURL((link) => link.pathname === '/play/tidewire/');
+    await page.goBack();
+    await selectPath('music/2022-04-18.sunvox');
+    assert.equal(page.url(), directLinkUrl.origin + '/play/2022-04-18/' + directLinkUrl.search);
+    await page.goForward();
+    await selectPath('generated/music/tidewire.sunvox');
+    await page.goBack();
+    await selectPath('music/2022-04-18.sunvox');
 
     await mkdir(path.dirname(screenshotPath), { recursive: true });
     await page.screenshot({ path: screenshotPath, fullPage: true });

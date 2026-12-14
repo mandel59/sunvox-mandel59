@@ -8,18 +8,18 @@ projects:
 
 ## 行きと帰りで、同じ四秒
 
-[曲頭 0:00](https://sunvox-projects.ryusei.dev/#file=generated/music/tidewire.sunvox&t=0) で弦が跳ね、その音の隙間にぼんやりとした響きが広がる。
-[1:44](https://sunvox-projects.ryusei.dev/#file=generated/music/tidewire.sunvox&t=104) まで進めると、まったく同じ弦がもう一度聞こえる。
+[曲頭 0:00](https://sunvox-projects.ryusei.dev/play/tidewire/?t=0) で弦が跳ね、その音の隙間にぼんやりとした響きが広がる。
+[1:44](https://sunvox-projects.ryusei.dev/play/tidewire/?t=104) まで進めると、まったく同じ弦がもう一度聞こえる。
 違うのはその後ろにある音。帰ってきたときは余韻を逆向きに流し、ベルが二秒遅れて入る。
 
 ## 鉄橋の下で
 
-[0:16](https://sunvox-projects.ryusei.dev/#file=generated/music/tidewire.sunvox&t=16) で低音が前に出る。跳ねるビートと、乾いたドラムは別々の録音だ。
+[0:16](https://sunvox-projects.ryusei.dev/play/tidewire/?t=16) で低音が前に出る。跳ねるビートと、乾いたドラムは別々の録音だ。
 ドラムの一小節は約2.062秒。少しだけ回転を速めて二秒に合わせると、スネアの細かな連打を残しながら下のビートに重ねられる。
 
-[0:48](https://sunvox-projects.ryusei.dev/#file=generated/music/tidewire.sunvox&t=48) で列車がトンネルに入る。タムが鳴り終わると、弦と薄い残響だけが残る。
-[1:04](https://sunvox-projects.ryusei.dev/#file=generated/music/tidewire.sunvox&t=64) からはベルの録音に元から入っていた低音がそのまま走り出す。
-[1:20](https://sunvox-projects.ryusei.dev/#file=generated/music/tidewire.sunvox&t=80) で鉄橋のビートが戻る。
+[0:48](https://sunvox-projects.ryusei.dev/play/tidewire/?t=48) で列車がトンネルに入る。タムが鳴り終わると、弦と薄い残響だけが残る。
+[1:04](https://sunvox-projects.ryusei.dev/play/tidewire/?t=64) からはベルの録音に元から入っていた低音がそのまま走り出す。
+[1:20](https://sunvox-projects.ryusei.dev/play/tidewire/?t=80) で鉄橋のビートが戻る。
 
 ## SunVox で切り替える
 

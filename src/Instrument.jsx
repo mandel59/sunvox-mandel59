@@ -382,6 +382,7 @@ export default function Instrument({ project, visible, player }) {
     }
   }, [visible]);
   useEffect(() => {
+    let current = true;
     stopAllInputNotes();
     setKeyboardStatus("Ready");
     setKeyboardStartNote(SYNTH_KEYBOARD_BASE_START_NOTE);
@@ -392,13 +393,15 @@ export default function Instrument({ project, visible, player }) {
         value: control.value,
       }));
       window.configureSynthControllers?.(project.path, controllers);
-      window.preloadSynth?.(project.path).then((loaded) => {
-        if (loaded === false) {
+      // Direct navigation can dispose the engine before the first worker reply.
+      window.preloadSynth?.(project.path).catch(() => false).then((loaded) => {
+        if (current && loaded === false) {
           setKeyboardStatus("Unavailable");
         }
       });
     }
     return () => {
+      current = false;
       stopAllInputNotes();
     };
   }, [instrumentControls, project.path]);

@@ -89,12 +89,12 @@ const licenseFiles = readdirSync(licenseDirectory)
 
 for (const licenseFile of licenseFiles) {
   const linkPath = `${linkPrefix}/${licenseFile}`;
-  if (!page.includes(linkPath)) {
+  if (!page.includes(`href="/${linkPath.replace(/^\//, "")}"`)) {
     fail(`${pagePath} does not link to ${linkPath}`);
   }
 }
 
-if (!page.includes(dataLicenseLink)) {
+if (!page.includes(`href="/${dataLicenseLink.replace(/^\//, "")}"`)) {
   fail(`${pagePath} does not link to ${dataLicenseLink}`);
 }
 

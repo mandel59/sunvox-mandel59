@@ -26,8 +26,8 @@ SunVoxで楽器から作るなら、音色同士が口喧嘩するような曲�
 
 ## 笛のひと言を、琴が先にばらす
 
-[本編 0:00](https://sunvox-projects.ryusei.dev/#file=generated/music/yokai-overdrive.sunvox&t=0) の笛は「レ、ミ♭、レ」と三音だけ。掛け声に続いて、琴がその先を弾く。
-[本編 0:05](https://sunvox-projects.ryusei.dev/#file=generated/music/yokai-overdrive.sunvox&t=5.33) で笛がもう一度入ると、今度は「レ、レ、ミ♭、レ」。
+[本編 0:00](https://sunvox-projects.ryusei.dev/play/yokai-overdrive/?t=0) の笛は「レ、ミ♭、レ」と三音だけ。掛け声に続いて、琴がその先を弾く。
+[本編 0:05](https://sunvox-projects.ryusei.dev/play/yokai-overdrive/?t=5.33) で笛がもう一度入ると、今度は「レ、レ、ミ♭、レ」。
 二度目のレを短く切って、半音上のミ♭に引っかけた。どんなに拍子を崩しても、ここで行列に戻れる。
 
 この笛は **Foxfire Reed**。`Analog generator` の矩形波に息のノイズを足し、吹き始めに高い倍音が立つようにFMを重ねた。
@@ -39,13 +39,13 @@ SunVoxで楽器から作るなら、音色同士が口喧嘩するような曲�
 主旋律の合間で、急に電子音が鳴き出す。こちらは **Glitch Cicada**。
 細いパルス波とFMの音を `Distortion` で一緒に6ビットまで粗くした。**Crush** を下げると、さらにザラザラした羽音になる。
 
-[本編 0:16](https://sunvox-projects.ryusei.dev/#file=generated/music/yokai-overdrive.sunvox&t=16) では、その蝉が琴を追いかける。
+[本編 0:16](https://sunvox-projects.ryusei.dev/play/yokai-overdrive/?t=16) では、その蝉が琴を追いかける。
 琴と蝉の音を、パンニング用のLFO `Lantern orbit` にまとめて通し、左右に振った。
 その先のEcho `3 against 4` は、付点8分音符に当たる18ティックで返す。16分音符を三つ数えると、さっき弾いた音が横から割り込んでくる。
 
 ## 鬼の指と口を別々に動かす
 
-[本編 0:31](https://sunvox-projects.ryusei.dev/#file=generated/music/yokai-overdrive.sunvox&t=31.33) でスネアが2拍目と4拍目から、3拍目の一発に変わる。
+[本編 0:31](https://sunvox-projects.ryusei.dev/play/yokai-overdrive/?t=31.33) でスネアが2拍目と4拍目から、3拍目の一発に変わる。
 180 BPMのまま、足取りだけが半分の速さになる。ここが **Oni Throat** の出番だ。
 
 最初に弾いてみると、鬼の声が自分の低音に埋もれてしまった。
@@ -63,7 +63,7 @@ SunVoxで楽器から作るなら、音色同士が口喧嘩するような曲�
 
 ## 川向こうに祭りが遠ざかる
 
-[本編 0:47](https://sunvox-projects.ryusei.dev/#file=generated/music/yokai-overdrive.sunvox&t=47.33) で、細かく走っていた太鼓を引っ込めた。
+[本編 0:47](https://sunvox-projects.ryusei.dev/play/yokai-overdrive/?t=47.33) で、細かく走っていた太鼓を引っ込めた。
 さっきまで笛の隙間を埋めていた **Wire Koto** が、ここでゆっくり歌う。
 
 弦の響きはFMXの五つのオペレーターで作った。弾いた瞬間の「チッ」という爪の音は、短く切ったバイオレットノイズ。
@@ -73,7 +73,7 @@ SunVoxで楽器から作るなら、音色同士が口喧嘩するような曲�
 
 ## 掛け声がつまずき、太鼓がまねる
 
-[本編 0:58](https://sunvox-projects.ryusei.dev/#file=generated/music/yokai-overdrive.sunvox&t=58) からの盛り上がりで、掛け声と太鼓が順番に引っかかる。
+[本編 0:58](https://sunvox-projects.ryusei.dev/play/yokai-overdrive/?t=58) からの盛り上がりで、掛け声と太鼓が順番に引っかかる。
 太鼓、鉦、拍子木、掛け声、風など、JavaScriptで合成した短い音は全部で19個。これを5台の `Sampler` に分けて入れた。
 反復は、鳴った音をその場でつかまえる2台の `Loop` が担当する。
 
@@ -87,7 +87,7 @@ SunVoxで楽器から作るなら、音色同士が口喧嘩するような曲�
 ## 二度目は残響ごと落とす
 
 通して聴くと、二度目の鬼の登場が一度目とよく似ていた。
-そこで [本編 1:19](https://sunvox-projects.ryusei.dev/#file=generated/music/yokai-overdrive.sunvox&t=79.33) からは、笛と掛け声が一音ずつ交代しながら階段を駆け下り、途中で足場が抜けるようにした。
+そこで [本編 1:19](https://sunvox-projects.ryusei.dev/play/yokai-overdrive/?t=79.33) からは、笛と掛け声が一音ずつ交代しながら階段を駆け下り、途中で足場が抜けるようにした。
 
 普段は4/4拍子で、1小節に96行使う。63小節目は84行で切り上げて7/8拍子に、次は60行で5/8拍子にした。
 2小節合わせて48行、ちょうど四分音符二つ分だけ早く、次のサビがやってくる。
@@ -101,16 +101,16 @@ SunVoxで楽器から作るなら、音色同士が口喧嘩するような曲�
 63小節目の途中から音程を2オクターブ落とすと、もう叩き終わった太鼓の残響までぐにゃっと沈んだ。
 
 空いたところに「ヨイ、ハイ」。一人分の声を24本の倍音から合成し、声の高さと口の動きが少しずつ違う三人を重ねた。
-[本編 1:24](https://sunvox-projects.ryusei.dev/#file=generated/music/yokai-overdrive.sunvox&t=84) で、あの「レ、レ、ミ♭、レ」が帰ってくる。
+[本編 1:24](https://sunvox-projects.ryusei.dev/play/yokai-overdrive/?t=84) で、あの「レ、レ、ミ♭、レ」が帰ってくる。
 
 ## 最後のひと息
 
-[本編 1:35](https://sunvox-projects.ryusei.dev/#file=generated/music/yokai-overdrive.sunvox&t=94.66) では、笛の長い音を原音、五度上、オクターブ上へと高速で切り替えた。
+[本編 1:35](https://sunvox-projects.ryusei.dev/play/yokai-overdrive/?t=94.66) では、笛の長い音を原音、五度上、オクターブ上へと高速で切り替えた。
 譜面の `19 Overclock / Reed` を見ると、96行目で鳴らしたファに、101行目から `Arpeggio` をかけている。
 指定した音程差は7半音と12半音。ファを一つ押さえたまま、ファ、ド、高いファと跳ねる。
 中盤の `11 Paper Moon / Reed` では、同じ笛の長い音に譜面から `Vibrato` をかけて、ゆったりと揺らしていた。今度は一息の中に何音も詰め込む。
 
-[本編 1:45](https://sunvox-projects.ryusei.dev/#file=generated/music/yokai-overdrive.sunvox&t=105.33) で、最後にもう一度だけ「レ、ミ♭、レ」。
+[本編 1:45](https://sunvox-projects.ryusei.dev/play/yokai-overdrive/?t=105.33) で、最後にもう一度だけ「レ、ミ♭、レ」。
 笛がソまで駆け下りる間、琴は着地点のソをずっと連打している。全員で「ハッ」と切ったあと、祭りの響きだけが残る。
 
 ## 制作の記録

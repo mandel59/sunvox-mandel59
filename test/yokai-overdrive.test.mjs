@@ -27,14 +27,14 @@ test("Yokai Overdrive embeds and plays the five distributed SunSynth voices", ()
 test("Yokai Overdrive listening links point to the corresponding section starts", async () => {
   const article = (await readMusicNotes()).get(path);
   const { html } = renderMusicNote(article);
-  const cues = [...html.matchAll(/href="#file=([^&]+)&amp;t=([\d.]+)"/gu)];
+  const cues = [...html.matchAll(/href="(\/play\/[^"]+\/)\?t=([\d.]+)"/gu)];
   const sections = ["Gate", "Lantern Run", "Pickpocket", "Oni", "River", "Fuse", "Trap Door", "Return", "Overclock", "Last Call"];
   assert.equal(cues.length, sections.length);
   const linesPerSecond = song.project.bpm * 24 / (60 * song.project.speed);
   for (const [index, [, project, seconds]] of cues.entries()) {
     const name = sections[index];
     const pattern = song.patterns.find((p) => p.name.includes(` ${name} / `));
-    assert.equal(project, path);
+    assert.equal(project, "/play/yokai-overdrive/");
     assert.ok(Math.abs(pattern.position.x / linesPerSecond - Number(seconds)) < 0.01, name);
   }
 });

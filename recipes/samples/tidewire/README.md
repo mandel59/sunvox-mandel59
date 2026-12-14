@@ -1,6 +1,6 @@
 # 潮待ち線 / TIDEWIRE のサンプル音源
 
-[公開プロジェクト](https://sunvox-projects.ryusei.dev/#file=generated/music/tidewire.sunvox) に埋め込んだ Ogg Vorbis ファイルです。
+[公開プロジェクト](https://sunvox-projects.ryusei.dev/play/tidewire/) に埋め込んだ Ogg Vorbis ファイルです。
 [ACE Music V1 Flash](https://huggingface.co/ACE-Music/ACE-Music-V1-Flash) でローカル生成した4曲から、FFmpeg で55区間を切り出しました。
 [レシピ](../../../generated/recipes/music/tidewire.mjs) で同じプロジェクトを再生成できます。
 
