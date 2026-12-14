@@ -10,17 +10,19 @@ void reflectedLine(P eye,F r,F u){
   grad(eye.x-r,eye.y-.8f*r,2*r,1.04f*r,ink,iris);
   grad(eye.x-r,eye.y-.18f*r,2*r,.42f*r,rose*0,peach);
   grad(eye.x-r,eye.y+.24f*r,2*r,.6f*r,violet,ink);
+  // Keep the skyline and stars behind the lit windows while the train passes.
+  F crossing=ss(2,3,u)*ss(6.87f,6.22f,u);
   for(int i=0;i<63;i++){
     P p=at(rand1(62*i)*1.68f-.84f,-rand1(i*11)*.87f+.05f);
-    dot(p,r*(.002f+.005f*rand1(i*14)),peach*.77f);
-    if(i%9==0)star(p,r*(.018f+.019f*pluck),gold,.18,1.55);
+    dot(p,r*(.002f+.005f*rand1(i*14)),peach*(.77f-.52f*crossing));
+    if(i%9==0)star(p,r*(.018f+.019f*pluck),gold*(1-.88f*crossing),.18,1.55);
   }
   for(int i=0;i<52;i++){
     F x=mod(.038f*i+.065f*u,1.976f)-.99f;
     F h=.05f+rand1(i*88)*.14f;
-    slab(x,.25f-h,.047f,h,plum*.69f);
+    slab(x,.25f-h,.047f,h,plum*(.69f+.26f*crossing));
     slab(x+.014f,.27f,.006f,h*.76f,rose*.53f);
-    if(i%4==0)slab(x+.015f,.26f-h,.012f,.012f,gold);
+    if(i%4==0)slab(x+.015f,.26f-h,.012f,.012f,gold*(1-.85f*crossing));
   }
   for(int i=0;i<99;i++){
     F x=rand1(i*66+7)*1.6f-.8f;
@@ -41,8 +43,9 @@ void reflectedLine(P eye,F r,F u){
   // Follow the crossing from the opposite bank. Reverse its screen direction
   // and bow the reflection slightly at the edge of the cornea.
   size_t stock=vertices.size();
-  F nose=(u-3.04f)*1.487f-.808f;
-  train(eye.x+r*nose,eye.y+r*.19f,r*.00091f,5);
+  // The nose enters at 1:39. The last carriage clears the iris just after 1:42.
+  F nose=(u-3.f)*1.83f-.808f;
+  train(eye.x+r*nose,eye.y+r*.19f,r*.00103f,5);
   // Subdivide long panels before projection so their edges, wheels and
   // windows all follow the same curved rail, including at a coupling.
   auto split=[&](auto&& self,Vertex a,Vertex b,Vertex c)->void{
@@ -68,8 +71,9 @@ void reflectedLine(P eye,F r,F u){
   Uniform4f(mask,0,0,0,0);
 }
 void portrait(F u){
-  F zoom=ss(.28f,4.8f,u),out=ss(6.45f,8,u);
-  F r=16.8f*expf(3.077f*zoom)+18*ss(4.83f,7,u)+out*63;
+  // Arrive at the eye before the train, then keep a slow push into the reflection.
+  F zoom=ss(.28f,3.24f,u),out=ss(6.45f,8,u);
+  F r=16.8f*expf(3.077f*zoom)+36*ss(2.1f,6.2f,u)+out*45;
   P focus=mix(P{779-82*sinf(u*.9f),445+58*cosf(u*1.19f)},P{950,501},zoom);
   P glint={.251f+.094f*sinf(.75f*u),-.329f+.045f*cosf(1.7f*u)};
   P eye=mix(focus,P{1395,386}-glint*r,out);
@@ -119,17 +123,19 @@ void portrait(F u){
   arc(eye,.699f*r,.697f*r,.62f,2.14f,.012f*r,peach*.7f);
   arc(eye,.676f*r,.671f*r,.72f,1.53f,.024f*r,rose*.61f);
   P gleam=eye+glint*r;
-  F rad=mix(.115f*r,206+3*pluck,out);
+  // A small catchlight guides the approach. Let it bloom only after the train.
+  F flare=1-ss(1.4f,2.9f,u)+ss(6.22f,7.14f,u);
+  F rad=mix(mix(.024f,.115f,flare)*r,206+3*pluck,out);
   // Match the centre and diameter of the morning sun in the carriage window.
-  for(int j=10;j>=1;j--)dot(gleam,rad*(1+j*.19f),gold*((.09f+.085f*out)*(1-.09f*j)));
+  for(int j=10;j>=1;j--)dot(gleam,rad*(1+j*.19f),gold*((.02f+.07f*flare+.085f*out)*(1-.09f*j)));
   for(int j=0;j<14;j++){
     F a=tau*j/14+spin;
     tri(gleam,gleam+polar(a,rad*12),gleam+polar(a+.211f,rad*12),gold*(.21f*out));
   }
   dot(gleam,rad,gold);
-  star(gleam,rad*(1.94f+.38f*pluck),cream*(1-out),.14f,1.35f);
-  dot(gleam+P{.146f,-.157f}*r,.046f*r,cream*(1-out));
-  dot(gleam+P{-.175f,.113f}*r,.029f*r,peach*(1-out));
-  star(at(-.658f,-.342f),r*(.093f+.041f*pluck),cream,.14,1.65);
+  star(gleam,rad*(1.94f+.38f*pluck),cream*(flare*(1-out)),.14f,1.35f);
+  dot(gleam+P{.146f,-.157f}*r,.046f*r,cream*(flare*(1-out)));
+  dot(gleam+P{-.175f,.113f}*r,.029f*r,peach*(flare*(1-out)));
+  star(at(-.658f,-.342f),r*(.093f+.041f*pluck),cream*flare,.14,1.65);
   rect(0,0,1920,1080,peach*(.31f*out));
 }
