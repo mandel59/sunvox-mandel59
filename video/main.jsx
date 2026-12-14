@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowUpRight, AudioLines, Check, Clapperboard, Keyboard, Link2, ListVideo,
@@ -113,7 +113,7 @@ function Playlist({ video, select, auto, repeat, update, playing }) {
   </section>;
 }
 
-function Viewing({ route, go, preferences, update }) {
+function Viewing({ route, go, preferences, update, showTheme }) {
   const { video } = route;
   const index = videos.indexOf(video);
   const move = (offset, playing) => go(videos[(index + offset + videos.length) % videos.length], playing);
@@ -122,6 +122,19 @@ function Viewing({ route, go, preferences, update }) {
   const player = usePlayback({ ...route, volume, loop: next === index, onEnd() {
     if (next !== null && next !== index) go(videos[next], true, repeat === "all");
   } });
+  // Synchronous WebGL linking can consume the entire CSS transition in Firefox.
+  // Start the fade once the surface can paint. A slow download must not keep
+  // the previous palette on screen indefinitely.
+  const settled = player.ready || !!player.error;
+  useLayoutEffect(() => {
+    if (settled) {
+      showTheme(video.theme);
+      return;
+    }
+    const timer = setTimeout(() => showTheme(video.theme), 700);
+    return () => clearTimeout(timer);
+  }, [settled, video, showTheme]);
+
   const selected = video.chapters.findLastIndex(([t]) => t <= player.time);
   const link = playPath(video.project);
   return <main className={theater ? "wide" : ""}>
@@ -158,6 +171,7 @@ function App() {
   const [route, setRoute] = useState(readRoute);
   const [prefs, setPrefs] = useState({ auto: false, repeat: "off", volume: .8, theater: false });
   const { video } = route;
+  const [theme, showTheme] = useState(video?.theme);
   useEffect(() => {
     const change = () => setRoute(readRoute());
     window.addEventListener("popstate", change);
@@ -165,8 +179,10 @@ function App() {
   }, []);
   useEffect(() => {
     document.title = (video ? video.title + " / " + video.subtitle + " — " : "") + "Ryusei Video";
-    if (video) document.querySelector('meta[name="theme-color"]').content = video.theme.background;
   }, [video]);
+  useEffect(() => {
+    if (theme) document.querySelector('meta[name="theme-color"]').content = theme.background;
+  }, [theme]);
   function go(item, autoplay, replace = false) {
     // A long-running loop should not fill up the browser's history.
     if (replace) history.replaceState(null, "", videoPath(item));
@@ -174,12 +190,12 @@ function App() {
     setRoute({ video: item, autoplay, start: 0 });
     if (window.scrollY > 0) window.scrollTo(0, 0);
   }
-  const vars = Object.fromEntries(Object.entries(video?.theme ?? {}).map(([name, color]) => ["--" + name, color]));
+  const vars = Object.fromEntries(Object.entries(theme ?? {}).map(([name, color]) => ["--" + name, color]));
   return <div className="app" style={vars}>
     <Ambient/>
     <Header/>
     {video ? <Viewing key={video.slug + "/" + route.start} route={route} go={go}
-      preferences={prefs} update={(value) => setPrefs((p) => ({ ...p, ...value }))}/> :
+      preferences={prefs} showTheme={showTheme} update={(value) => setPrefs((p) => ({ ...p, ...value }))}/> :
       <section className="empty"><Clapperboard size={34}/><h1>公開中の動画はありません</h1><a href="/play/">楽曲プレイヤーへ</a></section>}
   </div>;
 }
