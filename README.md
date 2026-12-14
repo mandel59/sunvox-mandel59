@@ -13,6 +13,18 @@ paths. Downloadable files retain their original paths.
 
 [Ryusei Video](video/README.md) runs on `/video/` with a shared player and a stable URL per video. [MV recipes](generated/recipes/video/) and [per-video manifests](generated/manifests/video/) are tracked separately from the player. `npm run video:prepare` rebuilds local review media in `var/video-preview/`.
 
+## Link previews
+
+Each song, instrument and video has a static HTML entry with Open Graph and X
+metadata. The build renders 1200 × 630 JPEGs under `/cards/` from the player's
+covers and video stills. The SPA updates the same metadata during navigation.
+Cue times and note fragments share the work's canonical URL.
+
+Use `npm run build` for the publication catalog and `npm run video:build`
+for local review. Only the latter includes review-only video pages and images.
+For example, inspect `/cards/play/tidewire.jpg` or `/cards/video/tidewire.jpg`
+on the local video preview server. The metadata always uses the public origin.
+
 ## Music production notes
 
 Read [二度見 / DOUBLE TAKE](music-notes/double-take.md) or use the
@@ -460,6 +472,26 @@ npm ci
 sh scripts/install_sunvox_lib.sh
 npm run cloudflare:dev # rebuild dist/ and preview it through Wrangler
 ```
+
+### Local build cache
+
+Both builds report stage timings and reuse counts. They verify generated
+assets on every run. The video preview also verifies its media manifests.
+Vite cleans each output directory and runs alongside library analysis.
+HTML, notes, credits and the library index are refreshed every time.
+
+Analysis results, social images and gzip output are cached per item under
+`var/build-cache/`. Input bytes, relevant code and settings determine reuse.
+A missing or corrupt entry is rebuilt. The default dev library and
+`npm run site:data:generate` can also reuse the analysis results.
+The cache stays outside the deployed site and can be discarded.
+
+Use `npm run build -- --no-cache`, `npm run video:build -- --no-cache`
+or `npm run site:data:generate -- --no-cache` to bypass this cache.
+This option leaves verified music and prepared video assets in place.
+Use `npm run generated:build` or `npm run video:prepare` to regenerate those.
+
+### Compressed assets
 
 The build writes `.sunvox.gz` and `.sunsynth.gz` siblings throughout `dist/`
 when gzip is smaller. The Worker negotiates gzip at the original URLs,

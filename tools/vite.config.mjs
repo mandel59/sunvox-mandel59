@@ -1,3 +1,4 @@
+import { BuildCache } from "./build-cache.mjs";
 import { playerFiles } from "./player-data.mjs";
 import { defineConfig } from "vite";
 import { videoPages } from "./video-pages.mjs";
@@ -120,7 +121,8 @@ function localPreviewSiteDataPlugin() {
     name: "local-preview-site-data",
     configureServer(server) {
       const siteDataCache = createAsyncRootsCache(async (roots) => {
-        const data = await collectSiteData(roots);
+        const cache = roots.length === DEFAULT_ROOTS.length ? new BuildCache(resolveWorkspacePath("var/build-cache")) : null;
+        const data = await collectSiteData(roots, { cache });
         return { data, files: playerFiles(data) };
       }, { pathAffectsRoots: siteDataPathAffectsRoots });
       server.watcher.add(SITE_DATA_WATCH_PATHS.map(resolveWorkspacePath));

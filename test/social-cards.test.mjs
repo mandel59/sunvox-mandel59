@@ -1,5 +1,11 @@
 import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
+import sharp from "sharp";
+import { BuildCache } from "../tools/build-cache.mjs";
+import { writeCardImages } from "../tools/social-images.mjs";
 import { imagePath, metadata, musicCard, videoCard } from "../src/social-cards.js";
 import { cardPage } from "../tools/social-html.mjs";
 import { review } from "../video/catalog.mjs";
@@ -38,4 +44,25 @@ test("escape titles and keep local preview inputs out of public URLs", () => {
   assert.ok(html.includes("雪 &amp; &quot;風&quot;"));
   assert.ok(html.includes("/play/%E9%9B%AA/"));
   assert.deepEqual(musicCard({ path: "var/unreleased.sunvox", title }), musicCard());
+});
+
+test("render real covers, reuse unchanged JPEGs and update just the changed label", async t => {
+  const dir = await mkdtemp(join(tmpdir(), "player-cards-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const cache = new BuildCache(join(dir, "cache"));
+  const track = { type: "project", path: "music/sample.sunvox", title: "Sample", duration: 11 };
+  const photo = { ...track, path: "generated/music/double-take.sunvox", title: "DOUBLE TAKE" };
+  const render = () => writeCardImages(dir, [track, photo], [], cache);
+  const image = () => readFile(join(dir, imagePath(musicCard(track))));
+  await render();
+  const first = await image();
+  const { width, height, format } = await sharp(first).metadata();
+  assert.deepEqual([width, height, format], [1200, 630, "jpeg"]);
+  await render();
+  assert.deepEqual(cache.stats.cards, { hits: 4, misses: 0 });
+  assert.ok(first.equals(await image()));
+  track.duration++;
+  await render();
+  assert.deepEqual(cache.stats.cards, { hits: 3, misses: 1 });
+  assert.ok(!first.equals(await image()));
 });

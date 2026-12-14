@@ -14,6 +14,7 @@ import {
   parsePreviewRoots,
   writeSiteData,
 } from "../tools/generate-site-data.mjs";
+import { BuildCache } from "../tools/build-cache.mjs";
 import { playerFiles } from "../tools/player-data.mjs";
 import { runMusicRecipe } from "../tools/sunvox-music-recipe.mjs";
 
@@ -39,7 +40,12 @@ test("site data is generated deterministically from checked-in SunVox files", as
   const outputPath = join(fixtureDir, "sunvox-projects.json");
 
   await rm(fixtureDir, { recursive: true, force: true });
-  const written = await writeSiteData(outputPath);
+  const cache = new BuildCache(join(fixtureDir, "cache"));
+  const written = await writeSiteData(outputPath, DEFAULT_ROOTS, { cache });
+  assert.equal(cache.stats.analysis.misses, actual.projects.length);
+  const reused = await collectSiteData(DEFAULT_ROOTS, { cache });
+  assert.deepEqual(cache.stats.analysis, { hits: actual.projects.length, misses: 0 });
+  assert.deepEqual(reused, actual);
   const expected = JSON.parse(readFileSync(outputPath, "utf8"));
 
   assert.deepEqual(written, actual);

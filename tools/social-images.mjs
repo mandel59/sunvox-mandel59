@@ -1,4 +1,4 @@
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -6,6 +6,7 @@ import sharp from "sharp";
 import { runnerImport } from "vite";
 import { height, imagePath, musicCard, runningTime, videoCard, width } from "../src/social-cards.js";
 import { mediaPath } from "../video/routes.js";
+import { batches } from "./build-cache.mjs";
 import { escapeText } from "./social-html.mjs";
 
 const svg = (content, w = width, h = height) => Buffer.from(
@@ -56,11 +57,9 @@ async function lettering(text, maxWidth, maxHeight, lineLength = Infinity) {
   return sharp(ink).resize(maxWidth, maxHeight, { fit: "inside" }).png().toBuffer({ resolveWithObject: true });
 }
 
-async function album(project, Cover, coverJpg) {
-  const art = renderToStaticMarkup(createElement(Cover, { project }));
-  const photo = art.includes("<img ");
-  const input = photo ? coverJpg : Buffer.from(art.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500" '));
-  const accent = photo ? "#d5ff26" : art.match(/fill="(#[0-9a-f]{6})"/i)?.[1] ?? "#bcb3ff";
+async function album(project, input, color) {
+  const accent = parseInt(color.slice(1, 3), 16) + parseInt(color.slice(3, 5), 16) < 100
+    ? "#c3b6ff" : color;
   const synth = project.type === "synth";
   const parts = project.title.split(" - ");
   const title = parts.at(-1).split(" / ")[0];
@@ -77,58 +76,75 @@ async function album(project, Cover, coverJpg) {
     ${type(x, 415, caption, 28, "#d7d4e5", 400)}
     <path d="M${x} 477h436" stroke="#ffffff" stroke-opacity=".23"/>
     ${type(x, 548, specs, 32, "#f2efff")}`);
-  return sharp(backdrop(accent)).composite([
+  return sharp(backdrop(color)).composite([
     { input: overlay }, { input: cover, left: 60, top: 65 },
-    { input: label.data, left: x, top: Math.round(287 - label.info.height / 2) },
+    { input: label.data, left: x, top: Math.round(276 - label.info.height / 2) },
   ]);
 }
 
-async function movie(video, outDir) {
-  const art = resolve(outDir, mediaPath(video).slice(1), video.portrait ? "thumb.webp" : "poster.webp");
+async function movie(video, art) {
   const label = await lettering(video.subtitle || video.title, 870, 72);
   const overlay = svg(`<defs><linearGradient id="shade" x2="0" y2="1">
     <stop stop-color="#080718" stop-opacity=".6"/><stop offset=".28" stop-color="#080718" stop-opacity="0"/>
-    <stop offset=".63" stop-color="#080718" stop-opacity="0"/><stop offset="1" stop-color="#080718" stop-opacity=".89"/>
+    <stop offset=".61" stop-color="#080718" stop-opacity="0"/><stop offset="1" stop-color="#080718" stop-opacity=".94"/>
     </linearGradient></defs><rect width="100%" height="100%" fill="url(#shade)"/>
     ${wave(61, 70, video.theme.accent)}${type(130, 81, "Ryusei Video", 34, "#ffffff")}
     <rect x="978" y="507" width="165" height="68" rx="34" fill="#100e20" fill-opacity=".88"/>
     <path d="M1007 526v30l25-15Z" fill="${video.theme.accent}"/>
     ${type(1047, 552, runningTime(video.duration), 32, "#ffffff")}`);
-  return sharp(art).resize(width, height).composite([
-    { input: overlay }, { input: label.data, left: 55, top: 576 - label.info.height },
+  return sharp(art).resize(width, height, { position: video.portrait ? "north" : "centre" }).composite([
+    { input: overlay }, { input: label.data, left: 55, top: 582 - label.info.height },
   ]);
 }
 
-async function indexImage(site, thumbnails) {
+function indexImage(site, thumbnails) {
   const color = site === "Ryusei Video" ? "#ff98ba" : "#b6a1ff";
   const layers = [{ input: svg(`${wave(96, 115, color)}
     ${type(84, 264, site, 99, "#ffffff")}${type(90, 338, "Ryusei Yamaguchi", 42, color, 400)}`) }];
+  const pitch = site === "Ryusei Video" ? 344 : 204;
   for (const [i, image] of thumbnails.entries()) {
-    layers.push({ input: image, left: 90 + i * 204, top: 398 });
+    layers.push({ input: image, left: 90 + i * pitch, top: 398 });
   }
   return sharp(backdrop(color)).composite(layers);
 }
 
-export async function writeCardImages(outDir, projects, videos) {
-  // Render the actual React cover component directly, with no browser or network.
-  const [{ module: { Cover } }, photo] = await Promise.all([
+export async function writeCardImages(outDir, projects, videos, cache) {
+  // Reuse the same React artwork as the player. No browser or external URLs.
+  const [{ module: { Cover } }, photo, cached] = await Promise.all([
     runnerImport(resolve("src/Art.jsx"), { configFile: false, server: { watch: null } }),
     readFile("src/double-take.jpg"),
+    cache?.group("cards", [new URL(import.meta.url), new URL("../src/social-cards.js", import.meta.url)], sharp.versions),
   ]);
-  const file = card => resolve(outDir, decodeURIComponent(imagePath(card).slice(1)));
-  async function save(card, image) {
-    const path = file(card);
+  async function save(card, inputs, draw) {
+    const path = resolve(outDir, decodeURIComponent(imagePath(card).slice(1)));
+    const encode = async () => (await draw()).jpeg({ quality: 88, chromaSubsampling: "4:4:4" }).toBuffer();
+    const bytes = cached ? await cached(card.path, inputs, encode) : await encode();
     await mkdir(dirname(path), { recursive: true });
-    await image.jpeg({ quality: 88, chromaSubsampling: "4:4:4" }).toFile(path);
+    await writeFile(path, bytes);
   }
-  // Bound peak memory even for a large library.
-  for (let i = 0; i < projects.length; i += 4) {
-    await Promise.all(projects.slice(i, i + 4).map(async project =>
-      save(musicCard(project), await album(project, Cover, photo))));
+
+  const covers = new Map();
+  await batches(projects, 4, async project => {
+    const art = renderToStaticMarkup(createElement(Cover, { project }));
+    const raster = art.includes("<img ");
+    const input = raster ? photo : Buffer.from(art.replace("<svg ",
+      '<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500" '));
+    const color = raster ? "#d5ff26" : art.match(/fill="(#[0-9a-f]{6})"/i)?.[1] ?? "#bcb3ff";
+    if (project.type === "project" && covers.size < 5) covers.set(art, input);
+    const labels = [project.title, project.type, project.duration, project.project?.bpm, color];
+    await save(musicCard(project), [input, JSON.stringify(labels)], () => album(project, input, color));
+  });
+  const stills = [];
+  for (const video of videos) {
+    const folder = resolve(outDir, mediaPath(video).slice(1));
+    const art = await readFile(resolve(folder, video.portrait ? "thumb.webp" : "poster.webp"));
+    if (stills.length < 3) stills.push(art);
+    const labels = [video.title, video.subtitle, video.duration, video.theme.accent, video.portrait];
+    await save(videoCard(video), [art, JSON.stringify(labels)], () => movie(video, art));
   }
-  for (const video of videos) await save(videoCard(video), await movie(video, outDir));
-  const thumbnails = await Promise.all(projects.filter(p => p.type === "project").slice(0, 5).map(p =>
-    sharp(file(musicCard(p))).extract({ left: 60, top: 65, width: 500, height: 500 }).resize(180, 180).png().toBuffer()));
-  await save(musicCard(), await indexImage(musicCard().site, thumbnails));
-  await save(videoCard(), await indexImage(videoCard().site, []));
+  async function gallery(card, sources, size) {
+    await save(card, sources, async () => indexImage(card.site, await Promise.all(sources.map(input =>
+      sharp(input).resize(size, 180).png().toBuffer()))));
+  }
+  await Promise.all([gallery(musicCard(), [...covers.values()], 180), gallery(videoCard(), stills, 320)]);
 }

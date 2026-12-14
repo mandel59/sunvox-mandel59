@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import test from "node:test";
+import { BuildCache } from "../tools/build-cache.mjs";
 import { compressSunVoxAssets } from "../tools/compress-assets.mjs";
 
 test("compression recursively creates smaller siblings and removes unhelpful stale gzip files", async (t) => {
@@ -23,6 +24,15 @@ test("compression recursively creates smaller siblings and removes unhelpful sta
   assert.deepEqual(gunzipSync(gzip), raw);
   await assert.rejects(readFile(join(root, "tiny.sunvox.gz")), { code: "ENOENT" });
   await assert.rejects(readFile(join(root, "ignore.txt.gz")), { code: "ENOENT" });
-  await compressSunVoxAssets(root);
+  const cache = new BuildCache(join(root, "cache"));
+  await compressSunVoxAssets(root, cache);
+  await rm(`${path}.gz`);
+  await compressSunVoxAssets(root, cache);
+  assert.deepEqual(cache.stats.gzip, { hits: 2, misses: 0 });
   assert.deepEqual(await readFile(`${path}.gz`), gzip);
+  const changed = Buffer.from("DATA".repeat(100));
+  await writeFile(path, changed);
+  await compressSunVoxAssets(root, cache);
+  assert.deepEqual(cache.stats.gzip, { hits: 1, misses: 1 });
+  assert.deepEqual(gunzipSync(await readFile(`${path}.gz`)), changed);
 });

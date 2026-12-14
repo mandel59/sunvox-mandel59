@@ -4,6 +4,7 @@ import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { deflateSync } from "node:zlib";
 
+import { BuildCache } from "./build-cache.mjs";
 import { readMusicMetadata, renderMusicNote } from "./music-notes.mjs";
 import { analyzeSunsynthFile, parseProbe } from "./sunsynth-characterize.mjs";
 import { withSunVoxSlot, loadProjectFromBuffer } from "./sunvox-node.mjs";
@@ -518,6 +519,27 @@ function originalMusicDate(project) {
   return isMusicCreationDate(dateInFilename) ? dateInFilename : undefined;
 }
 
+async function analyzeProject(file, path, bytes, sourceRecipe, sourceRoots) {
+  const outline = buildOutline(parseContainer(bytes), { sourceName: path });
+  const project = documentSummary(outline, path);
+  project.bytes = bytes.byteLength;
+  if (project.type === "project") {
+    project.duration = await withSunVoxSlot({}, ({ module, slot, sampleRate }) => {
+      loadProjectFromBuffer(module, bytes, { slot });
+      return (module._sv_get_song_length_frames(slot) >>> 0) / sampleRate;
+    });
+  } else {
+    project.catalog = await generatedAssetCatalogEntry({ file, path, project, sourceRecipe, sourceRoots });
+  }
+  return project;
+}
+
+const analysisDependencies = [
+  "generate-site-data.mjs", "sunvox-codec.mjs", "sunvox-db/database.json", "sunvox-outline.mjs",
+  "sunvox-node.mjs", "sunsynth-characterize.mjs",
+  "../sunvox_lib/sunvox_lib/js/lib/sunvox.js", "../sunvox_lib/sunvox_lib/js/lib/sunvox.wasm",
+].map(name => new URL(name, import.meta.url));
+
 export async function collectSiteData(paths = DEFAULT_ROOTS, options = {}) {
   const [files, generatedSourceRecipes, { manifest, notes, tools }] = await Promise.all([
     findSunVoxFiles(paths),
@@ -525,31 +547,27 @@ export async function collectSiteData(paths = DEFAULT_ROOTS, options = {}) {
     readMusicMetadata(WORKSPACE_ROOT),
   ]);
   const musicDates = new Map(manifest.assets.map(({ path, createdOn }) => [path, createdOn]));
+  const cached = await options.cache?.group("analysis", analysisDependencies);
   const projects = [];
   const catalogEntries = [];
   for (const file of files) {
     const path = relativeWorkspacePath(file);
     const bytes = await readFile(file);
-    const outline = buildOutline(parseContainer(bytes), { sourceName: path });
     const sourceRecipe = generatedSourceRecipes.get(path);
-    const project = documentSummary(outline, path);
-    project.bytes = bytes.byteLength;
+    const analyze = () => analyzeProject(file, path, bytes, sourceRecipe, paths);
+    const project = cached
+      ? JSON.parse(await cached(path, [bytes, JSON.stringify([paths, sourceRecipe])],
+        async () => Buffer.from(JSON.stringify(await analyze()))))
+      : await analyze();
+    // Notes, credits and dates may change without changing a single audio byte.
     if (project.type === "project") {
-      project.duration = await withSunVoxSlot({}, ({ module, slot, sampleRate }) => {
-        loadProjectFromBuffer(module, bytes, { slot });
-        return (module._sv_get_song_length_frames(slot) >>> 0) / sampleRate;
-      });
       if (tools.has(path)) project.generationTools = tools.get(path);
       if (notes.has(path)) project.note = renderMusicNote(notes.get(path));
       if (sourceRecipe) project.sourceRecipe = sourceRecipe;
       const createdOn = musicDates.get(path) ?? originalMusicDate(project);
       if (createdOn) project.createdOn = createdOn;
     }
-    const catalog = await generatedAssetCatalogEntry({ file, path, project, sourceRecipe, sourceRoots: paths });
-    if (catalog) {
-      project.catalog = catalog;
-      catalogEntries.push(catalog);
-    }
+    if (project.catalog) catalogEntries.push(project.catalog);
     projects.push(project);
   }
   return {
@@ -563,8 +581,8 @@ export async function collectSiteData(paths = DEFAULT_ROOTS, options = {}) {
   };
 }
 
-export async function writeSiteData(outputPath = DEFAULT_OUTPUT, paths = DEFAULT_ROOTS) {
-  const data = await collectSiteData(paths);
+export async function writeSiteData(outputPath = DEFAULT_OUTPUT, paths = DEFAULT_ROOTS, options = {}) {
+  const data = await collectSiteData(paths, options);
   const output = resolve(outputPath);
   await mkdir(dirname(output), { recursive: true });
   await writeFile(output, `${JSON.stringify(data, null, 2)}\n`);
@@ -574,8 +592,10 @@ export async function writeSiteData(outputPath = DEFAULT_OUTPUT, paths = DEFAULT
 async function main(argv) {
   const outputIndex = argv.indexOf("--output");
   const outputPath = outputIndex === -1 ? DEFAULT_OUTPUT : argv[outputIndex + 1];
-  const roots = argv.filter((arg, index) => arg !== "--output" && index !== outputIndex + 1);
-  const data = await writeSiteData(outputPath, roots.length ? roots : DEFAULT_ROOTS);
+  const roots = argv.filter((arg, index) => arg !== "--no-cache" && arg !== "--output" &&
+    (outputIndex === -1 || index !== outputIndex + 1));
+  const cache = argv.includes("--no-cache") || roots.length ? null : new BuildCache(resolveWorkspacePath("var/build-cache"));
+  const data = await writeSiteData(outputPath, roots.length ? roots : DEFAULT_ROOTS, { cache });
   const bytes = (await readFile(resolve(outputPath))).byteLength;
   console.log(`Generated ${outputPath} with ${data.projects.length} SunVox entries (${bytes} bytes).`);
 }
