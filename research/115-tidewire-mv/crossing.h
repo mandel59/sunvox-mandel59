@@ -66,7 +66,7 @@ struct Crossing {
     }
     return track((lo+hi)*.5f);
   }
-  static constexpr F wireHeight=4.7f;
+  static constexpr F wireHeight=4.7f,mastPitch=24;
   void collector(P base,P forward)const{
     // Single-arm collector in the gap between the two roof ventilators.
     P across={forward.y,-forward.x};
@@ -91,8 +91,8 @@ struct Crossing {
   void contactWire()const{
     // Hangers span the whole image after both masts have left the frame.
     // Project them until the lowest camera clears their crosswire.
-    for(int i=5;i>=0;i--){
-      F z=(i+1)*24-mod(dist,24);
+    for(int i=int(farZ/mastPitch);i>=0;i--){
+      F z=(i+1)*mastPitch-mod(dist,mastPitch);
       if(z<.15f||z>=farZ)continue;
       C cable=plum*ss(farZ,87,z);
       line(point(-3.36f,5.07f,z),point(3.36f,5.07f,z),min(1.8f,26.f/z),cable*.67f);
@@ -105,6 +105,22 @@ struct Crossing {
            min(2.4f,15.f/a),plum*(.66f*ss(farZ,91,a)),min(2.4f,15.f/b));
     }
   }
+  void lamp(int k,F z,F h,F s,C iron)const{
+    P p=point(k*3.11f,h,z);
+    dot(p,.24f*s,iron);dot(p,.15f*s,gold*iron.a);
+    star(p,s*(.32f+.36f*bass),cream*iron.a,roll,1.32);
+  }
+  void mast(int k,F z)const{
+    constexpr F top=8.8f;
+    F x=k*3.36f,a=max(1.06f,z-mastPitch),s=1020/z;
+    C iron=plum*ss(farZ,87,z);
+    line(point(k*2.48f,.08f,z),point(x,.08f,z),.24f*s,iron);
+    line(point(x,0,z),point(x,top,z),.16f*s,iron);
+    line(point(x,top,z),point(k*1.91f,top,z),.12f*s,iron);
+    line(point(x,top-1,z),point(k*2.16f,top,z),.071f*s,iron);
+    line(point(x,top,z),point(x,top,a),.022f*s,iron,.022f*1020/a);
+    lamp(k,z,top-.35f,s,iron);
+  }
   void trainBack(){
     constexpr int count=5;
     constexpr F axleSpan=10.8f, overhang=1.73f, length=axleSpan+overhang*2;
@@ -116,8 +132,26 @@ struct Crossing {
       base[i]=bogie-axis[i]*overhang;
       bogie=advance(next,2*overhang+.51f);
     }
+    // Merge the two rows of masts with the coaches in back-to-front order.
+    // A mast alongside a coach is in front only on its camera-facing side.
+    // The sign of the camera's lateral offset in coach space selects which
+    // end of that coach each row must pass before we paint it.
+    F limit[2]={farZ,farZ};
+    auto drawMastsTo=[&](F left,F right){
+      F stop[2]={left,right};
+      for(int i=int(farZ/mastPitch);i>=0;i--){
+        F z=(i+1)*mastPitch-mod(dist,mastPitch);
+        for(int j=0;j<2;j++){
+          if(z>=stop[j]&&z<limit[j])mast(2*j-1,z);
+        }
+      }
+      limit[0]=left;limit[1]=right;
+    };
     for(int i=count-1;i>=0;i--){
       P forward=axis[i],across={forward.y,-forward.x};
+      F cameraSide=forward.x*base[i].y-forward.y*base[i].x;
+      F back=base[i].y,front=back+forward.y*length;
+      drawMastsTo(cameraSide<0?front:back,cameraSide>0?front:back);
       F scale=1020/base[i].y;
       auto q=[&](F x,F h,F d=0){return project(base[i]+across*x+forward*d,h);};
       auto deck=[&](F x,F w,F y,F a,F b,C c){
@@ -191,6 +225,48 @@ struct Crossing {
       rear(-.63,.22,1.26,.24,ink);rear(-.32,.29,.64,.079,iris);
       star(q(0,1.05),scale*.177f,cream);
     }
+    drawMastsTo(1.09f,1.09f);
+  }
+  void trusses(){
+    constexpr int pitch=12;
+    // Spans enter with zero opacity beyond the visible track. Use a common
+    // depth envelope for the braces, outlines, bolts, wires and lamps.
+    for(int i=int(farZ/pitch);i>=0;i--){
+      F z=(i+1)*pitch-mod(dist,F(pitch)),a=max(1.06f,z-pitch),b=z;
+      if(z<1.09f||z>=farZ)continue;
+      F s=1020/z*taper(z),v=1020/a*taper(a);
+      F alpha=ss(farZ,74,z);
+      C iron=(day>.5?plum:ink)*alpha,edge=(day>.5?rose:iris)*alpha;
+      constexpr F top=5.68f;
+      auto beam=[&](P p,P q,F w,F w2,C color){line(p,q,w,color,w2);};
+      for(int k:{-1,1}){
+        F x=k*3.36f;
+        F f=(a-z+pitch)/pitch;
+        for(int flip:{-1,1}){
+          F y=flip<0?.0f:top,dy=top-y;
+          P p=point(x,y,b),q=point(x,mix(dy,y,f),a);
+          beam(p,q,.141f*s,.141f*v,iron);
+          beam(p,q,.046f*s,.046f*v,edge);
+        }
+        beam(point(x,top,b),point(x,top,a),.33f*s,.33f*v,iron);
+        beam(point(x,top-.07,b),point(x,top-.07,a),.038f*s,.038f*v,rose*alpha);
+        P low=point(x,0,z),up=point(x,top,z);
+        line(low,point(k*2.37f,0,z),.28f*s,iron);
+        beam(low,point(x,0,a),.39f*s,.39f*v,iron);
+        beam(up,low,.36f*s,.36f*s,iron);
+        beam(point(x-k*.14f,0,z),point(x-k*.14f,top,z),.034f*s,.034f*s,edge);
+        for(F y:{.4f,1.8f,4.3f,5.33f})dot(point(x,y,z),.038f*s,pink*alpha);
+        beam(point(x,top-1.12f,z),point(x-k*1.21f,top,z),.18f*s,.18f*s,iron);
+        beam(point(x,top,b),point(mix(-x,x,f),top,a),.118f*s,.118f*v,iron);
+        beam(point(k*.21f,4.7,b),point(k*.21f,4.7,a),.018f*s,.018f*v,dark*alpha);
+        beam(point(k*2.72f,2.08,b),point(k*2.72f,2.08,a),.028f*s,.028f*v,rose*alpha);
+        lamp(k,z,3.83f,s,iron);
+      }
+      line(point(-3.53,top,b),point(3.53,top,b),.43f*s,iron);
+      line(point(-3.53,top+.065f,b),point(3.53,top+.065f,b),.047f*s,edge);
+      line(point(0,top,b),point(0,4.7,b),.067f*s,dark*alpha);
+      line(point(-.56,4.7,b),point(.56,4.7,b),.055f*s,dark*alpha);
+    }
   }
   void draw(){
     // Ground plane and the two railheads are continuous through the depth clips.
@@ -225,59 +301,8 @@ struct Crossing {
         dot(point(k*2.58,.91,z),19/z*taper(z),pink);
       }
     }
-    int pitch=chase?24:12;
-    // Spans enter with zero opacity beyond the visible track. Use a common
-    // depth envelope for the braces, outlines, bolts, wires and lamps.
-    for(int i=int(farZ/pitch);i>=0;i--){
-      F z=(i+1)*pitch-mod(dist,F(pitch)),a=max(1.06f,z-pitch),b=z;
-      if(z<1.09f||z>=farZ)continue;
-      F s=1020/z*taper(z),v=1020/a*taper(a);
-      F alpha=ss(farZ,chase?87.f:74.f,z);
-      C iron=(day>.5?plum:ink)*alpha,edge=(day>.5?rose:iris)*alpha;
-      bool bridge=!chase;
-      F top=bridge?5.68f:8.8f;
-      auto beam=[&](P p,P q,F w,F w2,C color){line(p,q,w,color,w2);};
-      for(int k:{-1,1}){
-        F x=k*3.36f;
-        if(bridge){
-          F f=(a-z+pitch)/pitch;
-          for(int flip:{-1,1}){
-            F y=flip<0?.0f:top,dy=top-y;
-            P p=point(x,y,b),q=point(x,mix(dy,y,f),a);
-            beam(p,q,.141f*s,.141f*v,iron);
-            beam(p,q,.046f*s,.046f*v,edge);
-          }
-          beam(point(x,top,b),point(x,top,a),.33f*s,.33f*v,iron);
-          beam(point(x,top-.07,b),point(x,top-.07,a),.038f*s,.038f*v,rose*alpha);
-          P low=point(x,0,z),up=point(x,top,z);
-          line(low,point(k*2.37f,0,z),.28f*s,iron);
-          beam(low,point(x,0,a),.39f*s,.39f*v,iron);
-          beam(up,low,.36f*s,.36f*s,iron);
-          beam(point(x-k*.14f,0,z),point(x-k*.14f,top,z),.034f*s,.034f*s,edge);
-          for(F y:{.4f,1.8f,4.3f,5.33f})dot(point(x,y,z),.038f*s,pink*alpha);
-          beam(point(x,top-1.12f,z),point(x-k*1.21f,top,z),.18f*s,.18f*s,iron);
-          beam(point(x,top,b),point(mix(-x,x,f),top,a),.118f*s,.118f*v,iron);
-          beam(point(k*.21f,4.7,b),point(k*.21f,4.7,a),.018f*s,.018f*v,dark*alpha);
-          beam(point(k*2.72f,2.08,b),point(k*2.72f,2.08,a),.028f*s,.028f*v,rose*alpha);
-        }else{
-          line(point(k*2.48f,.08f,z),point(x,.08f,z),.24*s,iron);
-          line(point(x,0,z),point(x,top,z),.16*s,iron);
-          line(point(x,top,z),point(k*1.91f,top,z),.12*s,iron);
-          line(point(x,top-1,z),point(k*2.16f,top,z),.071*s,iron);
-          beam(point(x,top,b),point(x,top,a),.022f*s,.022f*v,iron);
-        }
-        P lamp=point(k*3.11,bridge?3.83f:top-.35f,z);
-        dot(lamp,.24f*s,iron);dot(lamp,.15f*s,gold*iron.a);
-        star(lamp,s*(.32f+.36f*bass),cream*iron.a,roll,1.32);
-      }
-      if(bridge){
-        line(point(-3.53,top,b),point(3.53,top,b),.43f*s,iron);
-        line(point(-3.53,top+.065f,b),point(3.53,top+.065f,b),.047f*s,edge);
-        line(point(0,top,b),point(0,4.7,b),.067f*s,dark*alpha);
-        line(point(-.56,4.7,b),point(.56,4.7,b),.055f*s,dark*alpha);
-      }
-    }
     if(chase){trainBack();contactWire();}
+    else trusses();
     for(int i=1;i<66;i++){
       F phase=mod(rand1(i*39)+u*(.94f+.28f*rand1(i*83)),1);
       F a=rand1(i)*tau;P q=polar(a);
