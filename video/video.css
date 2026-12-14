@@ -128,8 +128,9 @@ article, aside { min-width: 0; }
   pointer-events: none; transition: opacity .25s;
 }
 .transport > * { pointer-events: auto; }
-.idle { cursor: none; }
+.app:fullscreen .idle, .app:fullscreen .idle * { cursor: none; }
 .idle .transport { opacity: 0; }
+.idle:not(:hover) .transport { transition-duration: .12s; }
 .idle .transport > * { pointer-events: none; }
 .progress { display: flex; align-items: center; position: relative; }
 input[type=range] {

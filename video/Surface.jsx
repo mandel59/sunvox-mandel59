@@ -24,7 +24,8 @@ export default function Surface({ video, player, volume, adjust, theater, toggle
   const [notice, setNotice] = useState("");
   const { time, playing, dragging, ended, error, buffering, opened } = player;
   const show = () => { setIdle(false); wake(performance.now()); };
-  const hidden = idle && playing && !dragging && !buffering;
+  const showOnMouse = (e) => { if (e.pointerType === "mouse") show(); };
+  const hidden = idle && playing && !dragging;
   const movie = mediaPath(video);
   const isFile = video.kind === "mp4";
   const action = playing ? "一時停止" : ended ? "もう一度再生" : "再生";
@@ -53,10 +54,11 @@ export default function Surface({ video, player, volume, adjust, theater, toggle
     return () => document.removeEventListener("fullscreenchange", update);
   }, []);
   useEffect(() => {
-    if (!playing || dragging || player.waiting) { setIdle(false); return; }
+    // A seek can briefly stop playback. Preserve a mouse exit until re-entry or input.
+    if (!playing || dragging || player.waiting || idle) return;
     const id = setTimeout(() => setIdle(true), 2600);
     return () => clearTimeout(id);
-  }, [tick, playing, dragging, player.waiting]);
+  }, [tick, playing, dragging, player.waiting, idle]);
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => setNotice(""), 1500);
@@ -82,7 +84,8 @@ export default function Surface({ video, player, volume, adjust, theater, toggle
   return <section ref={stage} aria-label={video.title + " 動画プレイヤー"}
     className={"surface" + (hidden ? " idle" : "") + (video.portrait ? " portrait" : "")}
     style={video.portrait ? { backgroundImage: 'url("' + movie + 'backdrop.webp")' } : undefined}
-    onPointerMove={(e) => { if (e.pointerType === "mouse") show(); }}
+    onPointerEnter={showOnMouse} onPointerMove={showOnMouse}
+    onPointerLeave={(e) => { if (e.pointerType === "mouse") setIdle(true); }}
     onFocus={show} onKeyDown={show}>
     {isFile ? <video ref={player.element} key={player.retry} src={movie + "movie.mp4"} preload="metadata"
       playsInline aria-label={video.title}/> :
