@@ -3,6 +3,7 @@
 #include "crossing.h"
 #include "echo.h"
 #include "cetacean.h"
+#include "catchlight.h"
 #include "passage.h"
 bool portal(){return t>=44&&t<68;}
 bool rails(){return (t>=24&&t<32)||(t>=40&&t<44)||(t>=80&&t<96);}
@@ -102,6 +103,7 @@ void foreground(){
   }else if((t>=68&&t<80)||(t>=96&&t<104)){
     glints(t*17,horizon,1.79);
     if(t<80)seaBridge();
+    else portrait(t-96);
   }else if(t<8||t>=104){
     F u=local;
     glints(u*26,742,1+1.3f*ss(106,106.12f,t));

@@ -30,7 +30,7 @@ struct Voyager {
       quad(p,r,s,q,c,d);p=r;q=s;
     }
   }
-  void draw()const{
+  void draw(bool portrait=false)const{
     F flap=sin(phase-1.25f),tip=190+75*flap;
     F f=sin(phase-4.2f);
     ribbon({P{207,67},{159,156},{213,258},{318,286+44*flap}},
@@ -100,9 +100,11 @@ struct Voyager {
       star(p,r*size,gold,.15f,1.33f);dot(p,2.6*size,cream);
       previous=p;j++;
     }
-    P eye=skin(229,.525);
-    arc(eye,24*size,13*size,.21f,pi-.08f,3*size,rose);
-    dot(eye,9*size,peach);dot(eye,6*size,ink);dot(eye+P{1.6f,-2.2f}*size,2.7f*size,gold);
+    if(!portrait){
+      P eye=skin(229,.525);
+      arc(eye,24*size,13*size,.21f,pi-.08f,3*size,rose);
+      dot(eye,9*size,peach);dot(eye,6*size,ink);dot(eye+P{1.6f,-2.2f}*size,2.7f*size,gold);
+    }
     // Near pectoral fin, foreshortened at the top of its stroke.
     F endX=563-36*flap;
     ribbon({P{284,44},{384,36},{470,tip-6},{endX,tip}},
@@ -177,11 +179,7 @@ void openSea(){
     whale.stream();whale.draw();
     flock(a*.105f,282,46,17);
   }else{
-    Voyager whale{{225-a*130,285+61*sinf(a*.83f)},1.62f,.038f,sinf(a)*.38f+1.73f*a};
-    whale.stream();whale.draw();
     flock(.2f+a*.137f,285,33,14);
-    viaduct(a*238,687,583,1.51,false);
-    train(490+a*247,687,.67,4);
   }
 }
 void seaBridge(){

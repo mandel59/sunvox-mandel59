@@ -34,8 +34,12 @@ int main(int argc,char**argv)try{
   base.init(w*scale,h*scale);water.init(w*scale,h*scale);output.init(w,h);
   shader=program(readfile("print.frag"));
   flat=program(R"(#version 330
-  uniform sampler2D img;in vec4 col;in vec2 glyph;out vec4 result;
-  void main(){result=col;if(glyph.x>0.)result.a*=texture(img,glyph).r;})");
+  uniform sampler2D img;uniform vec4 lens;
+  in vec2 uv;in vec4 col;in vec2 glyph;out vec4 result;
+  void main(){
+    if(lens.z>0. && distance(uv*vec2(1920,1080),lens.xy)>lens.z)discard;
+    result=col;if(glyph.x>0.)result.a*=texture(img,glyph).r;
+  })");
   vector<unsigned char> pixels(w*h*4);
   string size=to_string(w)+"x"+to_string(h);
   string cmd="ffmpeg -hide_banner -loglevel error -y -f rawvideo -pixel_format bgra -video_size "+size+
