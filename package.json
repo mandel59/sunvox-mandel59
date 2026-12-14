@@ -5,6 +5,11 @@
   "scripts": {
     "dev": "vite --config tools/vite.config.mjs",
     "build": "node tools/build.mjs",
+    "video:prepare": "node tools/browser-debug/prepare-video.mjs",
+    "video:dev": "vite --config tools/vite.config.mjs --mode video-preview --host 127.0.0.1",
+    "video:build": "node tools/build.mjs --video-preview",
+    "video:preview": "vite preview --config tools/vite.config.mjs --mode video-preview --host 127.0.0.1",
+    "video:check": "node tools/browser-debug/check-video.mjs",
     "preview": "vite preview --config tools/vite.config.mjs",
     "licenses:check": "node tools/check-licenses.mjs",
     "licenses:check:dist": "node tools/check-licenses.mjs --page dist/index.html --license-directory dist/sunvox_lib/sunvox_lib/docs/license --link-prefix sunvox_lib/sunvox_lib/docs/license --data-license-path \"dist/sunvox/docs/license/ACheney modules.txt\"",

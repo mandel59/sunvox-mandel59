@@ -1,5 +1,9 @@
 # SunVox files
 
+## Video player
+
+[SunVox Video](video/README.md) runs on `/video/` with a shared player and a stable URL per video. Local review assets and builds are kept under `var/video-preview/`.
+
 ## Music production notes
 
 Read [二度見 / DOUBLE TAKE](music-notes/double-take.md) or use the
