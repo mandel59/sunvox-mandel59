@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { keepScreenAwake } from "./screen-wake-lock.js";
 import { seekPreview } from "./seek-preview.js";
 
 function filePlayer(node) {
@@ -102,6 +103,9 @@ export function usePlayback({ video, start, autoplay, volume, loop, onEnd }) {
     intent.current.level = volume;
     driver.current?.volume(volume);
   }, [volume]);
+  useEffect(() => {
+    if (state.playing && !state.waiting) return keepScreenAwake();
+  }, [state.playing, state.waiting]);
   useEffect(() => {
     if (!waiting) { setBuffering(false); return; }
     const timer = setTimeout(() => setBuffering(true), 700);
