@@ -204,6 +204,8 @@ h1 span { font-size: .57em; letter-spacing: .13em; font-weight: 550; margin-left
 }
 .actions > :is(button,a):hover { background: var(--soft); border-color: var(--accent); }
 .actions svg.lucide { width: 17px; height: 17px; }
+.actions .vr-link .lucide { width: 21px; height: 21px; }
+.actions { flex-shrink: 0; white-space: nowrap; }
 .video-credits {
   margin-top: 20px;
   border-bottom: 1px solid var(--line);
@@ -368,6 +370,10 @@ kbd { background: #ffffff16; border-radius: 6px; padding: 4px 8px; font: inherit
   .actions > :is(button,a) { padding: 0 12px; }
   .meta { margin-top: 18px; }
 }
+@media (min-width: 961px) and (max-width: 1160px), (min-width: 681px) and (max-width: 760px) {
+  .actions:has(.vr-link) > :is(a,button):not(.vr-link) { width: 41px; padding: 0; }
+  .actions:has(.vr-link) > :is(a,button):not(.vr-link) span { display: none; }
+}
 @media (max-width: 960px) {
   main { display: block; }
   aside, .wide aside { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 26px; padding: 20px; }
@@ -397,6 +403,9 @@ kbd { background: #ffffff16; border-radius: 6px; padding: 4px 8px; font: inherit
   .actions { gap: 7px; }
   .actions > :is(button,a) { width: 39px; height: 39px; padding: 0; }
   .actions span { display: none; }
+  .actions > a.vr-link { width: 59px; gap: 4px; }
+  .vr-link::after { content: "VR"; font-size: 11px; }
+  .meta h1 span { display: block; margin-left: 0; }
   h1 { font-size: 22px; }
   h1 span { margin-left: 9px; font-size: 13px; letter-spacing: .075em; }
   .meta { margin-top: 16px; }

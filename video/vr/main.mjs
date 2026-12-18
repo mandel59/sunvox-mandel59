@@ -3,7 +3,8 @@ import {loadFilms,Transport} from "./audio.mjs";
 import {graphics} from "./graphics.mjs";
 import {diagram,clock} from "./panel.mjs";
 import {theater} from "./xr.mjs";
-import {takeSessionMode} from "../routes.js";
+import {playbackPath,startTime,takeSessionMode} from "../routes.js";
+import {keepScreenAwake} from "../screen-wake-lock.js";
 
 const $=id=>document.getElementById(id);
 const settings={...defaults};
@@ -14,6 +15,7 @@ const side=query.get("quality")==="1080"?1080:720;
 const stage=$("stage"),canvas=$("view");
 const gl=canvas.getContext("webgl2",{alpha:false,antialias:false,depth:true,powerPreference:"high-performance"});
 let player,vr,display,drawn="",savedLevel=.65,probe=0;
+let releaseScreen;
 const actions={toggle:"play",rewind:"back",forward:"next",repeat:"loop",mute:"mute",tap:"play",resetAll:"reset"};
 const sliderKeys=["height","distance","pitch","yaw","roll","scale"];
 const icon=(node,id)=>node.querySelector("use").setAttribute("href","#"+id);
@@ -55,9 +57,31 @@ function progress(time){
     }
   }
 }
+function returnLink(){
+  const m=player.film;
+  $("regular").href=playbackPath(m,{view:m.view.id,time:player.time,controls:m.controls.ui});
+}
+
+// Update the address on a committed selection or seek, never on a draw tick.
+function syncLinks(){
+  returnLink();
+  const m=player.film;
+  const url=new URL(playbackPath(m,{
+    theater:true,view:m.view.id,time:player.time,controls:m.controls.ui,
+  }),location.origin);
+  for(const key of ["quality","yaw"])if(query.has(key))url.searchParams.set(key,query.get(key));
+  url.hash=location.hash;
+  if(url.href!==location.href)history.replaceState(history.state,"",url);
+}
+
 function refresh(error=""){
   const m=player.film;
   const playing=player.wanted,busy=playing&&!player.source;
+  if(playing&&!busy)releaseScreen??=keepScreenAwake();
+  else if(releaseScreen){
+    releaseScreen();
+    releaseScreen=undefined;
+  }
   stage.classList.toggle("playing",playing);
   stage.classList.toggle("busy",busy);
   stage.classList.toggle("scrubbing",!!player.scrub);
@@ -87,6 +111,7 @@ function refresh(error=""){
   $("repeat").setAttribute("aria-pressed",player.repeat);
   bindViews(m.controls);
   bindPanel(m);
+  syncLinks();
   progress(player.displayTime);
   changed();
   notice(error);
@@ -279,6 +304,8 @@ function immersiveControls(){
   tap.onclick=e=>{if(!dragged||e.detail===0)command("play");dragged=false;};
 }
 function controls(){
+  // Read the live audio clock even when the user opens a playing film in a new tab.
+  for(const event of ["focus","pointerdown","click","contextmenu"])$("regular").addEventListener(event,returnLink);
   for(const [index,m] of player.works.entries()){
     const item=document.createElement("button");
     const thumb=new Image();
@@ -443,8 +470,8 @@ async function start(){
   });
   await display.activate(player.film);
   controls();
-  const time=Number(query.get("t"));
-  if(time>0&&time<player.film.duration)player.seek(time);
+  const time=startTime(query,player.film.duration);
+  if(time>0)player.seek(time);
   else refresh();
   desktop();
   detect();

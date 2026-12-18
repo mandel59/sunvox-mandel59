@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { published, review } from "../video/catalog.mjs";
-import { clock, matchVideo, mediaPath, nextVideoIndex, startTime, takeSessionMode, videoPath } from "../video/routes.js";
+import { clock, matchVideo, mediaPath, nextVideoIndex, playbackPath, startTime, takeSessionMode, videoPath } from "../video/routes.js";
 import { theaterFilms, validateVideos, videoPages } from "../tools/video-pages.mjs";
 
 test("video slugs support direct access with or without trailing slashes", () => {
@@ -62,6 +62,21 @@ test("deep links clamp playback time and display full minutes", () => {
   assert.equal(startTime("?t=120", 116), 116);
   for (const query of ["", "?t=-8", "?t=Infinity", "?t=x"]) assert.equal(startTime(query, 116), 0);
   assert.equal(clock(104.2), "1:44");
+});
+
+test("player links keep the work, playback position, explicit view and changed choices only", () => {
+  const film = published.find(v => v.slug === "tidewire");
+  const settings = [
+    { id: "transition", default: "fade", selected: "iris" },
+    { id: "grain", default: "fine", selected: "fine" },
+  ];
+  const state = { view: "ride", time: 75.30001, controls: { settings }, review: true, yaw: 10 };
+  assert.equal(playbackPath(film, { theater: true }), "/video/vr/?film=tidewire");
+  assert.equal(playbackPath(film, { theater: true, ...state }),
+    "/video/vr/?film=tidewire&view=ride&t=75.3&choice.transition=iris");
+  assert.equal(playbackPath(film, state), "/video/tidewire/?view=ride&t=75.3&choice.transition=iris");
+  assert.equal(playbackPath(film, { view: "flat", time: 130 }), "/video/tidewire/?view=flat&t=116");
+  for (const time of [NaN, Infinity, -8, 0]) assert.equal(playbackPath(film, { time }), "/video/tidewire/");
 });
 
 test("Double Take uses the portrait WebGL runtime and the existing 15 s project", () => {

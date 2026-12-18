@@ -33,6 +33,7 @@ export { default as Music2 } from "lucide-react/icons/eighth-note";
 export { default as Pause } from "lucide-react/icons/pause";
 export { default as Piano } from "lucide-react/icons/piano";
 export { default as Play } from "lucide-react/icons/play";
+export { default as RectangleGoggles } from "lucide-react/icons/rectangle-goggles";
 export { default as Plus } from "lucide-react/icons/plus";
 export { default as RectangleHorizontal } from "lucide-react/icons/rectangle-horizontal";
 export { default as Repeat } from "lucide-react/icons/repeat";

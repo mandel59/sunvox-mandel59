@@ -297,7 +297,7 @@ try {
   await page.locator(".playlist a").first().click();
   await page.waitForURL(site + "/video/tidewire/");
   assert.equal(await page.locator(".top nav a").getAttribute("href"), "/play/");
-  const music = page.locator(".actions a");
+  const music = page.getByRole("link", { name: "楽曲を開く", exact: true });
   assert.equal(await music.getAttribute("href"), "/play/tidewire/");
   await music.click();
   await page.waitForURL(site + "/play/tidewire/");

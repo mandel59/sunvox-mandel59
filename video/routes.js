@@ -8,6 +8,27 @@ export function videoPath(video) {
   return "/video/" + video.slug + "/";
 }
 
+export function writeChoices(params, controls) {
+  for (const key of [...params.keys()]) {
+    if (key.startsWith("choice.")) params.delete(key);
+  }
+  for (const option of controls?.settings ?? []) {
+    if (option.selected !== option.default) params.set("choice." + option.id, option.selected);
+  }
+}
+
+// Rebuild links from the active work. Session flags and headset settings stay local.
+export function playbackPath(video, { theater = false, view, time, controls } = {}) {
+  const params = new URLSearchParams();
+  if (theater) params.set("film", video.slug);
+  if (view) params.set("view", view);
+  if (Number.isFinite(time) && time > 0) {
+    params.set("t", String(Math.round(Math.min(time, video.duration) * 1000) / 1000));
+  }
+  writeChoices(params, controls);
+  return (theater ? vrPath : videoPath(video)) + (params.size ? "?" + params : "");
+}
+
 export function matchVideo(path, videos) {
   const directory = path.replace(/\/index\.html$/, "/");
   const normalized = directory.endsWith("/") ? directory : directory + "/";

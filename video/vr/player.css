@@ -6,7 +6,7 @@ button,input{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation
 button{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0;border:none;background:none;font-weight:600}
 button:disabled{cursor:default;opacity:.48}
 button:hover:enabled{color:var(--mint)}
-button:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
 svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 main{max-width:1410px;margin:auto;padding:0 clamp(18px,4.2vw,74px)}
 header,footer,.row,.caption,.bar,.brand,h2{display:flex;align-items:center}
@@ -14,6 +14,9 @@ header{gap:18px;padding:24px 0;margin-bottom:28px;border-bottom:1px solid var(--
 .brand{margin-right:auto;letter-spacing:-1px;font-weight:730;font-size:23px}
 .brand svg{width:37px;height:30px;color:var(--mint);margin-right:11px}
 .brand span{font-weight:450;color:#c9c7d5;padding-left:7px}
+#regular{display:inline-flex;align-items:center;gap:6px;min-height:36px;margin:0;color:#e0dee9;font-size:13px;font-weight:600;text-decoration:none}
+#regular svg{width:16px;height:16px}
+#regular:hover{color:var(--mint)}
 #check{font-size:13px;color:var(--muted)}
 #check i{height:7px;width:7px;border-radius:50%;background:#9196a2}
 #check.ready i{background:var(--mint);box-shadow:0 0 12px #92efd366}
@@ -149,8 +152,12 @@ dialog::backdrop{background:#03030cb0;backdrop-filter:blur(6px)}
  #map{max-height:190px;object-fit:contain}#sliders{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 24px}
  .brand{font-size:19px}.brand svg{width:26px;margin-right:7px}#enter{font-size:14px;padding:10px 14px}
 }
+@media(max-width:690px){
+ header{display:grid;grid-template-columns:1fr auto auto;row-gap:6px;padding-bottom:8px}
+ #regular{grid-row:2;justify-self:start}
+ #check{grid-row:2;grid-column:2/-1;justify-self:end;font-size:12px}
+}
 @media(max-width:590px){
- #check{order:4;width:100%;justify-content:flex-end;font-size:12px}
  #films button{padding:6px;gap:7px;font-size:13px}#films small{font-size:10px}
  #level{display:none}.transport{padding:18px 12px 7px}.bar{gap:0}.bar time{font-size:12px;margin-left:2px}
  .bar .icon{width:32px;height:32px}#expand{margin:0}#tap span{width:48px}
@@ -161,4 +168,8 @@ dialog::backdrop{background:#03030cb0;backdrop-filter:blur(6px)}
 @media(max-width:400px){
  #sliders{grid-template-columns:1fr;gap:7px}
  .brand{font-size:17px}#enter{padding:8px 10px}#help{width:28px}
+}
+@media(max-width:365px){
+ .brand{font-size:16px}.brand svg{width:19px;margin-right:4px}.brand span{padding-left:4px}
+ #enter{font-size:13px;gap:5px;padding:8px}#enter svg{width:17px}
 }

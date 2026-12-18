@@ -2,13 +2,13 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowUpRight, AudioLines, Check, ChevronDown, Clapperboard, Keyboard, Link2, ListVideo,
-  Music2, X,
+  Music2, RectangleGoggles, X,
 } from "../src/icons.js";
-import { clock, matchVideo, mediaPath, nextVideoIndex, startTime, takeSessionMode, videoPath } from "./routes.js";
+import { clock, matchVideo, mediaPath, nextVideoIndex, playbackPath, startTime, supportsTheater, takeSessionMode, videoPath } from "./routes.js";
 import { BrandMark } from "../src/brand.js";
 import { playPath } from "../src/play-routes.js";
 import { updateCard, videoCard } from "../src/social-cards.js";
-import { usePlayback, writeChoices } from "./usePlayback.js";
+import { usePlayback } from "./usePlayback.js";
 import Surface from "./Surface.jsx";
 import PlayerInfo from "./PlayerInfo.jsx";
 import VideoCredits from "./VideoCredits.jsx";
@@ -60,10 +60,7 @@ function Ambient() {
 function Share({ video, view, controls }) {
   const [done, setDone] = useState(false);
   const prompt = useRef(null);
-  const link = new URL(videoPath(video), location.origin);
-  if (view) link.searchParams.set("view", view);
-  writeChoices(link, controls);
-  const url = link.href;
+  const url = new URL(playbackPath(video, { view, controls }), location.origin).href;
   useEffect(() => {
     if (!done) return;
     const timer = setTimeout(() => setDone(false), 1900);
@@ -155,6 +152,12 @@ function Viewing({ route, go, preferences, update, showTheme }) {
   }
   const selected = chapters.findLastIndex(({ at }) => at <= player.time);
   const link = playPath(video.project);
+  const selectedView = player.view !== player.views[0]?.id ? player.view : null;
+  // Let the theater choose its preferred view when the regular player used its default.
+  const theaterLink = supportsTheater(video) && playbackPath(video, {
+    theater: true, view: player.view && player.view !== route.view ? selectedView : route.view,
+    time: player.time, controls: player.controls,
+  });
   return <main className={theater ? "wide" : ""}>
     <article>
       <Surface video={video} player={player} volume={volume} adjust={(value) => update({ volume: value })}
@@ -164,8 +167,11 @@ function Viewing({ route, go, preferences, update, showTheme }) {
       <div className="meta">
         <h1>{video.title}<span>{video.subtitle}{sessionMode === "review" && " · 試写"}</span></h1>
         <div className="actions">
+          {theaterLink && <a className="vr-link" href={theaterLink} aria-label="VRシアターで開く" title="VRシアターで開く">
+            <RectangleGoggles/><span>VRシアター</span>
+          </a>}
           <a href={link} aria-label="楽曲を開く"><Music2/><span>楽曲を開く</span></a>
-          <Share video={video} controls={player.controls} view={player.view !== player.views[0]?.id ? player.view : null}/>
+          <Share video={video} controls={player.controls} view={selectedView}/>
         </div>
       </div>
       {video.credits && <VideoCredits credits={video.credits} onSeek={jumpToScene}/>}

@@ -1,15 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { keepScreenAwake } from "./screen-wake-lock.js";
 import { seekPreview } from "./seek-preview.js";
-
-export function writeChoices(url, controls) {
-  for (const key of [...url.searchParams.keys()]) {
-    if (key.startsWith("choice.")) url.searchParams.delete(key);
-  }
-  for (const option of controls?.settings ?? []) {
-    if (option.selected !== option.default) url.searchParams.set("choice." + option.id, option.selected);
-  }
-}
+import { writeChoices } from "./routes.js";
 
 function filePlayer(node) {
   return {
@@ -117,7 +109,7 @@ export function usePlayback({ video, start, view, sessionMode, autoplay, volume,
     const url = new URL(location.href);
     if (next.view === views[0]?.id) url.searchParams.delete("view");
     else url.searchParams.set("view", next.view);
-    writeChoices(url, next.controls);
+    writeChoices(url.searchParams, next.controls);
     history.replaceState(history.state, "", url);
   }
   async function control(command) {
