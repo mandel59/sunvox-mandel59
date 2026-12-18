@@ -8,6 +8,11 @@ export async function checkVideoViews(page, site, shot) {
   const requests = file => paths.filter(p => p.endsWith("/" + file)).length;
   const film = site + "/video/double-take/";
   const button = name => page.getByRole("button", { name, exact: true });
+  const pause = async () => {
+    // Chapter selection and slow frames can leave the transport auto-hidden.
+    await page.locator(".surface").hover();
+    await button("一時停止").click();
+  };
   const selected = name => page.getByRole("button", { name, exact: true, pressed: true }).waitFor();
   const state = () => page.evaluate(() => document.querySelector("iframe").contentWindow.movie.read());
   const frame = page.frameLocator("iframe").locator("#art");
@@ -51,7 +56,7 @@ export async function checkVideoViews(page, site, shot) {
   await selected("3D");
   const after = await state();
   assert.ok(after.playing && after.time >= before.time && !after.waiting);
-  await button("一時停止").click();
+  await pause();
   assert.equal(await frame.evaluate(() => window.audioStarts), 1);
   assert.equal(requests("film.json"), 1);
   assert.equal(requests("sound-worker.js"), 1);
@@ -198,7 +203,7 @@ export async function checkVideoViews(page, site, shot) {
     const s = document.querySelector("iframe").contentWindow.movie.read();
     return s.playing && !s.waiting && s.time > 86.4;
   });
-  await button("一時停止").click();
+  await pause();
   await page.setViewportSize({ width: 1280, height: 840 });
   paths.length = 0;
   await page.goto(tide);
@@ -217,7 +222,7 @@ export async function checkVideoViews(page, site, shot) {
   const listening = await state();
   assert.ok(listening.playing && listening.time >= moving.time && listening.time < 8);
   await picker.selectOption("scenes");
-  await button("一時停止").click();
+  await pause();
   await page.locator(".chapters button").nth(6).click();
   await page.waitForFunction(() => document.querySelector("iframe").contentWindow.movie.read().time === 45);
   await button("2D").click();
@@ -269,6 +274,9 @@ export async function checkVideoViews(page, site, shot) {
     await page.goto(tide + "?t=44");
     await open();
     await button("見晴らし").click();
+    // Both views have the same chapter heading. Wait for the new view to
+    // mount its controls before opening the settings dialog again.
+    await page.locator(".tap.world").waitFor();
     await page.locator(".chapters h2").filter({ hasText: "区間" }).waitFor();
     assert.equal(await picker.count(), 0, "a single index needs no picker");
     await open();
@@ -292,7 +300,7 @@ export async function checkVideoViews(page, site, shot) {
     await button("見本を再生").click();
     const after = await state();
     assert.ok(after.playing && after.time >= 47.25 && after.time < 49);
-    await button("一時停止").click();
+    await pause();
   } finally {
     await page.unroute(route, substitute);
     await page.unroute(entry, alternate);
