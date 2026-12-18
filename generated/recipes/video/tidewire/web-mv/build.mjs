@@ -22,7 +22,10 @@ const [svJS,svWasm,song,licenses,template,style,app,engine,film,worker,webgl,eye
   readdir(notices).then(files=>Promise.all(files.filter(n=>n.endsWith('.txt')).sort().map(async name=>[name,await readFile(join(notices,name),'utf8')]))),
   ...['shell.html','style.css','app.js','../engine.h','../print.frag','sound.js','render.js','../catchlight.h','../scenes.h'].map(read)
 ]);
-assert.equal(createHash('sha256').update(song).digest('hex'),'4b9862a9232cfea27140eb99c956903a2fbc2e42fb36f7165faa7cf28ef5a1ce','Use the MV edit');
+const editHash=process.argv.includes('--ubuntu-ci')
+  ? (await import('../../../../../tools/ubuntu-video.mjs')).ubuntuPortalHash
+  : '4b9862a9232cfea27140eb99c956903a2fbc2e42fb36f7165faa7cf28ef5a1ce';
+assert.equal(createHash('sha256').update(song).digest('hex'),editHash,'Use the MV edit');
 assert.ok(licenses.length>=4);
 const work=join(output,'build');
 await mkdir(work,{recursive:true});

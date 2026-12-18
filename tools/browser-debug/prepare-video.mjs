@@ -8,16 +8,21 @@ import { parseArgs } from "node:util";
 import { review } from "../../video/catalog.mjs";
 import { buildGeneratedAssets } from "../build-generated-assets.mjs";
 import { validateVideos, videoFiles } from "../video-pages.mjs";
-import { checkVideoRecord, describeVideo, manifestDir, previewMedia, recipePath } from "../video-assets.mjs";
+import { checkVideoRecord, describeVideo, manifestDir, previewMedia, recipePath, ubuntuMedia } from "../video-assets.mjs";
 
 const { values } = parseArgs({ options: {
   only: { type: "string" },
+  "ubuntu-ci": { type: "boolean" },
   "update-manifest": { type: "boolean", default: false },
 } });
 validateVideos(review);
 const videos = review.filter(({ slug }) => values.only === undefined || slug === values.only);
 if (!videos.length) throw new Error("Unknown video: " + values.only);
 const update = values["update-manifest"];
+const ubuntuCi = values["ubuntu-ci"] ?? false;
+if (ubuntuCi && (update || process.env.TIDEWIRE_MEDIA)) {
+  throw new Error("Ubuntu CI cannot update release manifests or reuse TIDEWIRE_MEDIA");
+}
 const edge = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const save = async (file, image) => {
   if (!image.startsWith("data:image/webp;base64,")) throw new Error("Poster capture failed: " + file);
@@ -36,7 +41,7 @@ try {
   // Only the build uses the software renderer. Playback uses the viewer's GPU.
   browser = await chromium.launch({
     args: ["--use-angle=swiftshader"],
-    executablePath: process.env.TEST_BROWSER || (existsSync(edge) ? edge : undefined),
+    executablePath: ubuntuCi ? undefined : process.env.TEST_BROWSER || (existsSync(edge) ? edge : undefined),
   });
   for (const video of videos) {
     videoFiles(video); // Validate catalog filenames before the recipe can write them.
@@ -46,19 +51,19 @@ try {
     await Promise.all([mkdir(output, { recursive: true }), mkdir(work)]);
     const page = await browser.newPage();
     try {
-      await prepare({ video, output, work, page, save });
+      await prepare({ video, output, work, page, save, ubuntuCi });
     } finally {
       await page.close();
     }
     const record = await describeVideo(video, media);
-    if (!update) await checkVideoRecord(record);
+    if (!update) await checkVideoRecord(record, process.cwd(), { ubuntuCi });
     records.push(record);
   }
 
   // No files in the previous preview change until every selected recipe succeeds.
   if (update) await mkdir(manifestDir, { recursive: true });
   for (const [index, video] of videos.entries()) {
-    const destination = resolve(previewMedia, video.slug);
+    const destination = resolve(ubuntuCi ? ubuntuMedia : previewMedia, video.slug);
     await mkdir(destination, { recursive: true });
     await Promise.all(videoFiles(video).map((file) =>
       copyFile(join(media, video.slug, file), join(destination, file))));

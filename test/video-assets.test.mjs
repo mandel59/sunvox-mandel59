@@ -4,7 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { readGeneratedManifest } from "../tools/build-generated-assets.mjs";
-import { copyPublishedVideos, describeVideo, manifestDir, previewMedia, recipePath, verifyVideoAssets } from "../tools/video-assets.mjs";
+import {
+  checkVideoRecord, copyPublishedVideos, describeVideo, manifestDir,
+  previewMedia, recipePath, ubuntuMedia, verifyVideoAssets,
+} from "../tools/video-assets.mjs";
+import { ubuntuVideoRecord } from "../tools/ubuntu-video.mjs";
 import { videoFiles } from "../tools/video-pages.mjs";
 import { review } from "../video/catalog.mjs";
 
@@ -33,6 +37,75 @@ test("video file lists reject duplicates and paths outside a title", () => {
   for (const filename of ["../scene.js", "/player.js", "..\\file", "poster.webp", "index.html"]) {
     assert.throws(() => videoFiles({ kind: "sunvox", files: [filename] }), /filename/);
   }
+});
+
+test("Ubuntu variants are exact, tied to the release, and never accepted as release bytes", async () => {
+  for (const { slug } of review) {
+    const release = JSON.parse(await readFile(join(manifestDir, slug + ".json"), "utf8"));
+    const linux = ubuntuVideoRecord(release);
+    const check = record => checkVideoRecord(record, process.cwd(), { ubuntuCi: true });
+    await checkVideoRecord(release);
+    await check(linux);
+    assert.deepEqual(linux.project, release.project);
+    assert.deepEqual(linux.assets.map(a => a.path), release.assets.map(a => a.path));
+    for (const [index, asset] of linux.assets.entries()) {
+      const original = release.assets[index];
+      if (asset.sha256 === original.sha256) continue;
+      assert.match(asset.path, /\/(?:[^/]+\.webp|portal\.sunvox|scene\.wasm)$/);
+      assert.match(asset.sha256, /^[0-9a-f]{64}$/);
+      assert.ok(Number.isSafeInteger(asset.bytes) && asset.bytes > 0);
+      const stale = structuredClone(release);
+      stale.assets[index].bytes++;
+      assert.throws(() => ubuntuVideoRecord(stale), /Release asset changed/);
+      const mixedRelease = structuredClone(release);
+      mixedRelease.assets[index] = asset;
+      await assert.rejects(() => checkVideoRecord(mixedRelease), /manifest mismatch/);
+      const mixedLinux = structuredClone(linux);
+      mixedLinux.assets[index] = original;
+      await assert.rejects(() => check(mixedLinux), /manifest mismatch/);
+    }
+    for (const target of [linux.project, ...linux.assets]) {
+      const hash = target.sha256;
+      target.sha256 = "0".repeat(64);
+      await assert.rejects(() => check(linux), /manifest mismatch/);
+      target.sha256 = hash;
+    }
+    linux.assets.pop();
+    await assert.rejects(() => check(linux), /manifest mismatch/);
+  }
+});
+
+test("CI uses its own local files and cannot fetch or fall back to preview assets", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "ryusei-video-ci-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const video = {
+    slug: "ci-fixture", kind: "sunvox", project: "generated/music/fixture.sunvox",
+    duration: 1, chapters: [], files: ["film.json"],
+  };
+  const dir = join(root, ubuntuMedia, video.slug);
+  const out = join(root, "dist");
+  const options = { root, videos: [video], ubuntuCi: true };
+  const fetch = t.mock.method(globalThis, "fetch", () => assert.fail("unexpected network request"));
+  await Promise.all([dir, join(root, manifestDir), join(root, "generated/music")].map(path =>
+    mkdir(path, { recursive: true })));
+  await writeFile(join(root, video.project), "track");
+  await Promise.all(videoFiles(video).map(name => writeFile(join(dir, name), "local")));
+  const record = await describeVideo(video, join(root, ubuntuMedia), root);
+  await writeFile(join(root, manifestDir, video.slug + ".json"), JSON.stringify(record));
+  await verifyVideoAssets(root, [video], options);
+  await copyPublishedVideos(out, options);
+  await assert.rejects(() => copyPublishedVideos(out, { ...options, fromSite: true }), /local recipes/);
+  await assert.rejects(() => copyPublishedVideos(out, { ...options, ubuntuCi: false }), /video:prepare/);
+  const file = join(dir, "film.json");
+  await writeFile(file, "tampered");
+  await assert.rejects(() => copyPublishedVideos(out, options), /manifest mismatch.*film\.json/);
+  const preview = join(root, previewMedia, video.slug);
+  await mkdir(preview, { recursive: true });
+  await writeFile(join(preview, "film.json"), "local");
+  await rm(file);
+  await assert.rejects(() => verifyVideoAssets(root, [video], options), /ENOENT.*film\.json/);
+  await assert.rejects(() => copyPublishedVideos(out, options), /video:prepare/);
+  assert.equal(fetch.mock.callCount(), 0);
 });
 
 test("preview checks reject modified tracks, modified or missing files and stale content", async (t) => {

@@ -44,7 +44,7 @@ async function reuseInputs(directory, output) {
   }));
 }
 
-export async function prepare({ work, video, output, page, save }) {
+export async function prepare({ work, video, output, page, save, ubuntuCi }) {
   if (process.env.TIDEWIRE_MEDIA) {
     await reuseInputs(process.env.TIDEWIRE_MEDIA, output);
   } else {
@@ -52,7 +52,7 @@ export async function prepare({ work, video, output, page, save }) {
       [join(import.meta.dirname, script), process.cwd(), ...args],
       { stdio: "inherit", windowsHide: true });
     run("portal-mix.mjs", work);
-    run("web-mv/build.mjs", join(work, "TIDEWIRE-Portal.sunvox"), work);
+    run("web-mv/build.mjs", join(work, "TIDEWIRE-Portal.sunvox"), work, ...(ubuntuCi ? ["--ubuntu-ci"] : []));
     await Promise.all(inputs.map(file => copyFile(join(work, "player", file), join(output, file))));
   }
 

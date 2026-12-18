@@ -18,6 +18,8 @@ import { copyPublishedVideos, verifyVideoAssets } from "./video-assets.mjs";
 
 const root = process.cwd();
 const videoPreview = process.argv.includes("--video-preview");
+const ubuntuCi = process.argv.includes("--ubuntu-ci");
+if (ubuntuCi && videoPreview) throw new Error("Ubuntu CI must build the published catalog");
 const outDir = resolve(root, videoPreview ? "var/video-preview/dist" : "dist");
 const cache = process.argv.includes("--no-cache") ? null : new BuildCache(resolve(root, "var/build-cache"));
 // Neither private review manifests nor MV source belong in the static site.
@@ -55,7 +57,9 @@ async function copyStatic(manifest) {
       recursive: true,
       filter: source => !excluded.has(source),
     })));
-  if (!videoPreview) await copyPublishedVideos(outDir, { fromSite: process.argv.includes("--published-media-from-site") });
+  if (!videoPreview) await copyPublishedVideos(outDir, {
+    fromSite: process.argv.includes("--published-media-from-site"), ubuntuCi,
+  });
   await writeFile(resolve(outDir, "generated/manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 }
 

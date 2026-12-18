@@ -6,8 +6,10 @@ import { metadata, videoCard } from "../src/social-cards.js";
 import { published, review } from "../video/catalog.mjs";
 import { assetDigest } from "./build-generated-assets.mjs";
 import { validateVideos, videoFiles } from "./video-pages.mjs";
+import { ubuntuVideoRecord } from "./ubuntu-video.mjs";
 
 export const previewMedia = "var/video-preview/public/video-media";
+export const ubuntuMedia = "var/video-ci/video-media";
 export const manifestDir = "generated/manifests/video";
 export const recipePath = (video) => "generated/recipes/video/" + video.slug + "/recipe.mjs";
 
@@ -41,15 +43,17 @@ async function videoRecord(video, root, files, contents) {
   };
 }
 
-export async function checkVideoRecord(record, root = process.cwd()) {
+export async function checkVideoRecord(record, root = process.cwd(), { ubuntuCi = false } = {}) {
   const path = manifestDir + "/" + record.slug + ".json";
-  const expected = JSON.parse(await readFile(resolve(root, path), "utf8"));
+  const release = JSON.parse(await readFile(resolve(root, path), "utf8"));
+  const expected = ubuntuCi ? ubuntuVideoRecord(release) : release;
   if (isDeepStrictEqual(record, expected)) return;
   const changed = [record.project, ...record.assets].filter((item, i) =>
     !isDeepStrictEqual(item, i ? expected?.assets?.[i - 1] : expected?.project));
   throw new Error("MV manifest mismatch in " + path + ": " +
     (changed.map((item) => item.path).join(", ") || "metadata or asset list") +
-    ". Run npm run video:prepare to rebuild. Only use --update-manifest after review.");
+    (ubuntuCi ? ". Check the Ubuntu toolchain and tools/ubuntu-video.mjs." :
+      ". Run npm run video:prepare to rebuild. Only use --update-manifest after review."));
 }
 
 async function publishedFile(video, file) {
@@ -61,14 +65,17 @@ async function publishedFile(video, file) {
 }
 
 // Never copy the preview tree wholesale. Check the exact bytes before writing
-// them, including when reproducing the published build on a clean CI runner.
-export async function copyPublishedVideos(outDir, { root = process.cwd(), videos = published, fromSite = false } = {}) {
+// them, including when reproducing a release from the public site.
+export async function copyPublishedVideos(outDir, {
+  root = process.cwd(), videos = published, fromSite = false, ubuntuCi = false,
+} = {}) {
+  if (ubuntuCi && fromSite) throw new Error("Ubuntu CI must build from local recipes");
   validateVideos(videos);
   for (const video of videos) {
     const files = videoFiles(video);
     const contents = await Promise.all(files.map(async (file) => {
       if (fromSite) return publishedFile(video, file);
-      const source = resolve(root, previewMedia, video.slug, file);
+      const source = resolve(root, ubuntuCi ? ubuntuMedia : previewMedia, video.slug, file);
       try {
         return await readFile(source);
       } catch (error) {
@@ -76,16 +83,16 @@ export async function copyPublishedVideos(outDir, { root = process.cwd(), videos
         throw new Error("Missing " + source + ". Run npm run video:prepare first.", { cause: error });
       }
     }));
-    await checkVideoRecord(await videoRecord(video, root, files, contents), root);
+    await checkVideoRecord(await videoRecord(video, root, files, contents), root, { ubuntuCi });
     const dir = resolve(outDir, "video-media", video.slug);
     await mkdir(dir, { recursive: true });
     await Promise.all(files.map((file, i) => writeFile(resolve(dir, file), contents[i])));
   }
 }
 
-export async function verifyVideoAssets(root = process.cwd(), videos = review) {
+export async function verifyVideoAssets(root = process.cwd(), videos = review, { ubuntuCi = false } = {}) {
   validateVideos(videos);
-  const media = resolve(root, previewMedia);
+  const media = resolve(root, ubuntuCi ? ubuntuMedia : previewMedia);
   const entries = await readdir(media, { withFileTypes: true });
   for (const entry of entries) {
     if (!entry.isDirectory() || !videos.some((video) => video.slug === entry.name)) {
@@ -93,11 +100,11 @@ export async function verifyVideoAssets(root = process.cwd(), videos = review) {
     }
   }
   await Promise.all(videos.map(async (video) => {
-    await checkVideoRecord(await describeVideo(video, media, root), root);
+    await checkVideoRecord(await describeVideo(video, media, root), root, { ubuntuCi });
   }));
   console.log("Verified " + videos.length + " MV packages against " + manifestDir);
 }
 
 if (import.meta.url === pathToFileURL(resolve(process.argv[1] ?? "")).href) {
-  await verifyVideoAssets();
+  await verifyVideoAssets(process.cwd(), review, { ubuntuCi: process.argv.includes("--ubuntu-ci") });
 }
