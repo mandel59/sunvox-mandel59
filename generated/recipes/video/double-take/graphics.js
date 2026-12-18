@@ -75,20 +75,12 @@ function program(gl) {
 
 export function renderer(gl, atlas) {
   const id = program(gl);
-  const vao = gl.createVertexArray(), texture = gl.createTexture(), buffer = gl.createBuffer();
+  const vao = gl.createVertexArray(), buffer = gl.createBuffer();
   gl.bindVertexArray(vao);
   gl.useProgram(id);
   const slide = gl.getUniformLocation(id, "slide");
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  gl.activeTexture(gl.TEXTURE0);
-  gl.bindTexture(gl.TEXTURE_2D, texture);
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas.canvas);
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-  gl.generateMipmap(gl.TEXTURE_2D);
   const data = new Float32Array(8 * 6 * 1024);
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
@@ -166,8 +158,7 @@ export function renderer(gl, atlas) {
     gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
     gl.useProgram(id);
     gl.uniform1f(slide,offset);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D,texture);
+    atlas.bind();
     gl.bindVertexArray(vao);
     gl.drawArrays(gl.TRIANGLES,0,count/8);
     gl.bindVertexArray(null);
@@ -176,7 +167,7 @@ export function renderer(gl, atlas) {
   function dispose() {
     gl.deleteVertexArray(vao);
     gl.deleteBuffer(buffer);
-    gl.deleteTexture(texture);
+    atlas.release();
     gl.deleteProgram(id);
   }
   return { origin,done,sprite,oval,stroke,begin,end,draw,dispose };

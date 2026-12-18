@@ -1,10 +1,10 @@
 import { renderer } from "./graphics.js";
-import { makeAtlas } from "./atlas.js";
+import { acquireAtlas } from "./atlas.js";
 import { scene } from "./scene.js";
 
 export async function createRenderer({ gl, signal }) {
   signal.throwIfAborted();
-  const batch = renderer(gl, makeAtlas());
+  const batch = renderer(gl, acquireAtlas(gl, gl.LINEAR_MIPMAP_LINEAR));
   const compose = scene(batch);
   return {
     prepare({ time, features }) {

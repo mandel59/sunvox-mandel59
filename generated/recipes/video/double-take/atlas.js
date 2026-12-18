@@ -1,6 +1,6 @@
 // Draw the fixed ink shapes once. WebGL places and animates the separate
 // silhouettes, eyelids, shoes and lettering at the current display resolution.
-export function makeAtlas() {
+function makeAtlas() {
   const canvas = document.createElement("canvas");
   const side = canvas.width = canvas.height = 2048;
   const c = canvas.getContext("2d");
@@ -89,4 +89,41 @@ export function makeAtlas() {
   add("smile",-54,62,108,42,1.6,()=>path("M-43 73 Q-18 106 0 74 Q18 106 43 73",null,"white",10));
   add("nose",-20,40,40,36,2,()=>path("M-12 53 Q0 47 12 53 L0 65Z","white","white",4));
   return { canvas, regions };
+}
+
+// The next view acquires its resources before the previous one releases
+// them. Keep a single rasterization and mipmap chain across that overlap.
+const textures = new WeakMap();
+export function acquireAtlas(gl, filter) {
+  let entry = textures.get(gl);
+  if (!entry || !gl.isTexture(entry.texture)) {
+    const {canvas, regions} = makeAtlas();
+    const texture = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    entry = { texture, regions, filter: gl.NEAREST_MIPMAP_LINEAR, users: 0 };
+    textures.set(gl, entry);
+  }
+  entry.users++;
+  return {
+    regions: entry.regions,
+    bind() {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, entry.texture);
+      if (filter !== entry.filter) {
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+        entry.filter = filter;
+      }
+    },
+    release() {
+      if (--entry.users === 0) {
+        if (textures.get(gl) === entry) textures.delete(gl);
+        gl.deleteTexture(entry.texture);
+      }
+    },
+  };
 }

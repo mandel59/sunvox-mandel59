@@ -1,7 +1,7 @@
 import {mesh} from "./mesh.mjs";
 // The screen is a window into a miniature stage. Poster units run right/up,
 // with the origin at the screen centre and +Z towards the audience.
-import {makeAtlas} from "./atlas.js";
+import {acquireAtlas} from "./atlas.js";
 import {dance} from "./dance.mjs";
 import {stageCamera,stageToWorld} from "./stage.mjs";
 
@@ -122,13 +122,7 @@ function tube(a,b){return [sin(a),b*2/PI,cos(a)];}
 function plane(a,b){return [a/PI-1,b*2/PI,0];}
 export async function createRenderer({gl,signal}){
   signal.throwIfAborted();
-  gl.activeTexture(gl.TEXTURE0);
-  const id=shaderProgram(gl),atlas=makeAtlas(),tex=gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D,tex);
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas.canvas);
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
-  gl.generateMipmap(gl.TEXTURE_2D);
+  const id=shaderProgram(gl),atlas=acquireAtlas(gl,gl.NEAREST_MIPMAP_LINEAR);
   const parts={
     plane:mesh(gl,plane,1,1,32),head:mesh(gl,polar(.88),48,32,6),
     ball:mesh(gl,polar(1),24,16,128),joint:mesh(gl,polar(1),12,8,256),
@@ -159,8 +153,7 @@ export async function createRenderer({gl,signal}){
       gl.bindFramebuffer(gl.FRAMEBUFFER,target.framebuffer);
       gl.viewport(...target.viewport);
       gl.useProgram(id);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D,tex);
+      atlas.bind();
       const xr=view.kind==="stage";
       gl.uniform1i(spatial,xr?1:0);
       if(xr){
@@ -186,7 +179,7 @@ export async function createRenderer({gl,signal}){
     },
     dispose(){
       for(const m of batches)m.dispose();
-      gl.deleteTexture(tex);
+      atlas.release();
       gl.deleteProgram(id);
     }
   };
