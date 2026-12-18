@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  ArrowUpRight, AudioLines, Check, ChevronDown, Clapperboard, Keyboard, Link2, ListVideo,
+  AudioLines, Check, ChevronDown, Clapperboard, Keyboard, Link2, ListVideo,
   Music2, RectangleGoggles, X,
 } from "../src/icons.js";
 import { clock, matchVideo, mediaPath, nextVideoIndex, playbackPath, startTime, supportsTheater, takeSessionMode, videoPath } from "./routes.js";
@@ -30,7 +30,7 @@ function Header() {
       <BrandMark/>Ryusei <span>Video</span>
     </a>
     <nav>
-      <a href="/play/"><AudioLines size={18}/>楽曲プレイヤー<ArrowUpRight size={15}/></a>
+      <a href="/play/"><AudioLines size={18}/>楽曲プレイヤー</a>
       <button className="icon keys" title="キーボード操作" aria-label="キーボード操作" onClick={() => help.current.showModal()}><Keyboard/></button>
       <PlayerInfo/>
     </nav>

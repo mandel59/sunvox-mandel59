@@ -58,7 +58,6 @@ svg.lucide { width: 19px; height: 19px; stroke-width: 1.85; }
 .brand span { color: var(--accent); margin-left: .23em; }
 .top nav { gap: 22px; }
 .top nav a { gap: 9px; font-size: 13px; color: #fffdf0dc; font-weight: 550; }
-.top nav a svg:last-child { width: 15px; color: var(--muted); }
 .top nav a:hover, .top button:hover { color: var(--accent); }
 .keys { border: 1px solid var(--line); color: var(--muted); }
 .keys svg.lucide { width: 21px; height: 21px; }
@@ -386,8 +385,8 @@ kbd { background: #ffffff16; border-radius: 6px; padding: 4px 8px; font: inherit
   .top { min-height: 64px; }
   .brand { font-size: 20px; }
   .brand svg { width: 29px; margin-right: 7px; }
-  .top nav a { font-size: 12px; gap: 5px; }
-  .keys, .top nav a svg:first-child { display: none; }
+  .top nav a { font-size: 12px; }
+  .keys, .top nav a svg { display: none; }
   .surface { border-radius: 10px; }
   .app:not(:fullscreen) .surface.portrait { aspect-ratio: 4/5; max-height: 62svh; }
   .transport { padding: 32px 14px 4px; }
@@ -511,7 +510,6 @@ html:has(.player-info[open]) { overflow: hidden; }
 }
 @media (max-width: 370px) {
   .top nav { gap: 5px; }
-  .top nav a svg:last-child { display: none; }
   .top .brand { font-size: 18px; }
 }
 
