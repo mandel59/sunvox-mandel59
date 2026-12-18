@@ -1,5 +1,9 @@
 # These source bytes are copied or embedded in hashed local MV packages.
 generated/recipes/video/**/*.js text eol=lf
+generated/recipes/video/**/*.mjs text eol=lf
+generated/recipes/video/**/*.json text eol=lf
+video/scene-*.mjs text eol=lf
+video/scene-controls.ts text eol=lf
 generated/recipes/video/**/*.html text eol=lf
 generated/recipes/video/**/*.css text eol=lf
 generated/recipes/video/**/*.frag text eol=lf
