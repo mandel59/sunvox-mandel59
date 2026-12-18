@@ -483,10 +483,12 @@ npm run video:prepare # see video/README.md for browser, FFmpeg and Clang requir
 npm run cloudflare:dev # rebuild dist/ and preview it through Wrangler
 ```
 
-For a clean checkout of an already published version, CI uses
-`npm run build -- --published-media-from-site` to retrieve the selected MV
-files from the site and verify them against the same manifests. Use local
-recipes for new or changed videos. Deployment always uses local files.
+[CI](.github/workflows/ci.yml) builds the videos from the checkout on Ubuntu
+24.04, including changes that have never been deployed. The [Ubuntu checks](video/README.md#ubuntu-2404-での-ci-検証)
+use separate working files and exact hashes for platform-specific outputs.
+Deployment always uses local files checked against the release manifests.
+To reproduce an already published version manually, `npm run build -- --published-media-from-site`
+downloads the selected MV files and checks them against those release manifests.
 
 ### Local build cache
 

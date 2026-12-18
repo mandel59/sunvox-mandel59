@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   quality:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -68,8 +68,21 @@ jobs:
       - name: Verify SunVox samples
         run: npm run sunvox:verify:all
 
-      - name: Build frontend with verified published video assets
-        run: npm run build -- --published-media-from-site
+      - name: Install MV build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-18 lld-18 ffmpeg
+
+      - name: Build and verify both 2D and 3D from the checkout
+        env:
+          TIDEWIRE_CLANG: clang-18
+          TIDEWIRE_LD: wasm-ld-18
+        run: |
+          npm run video:prepare -- --ubuntu-ci
+          npm run video:verify -- --ubuntu-ci
+
+      - name: Build frontend with verified local video assets
+        run: npm run build -- --ubuntu-ci
 
       - name: Check built license notices
         run: npm run licenses:check:dist

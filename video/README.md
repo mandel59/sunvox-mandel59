@@ -124,6 +124,27 @@ node tools/browser-debug/check-double-take.mjs http://127.0.0.1:43115 /path/to/w
 
 [レシピ](../generated/recipes/video/) と検証用のマニフェストを作品ごとに追加する。動画ページのHTMLは自動で生成される。[Viteプラグイン](../tools/video-pages.mjs) が静的な `/video/<slug>/index.html` を生成する。既定の `npm run build` は `published` のみ参照する。公開作品がないときは音楽側から動画への導線も非表示になる。
 
+## Ubuntu 24.04 での CI 検証
+
+[GitHub Actions](../.github/workflows/ci.yml) はチェックアウトしたレシピから全作品を生成し、公開対象だけをサイトに組み込む。新しい作品や映像が本番サイトに存在しなくても検証できる。Ubuntu 24.04 x64 と Node.js 24 で次の手順を使う。
+
+```sh
+npm ci
+sh scripts/install_sunvox_lib.sh
+npm ci --prefix tools/browser-debug
+(cd tools/browser-debug && npx playwright install --with-deps chromium)
+sudo apt-get update
+sudo apt-get install -y --no-install-recommends clang-18 lld-18 ffmpeg
+TIDEWIRE_CLANG=clang-18 TIDEWIRE_LD=wasm-ld-18 npm run video:prepare -- --ubuntu-ci
+npm run video:verify -- --ubuntu-ci
+npm run build -- --ubuntu-ci
+npm run licenses:check:dist
+```
+
+CI の素材は `var/video-ci/video-media/` に置く。試写素材や本番サイトからの再利用、公開用マニフェストの更新は行わない。通常の試写とデプロイでは `--ubuntu-ci` を付けず、公開用のサイズと SHA-256 を検証する。
+
+FFmpeg による映像用音源、Clang による WASM、Chromium による WebP の一部は環境によってバイト列が変わる。[Ubuntu 用の照合値](../tools/ubuntu-video.mjs) は差が出たファイルごとに公開版と Ubuntu 版のサイズと SHA-256 を対で記録する。それ以外は楽曲を含めて公開用マニフェストと一致する必要がある。公開版の値が変わった場合も検証は止まる。変更時は両環境で再生成し、差分と再現性を確認してから該当する対を更新する。CI の出力を公開用マニフェストに転記しない。
+
 ## 公開の境界
 
 楽曲とMVの公開判断は別に行う。新作を `review` に追加しても、本番用の一覧には含まれない。
