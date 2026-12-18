@@ -307,4 +307,50 @@ export async function checkVideoViews(page, site, shot) {
   }
   console.log("Settings, chapter preview, mobile, deep link and alternate control declarations OK");
   page.off("request", record);
+  await checkWorkSwitches(page, site);
+}
+
+async function checkWorkSwitches(page, site) {
+  const workers = [];
+  const observe = worker => workers.push(new URL(worker.url()).pathname);
+  const item = slug => page.locator(`.playlist a[href="/video/${slug}/"]`);
+  const playing = slug => page.waitForFunction(id => {
+    const frame = document.querySelector(".surface iframe")?.contentWindow;
+    const state = frame?.movie?.read();
+    return frame?.location.pathname === "/video-media/" + id + "/" &&
+      state?.playing && !state.waiting && state.time > .35;
+  }, slug);
+  await page.goto(site + "/video/double-take/");
+  await page.waitForFunction(() => document.querySelector("iframe")?.contentWindow.movie?.read().ready);
+  page.on("worker", observe);
+  try {
+    await page.locator(".surface .tap").click();
+    await playing("double-take");
+    // Hold one manifest until its owner is detached. Observe the actual
+    // fetch signal even when the browser cancels before a network response.
+    await page.evaluate(() => {
+      const original = window.fetch;
+      window.fetch = (url, options) => {
+        if (!String(url).endsWith("/tidewire/film.json")) return original(url, options);
+        window.fetch = original;
+        window.pendingFilm = options.signal;
+        return new Promise((_, reject) => options.signal.addEventListener("abort",
+          () => reject(options.signal.reason), { once: true }));
+      };
+    });
+    await item("tidewire").click();
+    await page.waitForFunction(() => !!window.pendingFilm);
+    await item("double-take").click();
+    assert.ok(await page.evaluate(() => window.pendingFilm.aborted));
+    await playing("double-take");
+    assert.equal(workers.length, 1, "obsolete selection must not open another worker");
+    for (const slug of ["tidewire", "double-take", "tidewire"]) {
+      await item(slug).click();
+      await playing(slug);
+    }
+    assert.deepEqual(workers, ["/video-media/double-take/sound-worker.js", "/video-media/tidewire/sound-worker.js"]);
+    console.log("Cancelled selection, complete PCM and sequential prefix reuse OK");
+  } finally {
+    page.off("worker", observe);
+  }
 }
