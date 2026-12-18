@@ -7,6 +7,7 @@ import { inflateSync } from "node:zlib";
 
 import { buildContainer, TEXT_FORMAT } from "../tools/sunvox-codec.mjs";
 import {
+  analyzeCatalogSynth,
   collectSiteData,
   DEFAULT_ROOTS,
   findSunVoxFiles,
@@ -33,6 +34,14 @@ function pngRows(dataUrl) {
   }
   return inflateSync(Buffer.concat(idatChunks));
 }
+
+test("catalog probes reproduce noise features before rounding and loudness classification", async () => {
+  const file = "generated/instruments/Scratch Snare.sunsynth";
+  const first = await analyzeCatalogSynth(file);
+  const second = await analyzeCatalogSynth(file);
+  assert.ok(first.features.level.peak > 0);
+  assert.deepEqual(second.features, first.features);
+});
 
 test("site data is generated deterministically from checked-in SunVox files", async () => {
   const actual = await collectSiteData();

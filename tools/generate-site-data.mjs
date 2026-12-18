@@ -277,14 +277,17 @@ function shouldCatalogAsset(project) {
   return project.type === "synth";
 }
 
+export function analyzeCatalogSynth(file) {
+  // SunVox seeds noise from Date.now(). Use the same seed on every catalog build.
+  return analyzeSunsynthFile(file, CATALOG_PROBE, CATALOG_RENDER_METHOD, { fixedTimeMs: 0 });
+}
+
 async function generatedAssetCatalogEntry({ file, path, project, sourceRecipe, sourceRoots }) {
   if (!shouldCatalogAsset(project)) {
     return undefined;
   }
   const detailed = project.synth?.type === "FMX" && sourceRecipe?.path === DETAILED_CATALOG_RECIPE_PATH;
-  const measurement = compactMeasurement(await analyzeSunsynthFile(file, CATALOG_PROBE, CATALOG_RENDER_METHOD), {
-    detailed,
-  });
+  const measurement = compactMeasurement(await analyzeCatalogSynth(file), { detailed });
   return {
     schemaVersion: CATALOG_SCHEMA_VERSION,
     path,

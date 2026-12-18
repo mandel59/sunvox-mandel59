@@ -38,6 +38,7 @@ export const DEFAULT_FLOAT_OFFLINE_INIT_FLAGS = DEFAULT_OFFLINE_INIT_FLAGS | Sun
 
 export async function loadSunVoxLib({
   sunvoxJsPath = DEFAULT_SUNVOX_JS_PATH,
+  fixedTimeMs,
   print = () => {},
   printErr = () => {},
 } = {}) {
@@ -52,7 +53,10 @@ export async function loadSunVoxLib({
     __dirname: sunvoxJsDir,
     clearTimeout,
     console,
-    Date,
+    // Override only the WASM host's wall clock, never the process or its timers.
+    Date: fixedTimeMs === undefined ? Date : class extends Date {
+      static now() { return fixedTimeMs; }
+    },
     performance,
     process,
     setTimeout,
@@ -127,10 +131,11 @@ export async function withSunVoxSlot(
     slot = DEFAULT_SLOT,
     config = 0,
     sunvoxJsPath = DEFAULT_SUNVOX_JS_PATH,
+    fixedTimeMs,
   } = {},
   fn,
 ) {
-  const module = await loadSunVoxLib({ sunvoxJsPath });
+  const module = await loadSunVoxLib({ sunvoxJsPath, fixedTimeMs });
   const engineVersion = assertSunVoxOk(module._sv_init(config, sampleRate, channels, flags), "sv_init");
   try {
     assertSunVoxOk(module._sv_open_slot(slot), "sv_open_slot");

@@ -474,13 +474,14 @@ function renderDirectEventProbe(module, { slot, moduleIndex, sampleRate, channel
   };
 }
 
-async function renderSynth(filePath, probe, renderMethod) {
+async function renderSynth(filePath, probe, renderMethod, { fixedTimeMs } = {}) {
   return withSunVoxSlot(
     {
       sampleRate: DEFAULT_SAMPLE_RATE,
       channels: DEFAULT_CHANNELS,
       flags: DEFAULT_FLOAT_OFFLINE_INIT_FLAGS,
       slot: SLOT,
+      fixedTimeMs,
     },
     async ({ module, slot, sampleRate, channels }) => {
       const bytes = await readFile(filePath);
@@ -1281,12 +1282,12 @@ export function analyzeRenderedAudio(rendered) {
   };
 }
 
-export async function analyzeSunsynthFile(file, probe, renderMethod = PATTERN_RENDER_METHOD) {
+export async function analyzeSunsynthFile(file, probe, renderMethod = PATTERN_RENDER_METHOD, options) {
   const filePath = resolve(file);
   if (!SAMPLE_EXTENSIONS.has(extname(filePath).toLowerCase())) {
     throw new Error(`${file} is not a .sunsynth file`);
   }
-  const rendered = await renderSynth(filePath, probe, renderMethod);
+  const rendered = await renderSynth(filePath, probe, renderMethod, options);
   const result = {
     measurement: buildMeasurement(filePath, probe, rendered),
     features: analyzeRenderedAudio(rendered),
