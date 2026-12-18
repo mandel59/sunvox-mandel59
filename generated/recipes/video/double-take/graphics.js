@@ -73,22 +73,24 @@ function program(gl) {
   return id;
 }
 
-export function renderer(canvas, atlas) {
-  const gl = canvas.getContext("webgl2", { alpha: false, depth: false, antialias: true });
-  if (!gl) throw Error("WebGL 2 が必要です。");
+export function renderer(gl, atlas) {
   const id = program(gl);
+  const vao = gl.createVertexArray(), texture = gl.createTexture(), buffer = gl.createBuffer();
+  gl.bindVertexArray(vao);
   gl.useProgram(id);
   const slide = gl.getUniformLocation(id, "slide");
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, texture);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas.canvas);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
   gl.generateMipmap(gl.TEXTURE_2D);
   const data = new Float32Array(8 * 6 * 1024);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
   for (const [index, width, offset] of [[0,2,0],[1,2,2],[2,3,4],[3,1,7]]) {
     gl.enableVertexAttribArray(index);
@@ -147,16 +149,35 @@ export function renderer(canvas, atlas) {
       done();
     }
   }
+  let offset;
   function begin(beat) {
     count = 0;
-    gl.viewport(0,0,canvas.width,canvas.height);
-    gl.uniform1f(slide,.65*Math.sin(beat*Math.PI/4));
+    offset = .65*Math.sin(beat*Math.PI/4);
     quad(0,0,1080,1920,0,3,0,0,1080,1920);
   }
   function end() {
     if (stack.length || count>data.length) throw Error("Invalid drawing batch");
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,count);
-    gl.drawArrays(gl.TRIANGLES,0,count/8);
   }
-  return { origin,done,sprite,oval,stroke,begin,end };
+  function draw() {
+    gl.disable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(id);
+    gl.uniform1f(slide,offset);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D,texture);
+    gl.bindVertexArray(vao);
+    gl.drawArrays(gl.TRIANGLES,0,count/8);
+    gl.bindVertexArray(null);
+    gl.disable(gl.BLEND);
+  }
+  function dispose() {
+    gl.deleteVertexArray(vao);
+    gl.deleteBuffer(buffer);
+    gl.deleteTexture(texture);
+    gl.deleteProgram(id);
+  }
+  return { origin,done,sprite,oval,stroke,begin,end,draw,dispose };
 }

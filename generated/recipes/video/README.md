@@ -5,7 +5,7 @@
 | 作品 | レシピと入力 | 出力の照合 |
 | --- | --- | --- |
 | 潮待ち線 | [recipe.mjs](tidewire/recipe.mjs) が [MV用編集](tidewire/portal-mix.mjs) と [Web版ビルド](tidewire/web-mv/build.mjs) を実行する。配布版の `tidewire.sunvox` とリポジトリ内の `Sea.ogg` を使用する。 | [tidewire.json](../../manifests/video/tidewire.json) |
-| 二度見 | [recipe.mjs](double-take/recipe.mjs) が WebGL 2 の描画コードとワーカーを用意する。サイトの `double-take-15s.sunvox` と SunVox Lib を共用する。サムネイルには [ジャケット](../../../src/double-take.jpg) を使う。 | [double-take.json](../../manifests/video/double-take.json) |
+| 二度見 | [recipe.mjs](double-take/recipe.mjs) が [film.json](double-take/film.json)、[2D](double-take/flat.mjs) と [3D](double-take/cats.mjs) の描画コード、[共通音源](double-take/audio.mjs)とワーカーを用意する。サイトの `double-take-15s.sunvox` と SunVox Lib を共用する。2D のサムネイルには [ジャケット](../../../src/double-take.jpg)、3D には 0.23 秒の舞台を使う。 | [double-take.json](../../manifests/video/double-take.json) |
 
 「潮待ち線」の関連楽曲へのリンクは配布版を指す。映像に同期する音源は別の `portal.sunvox` で、マニフェストの `assets` に含む。映像は [C++](tidewire/web-mv/scene.cpp) と [シェーダー](tidewire/print.frag) を使う。[Web版の個別検査](tidewire/web-mv/README.md#ソースからの再現) と [旧版の映像書き出し](tidewire/README.md#再現) も参照。
 

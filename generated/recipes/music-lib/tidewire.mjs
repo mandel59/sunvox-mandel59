@@ -148,6 +148,10 @@ const edits = [
 ];
 
 export const durationSeconds = edits.length * 8 + 4;
+// Public section metadata for clients of this edit. No audio needs to be loaded.
+export const sectionMarkers = edits.map(([label], index) => ({
+  id: label.toLowerCase().replaceAll(" ", "-"), label, at: index * 8,
+}));
 
 // SunVox effect 09 addresses 256-frame blocks. A 0x300 step leaves at
 // least 458 ms of guard silence after the longest (four-second) slice.

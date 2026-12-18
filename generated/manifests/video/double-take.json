@@ -14,14 +14,44 @@
       "bytes": 10696
     },
     {
+      "path": "video-media/double-take/audio.mjs",
+      "sha256": "229922b5cf4ee2c75c8a8db5d8c6a485c17907a645767aad7964a6d86677cc9f",
+      "bytes": 1411
+    },
+    {
       "path": "video-media/double-take/backdrop.webp",
       "sha256": "3ce01035701797b7849ce750de21ed9dab88fdf10ce1fd74450326d741a46573",
       "bytes": 27076
     },
     {
+      "path": "video-media/double-take/cats.mjs",
+      "sha256": "3f36ec28b2ecf2f686d9ebf00cb9b52ca80c0ed8bb0b14c55a3e40459593980a",
+      "bytes": 7336
+    },
+    {
+      "path": "video-media/double-take/cats.webp",
+      "sha256": "0f49c98594bb69120d3dca16b4629d07447f90739ca198ec511867503ea344c8",
+      "bytes": 48072
+    },
+    {
+      "path": "video-media/double-take/dance.mjs",
+      "sha256": "da6098e472feae5fce7a7895f2a53f90487f7bcda0c7832dc4d63bce820ba18b",
+      "bytes": 6885
+    },
+    {
+      "path": "video-media/double-take/film.json",
+      "sha256": "7a3695afa0843346dea7b9ceed739d5af1bb8c0c591bcbf7f38d463b7d7e0bfb",
+      "bytes": 1323
+    },
+    {
+      "path": "video-media/double-take/flat.mjs",
+      "sha256": "eec4d235f7dcdff3febdf1fb68f1766d419a5a727ef784776490552b8801cca2",
+      "bytes": 599
+    },
+    {
       "path": "video-media/double-take/graphics.js",
-      "sha256": "dc506babead2381fcf71661eaeda6696e5ff9b5a5802db4e3d035d297eaeac36",
-      "bytes": 5983
+      "sha256": "51ff16e62c5c17cd806dd8b64715b63e9f31bb6eca9a5dd5ceb5e2fb8bca4b2b",
+      "bytes": 6530
     },
     {
       "path": "video-media/double-take/index.html",
@@ -29,9 +59,14 @@
       "bytes": 1852
     },
     {
+      "path": "video-media/double-take/mesh.mjs",
+      "sha256": "ea69fcc303c34dbb668751298138c14c916f7bc6e802457122d958fa40d0a99e",
+      "bytes": 2929
+    },
+    {
       "path": "video-media/double-take/player.js",
-      "sha256": "20cb6e242479be72e66ff07fe2dad306f4484b0392bd3e531a74cfd5573b865d",
-      "bytes": 5803
+      "sha256": "231e38862f639037ef48794c1007a8dd3efc5e9ea62fa614b007b21b2b0861ba",
+      "bytes": 5587
     },
     {
       "path": "video-media/double-take/poster.webp",
@@ -39,14 +74,34 @@
       "bytes": 217404
     },
     {
+      "path": "video-media/double-take/scene-audio.mjs",
+      "sha256": "07e29f427741ef20f4193b3e0b90448ee72a4e4a54b93e5be989bbc6da744ebe",
+      "bytes": 7961
+    },
+    {
+      "path": "video-media/double-take/scene-controls.mjs",
+      "sha256": "08fa1f582b37ab389f10c3b269a1379cd1aa7f76f4122b7a10f457a3bf1cbf7b",
+      "bytes": 19782
+    },
+    {
+      "path": "video-media/double-take/scene-runtime.mjs",
+      "sha256": "cb47c5c0c81ee326dfb5c75af8263b0bb16cee020206590305858349736fd9ba",
+      "bytes": 4881
+    },
+    {
       "path": "video-media/double-take/scene.js",
-      "sha256": "ff289160e2af02352b1b45909e8b31428994a7e097295156ed7cef0963036524",
-      "bytes": 5599
+      "sha256": "3b8339e8bc075176583add08a9477282ac5f3e3033cce6863cf01dc4c30a1163",
+      "bytes": 5471
     },
     {
       "path": "video-media/double-take/sound-worker.js",
       "sha256": "e669151ba7be3f46fc23b78e24707549482f8cd86fdf3281fbc887f0910885c3",
       "bytes": 2489
+    },
+    {
+      "path": "video-media/double-take/stage.mjs",
+      "sha256": "b489ffcac7d113d609c58ad2ae4ca515090dfbd7c737cfde2a4db948a6291673",
+      "bytes": 851
     },
     {
       "path": "video-media/double-take/thumb.webp",

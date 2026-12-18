@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>潮待ち線 / TIDEWIRE — Ryusei Video</title>
+  <style>
+    :root { color-scheme: dark; font: 16px/1.65 system-ui,sans-serif; }
+    body { margin: 0; }
+    main { max-width: 48rem; padding: 2rem; margin: auto; }
+    a { color: #ff98ba; }
+    canvas { display: none; }
+    .surface { background: transparent; overflow: hidden; }
+    .surface main { display: none; }
+    .surface canvas {
+      display: block; width: min(100vw,177.77778vh); aspect-ratio: 16/9; height: auto;
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>潮待ち線 / TIDEWIRE</h1>
+    <p><a href="/video/tidewire/">動画プレイヤーで見る</a></p>
+    <p>Powered by SunVox (modular synth &amp; tracker)<br>
+    Copyright (c) 2008 - 2026, Alexander Zolotov &lt;nightradio@gmail.com&gt;, WarmPlace.ru</p>
+    <h2>ソフトウェアのライセンス</h2>
+    <ul>
+      <li><a href="/sunvox_lib/sunvox_lib/docs/license/LICENSE.txt">SunVox Lib</a></li>
+      <li><a href="/sunvox_lib/sunvox_lib/docs/license/sundog.txt">SunDog</a></li>
+      <li><a href="/sunvox_lib/sunvox_lib/docs/license/libflac.txt">libFLAC</a></li>
+      <li><a href="/sunvox_lib/sunvox_lib/docs/license/tremor.txt">Tremor</a></li>
+    </ul>
+  </main>
+  <canvas id="art" aria-label="海の上の鉄橋を走る列車とクジラ"></canvas>
+  <script type="module">
+    if (new URLSearchParams(location.search).has("surface")) {
+      document.body.className = "surface";
+      import("./player.js").catch(() => {
+        window.movie = { read: () => ({ error: "「潮待ち線」を読み込めませんでした。" }), dispose() {} };
+      });
+    }
+  </script>
+</body>
+</html>

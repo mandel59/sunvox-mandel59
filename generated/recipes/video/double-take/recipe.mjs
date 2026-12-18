@@ -1,13 +1,14 @@
-import { copyFile, readFile, writeFile } from "node:fs/promises";
+import { copySceneFile } from "../shared/package.mjs";
+import { readFile, writeFile } from "node:fs/promises";
 import posterPaths from "../lettering/double-take.json" with { type: "json" };
 import { join, resolve } from "node:path";
 
 export async function prepare({ video, output, page, save }) {
   await Promise.all(["index.html", ...video.files].map(async (file) => {
-    const from = join(import.meta.dirname, file);
+    if (file === "cats.webp") return; // rendered below
+    if (file !== "atlas.js") return copySceneFile(import.meta.dirname, file, output);
     const to = join(output, file);
-    if (file !== "atlas.js") return copyFile(from, to);
-    const atlas = await readFile(from, "utf8");
+    const atlas = await readFile(join(import.meta.dirname, file), "utf8");
     await writeFile(to, "const posterPaths=" + JSON.stringify(posterPaths) + ";\n" + atlas);
   }));
 
@@ -20,7 +21,7 @@ export async function prepare({ video, output, page, save }) {
       const name = "sunvox_lib/sunvox_lib/js/lib/" + file;
       return ["/" + name, [resolve(name), file.endsWith(".wasm") ? "application/wasm" : "text/javascript"]];
     }),
-    ...video.files.map((file) => ["/" + file, [join(output, file), "text/javascript"]]),
+    ...video.files.map((file) => ["/" + file, [join(output, file), file.endsWith(".json") ? "application/json" : "text/javascript"]]),
   ]);
   await page.route("http://media.test/**", (route) => {
     const entry = staticFiles.get(new URL(route.request().url()).pathname);
@@ -30,7 +31,7 @@ export async function prepare({ video, output, page, save }) {
   page.on("pageerror", (e) => console.error(e.message));
   page.on("console", (m) => { if (m.type() === "error") console.error(m.text()); });
   await page.goto("http://media.test/?surface");
-  await page.waitForFunction(() => window.movie);
+  await page.waitForFunction(() => window.movie?.read().ready || window.movie?.read().error);
   const { poster, backdrop } = await page.evaluate(async () => {
     const movie = window.movie;
     if (movie.read().error) throw Error(movie.read().error);
@@ -53,10 +54,22 @@ export async function prepare({ video, output, page, save }) {
     ctx.filter = "blur(13px) brightness(42%)";
     ctx.drawImage(art, -18, -32, 216, 384);
     const backdrop = bg.toDataURL("image/webp", 1);
-    movie.dispose();
+
     return { poster, backdrop };
   });
+  const stage = await page.evaluate(async () => {
+    await window.movie.setView("cats");
+    window.movie.seek(.23);
+    const art = document.querySelector("#art");
+    const thumb = document.createElement("canvas");
+    thumb.width = 512;
+    thumb.height = 288;
+    thumb.getContext("2d").drawImage(art, 0, 800, art.width, art.width * 9/16, 0, 0, 512, 288);
+    window.movie.dispose();
+    return thumb.toDataURL("image/webp", .95);
+  });
   await Promise.all([
+    save(join(output, "cats.webp"), stage),
     save(join(output, "poster.webp"), poster),
     save(join(output, "backdrop.webp"), backdrop),
   ]);

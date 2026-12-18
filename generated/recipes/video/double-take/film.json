@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "id": "double-take",
+  "title": "二度見",
+  "duration": 15,
+  "poster": "poster.webp",
+  "thumbnail": "thumb.webp",
+  "kind": "scene",
+  "audio": {
+    "entry": "audio.mjs",
+    "sampleRate": 48000,
+    "features": { "rate": 30, "names": ["level"] }
+  },
+  "views": [
+    { "id": "flat", "mode": "flat", "entry": "flat.mjs", "aspect": [9, 16] },
+    { "id": "cats", "mode": "stage", "entry": "cats.mjs", "aspect": [9, 16], "thumbnail": "cats.webp", "route": "double-take-3d" }
+  ],
+  "controls": {
+    "version": 1, "work": "double-take",
+    "timelines": [{ "id": "show", "duration": 15, "seek": "reconstruct" }],
+    "groups": [
+      {
+        "id": "picture", "label": "映像", "kind": "video", "role": "main",
+        "selection": "one", "initial": ["flat"], "quick": true,
+        "tracks": [
+          { "id": "flat", "label": "2D", "actionLabel": "平面版で見る", "source": "flat", "timeline": "show" },
+          { "id": "cats", "label": "3D", "actionLabel": "3D で見る", "source": "cats", "timeline": "show" }
+        ]
+      },
+      {
+        "id": "sound", "label": "音声", "kind": "audio", "role": "main",
+        "selection": "one", "initial": ["music"],
+        "tracks": [{ "id": "music", "label": "主音声", "source": "audio", "timeline": "show" }]
+      }
+    ]
+  }
+}

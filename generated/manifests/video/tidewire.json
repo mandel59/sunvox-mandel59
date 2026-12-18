@@ -9,9 +9,44 @@
   },
   "assets": [
     {
+      "path": "video-media/tidewire/audio.mjs",
+      "sha256": "711ff1d15c4f44a187782a2cacb8b9ce972640bee04e01067e93279776452aa2",
+      "bytes": 2040
+    },
+    {
+      "path": "video-media/tidewire/film.json",
+      "sha256": "6b3a310f5b10275dd2e1bf219103e545b9c2e6c149cc960193a0a0f0d3be95a3",
+      "bytes": 10927
+    },
+    {
+      "path": "video-media/tidewire/flat.mjs",
+      "sha256": "a1b34ac11f29b16a7c7353a2ccbcf8249d2c6aca9d321899be5d7d38ef23fc69",
+      "bytes": 764
+    },
+    {
       "path": "video-media/tidewire/index.html",
-      "sha256": "7a619f2fd137a97c49dec128f4641da8c031ca8c7feb63cfd4930d7f4a41ae02",
-      "bytes": 73465
+      "sha256": "d8932f93b71cf9afeb1c53d5f6acc1c119da1c6377b8f9fc0643ed9dbfa24c21",
+      "bytes": 1853
+    },
+    {
+      "path": "video-media/tidewire/journey.mjs",
+      "sha256": "c33dd741d64e55866a725a4597ccf23cc351b8ab38e16eec1520e8129ab99203",
+      "bytes": 2826
+    },
+    {
+      "path": "video-media/tidewire/mesh.mjs",
+      "sha256": "ea69fcc303c34dbb668751298138c14c916f7bc6e802457122d958fa40d0a99e",
+      "bytes": 2929
+    },
+    {
+      "path": "video-media/tidewire/picture.mjs",
+      "sha256": "a0c618e775a6eda6138ddfa6112d3be0d11db274b84b2dc342ada17bf02af166",
+      "bytes": 7928
+    },
+    {
+      "path": "video-media/tidewire/player.js",
+      "sha256": "231e38862f639037ef48794c1007a8dd3efc5e9ea62fa614b007b21b2b0861ba",
+      "bytes": 5587
     },
     {
       "path": "video-media/tidewire/portal.sunvox",
@@ -22,6 +57,36 @@
       "path": "video-media/tidewire/poster.webp",
       "sha256": "bf7ad85026179b428a5a832f67e8b818f2b050237db28def8b010b8a2103e13e",
       "bytes": 526196
+    },
+    {
+      "path": "video-media/tidewire/print.mjs",
+      "sha256": "b2fa1c0c2f2fb08ef4d7edfb9f36ce267d799c4a10d4a7bde83948c03ce160ac",
+      "bytes": 7637
+    },
+    {
+      "path": "video-media/tidewire/ride.mjs",
+      "sha256": "394a4980ee9b428443f9f9870a9c73c33b5139e30f70408e2c6cd1226d819409",
+      "bytes": 11390
+    },
+    {
+      "path": "video-media/tidewire/ride.webp",
+      "sha256": "9bcd76405751e36be2a6f28b713ce5238b464116045e62192a2770dff3397b20",
+      "bytes": 43126
+    },
+    {
+      "path": "video-media/tidewire/scene-audio.mjs",
+      "sha256": "07e29f427741ef20f4193b3e0b90448ee72a4e4a54b93e5be989bbc6da744ebe",
+      "bytes": 7961
+    },
+    {
+      "path": "video-media/tidewire/scene-controls.mjs",
+      "sha256": "08fa1f582b37ab389f10c3b269a1379cd1aa7f76f4122b7a10f457a3bf1cbf7b",
+      "bytes": 19782
+    },
+    {
+      "path": "video-media/tidewire/scene-runtime.mjs",
+      "sha256": "cb47c5c0c81ee326dfb5c75af8263b0bb16cee020206590305858349736fd9ba",
+      "bytes": 4881
     },
     {
       "path": "video-media/tidewire/scene.wasm",
@@ -42,6 +107,46 @@
       "path": "video-media/tidewire/thumb.webp",
       "sha256": "46eaaa3f97c8159408115a56c33de85d265d2f5c8bdd758d97d6c1f799411501",
       "bytes": 50240
+    },
+    {
+      "path": "video-media/tidewire/tide-bridge.mjs",
+      "sha256": "af3f70a4bf692de5c910a0c02f353ec931572265ac92e664e8ea8f4054e78b09",
+      "bytes": 9222
+    },
+    {
+      "path": "video-media/tidewire/tide-interior.mjs",
+      "sha256": "44af2db7c534d83c3332fe277fc8cb0bfd2e4d714ce0340de7295741a827a0cc",
+      "bytes": 13336
+    },
+    {
+      "path": "video-media/tidewire/tide-light.mjs",
+      "sha256": "adac7e52ca9090b6b87206fa791db69e52b8a086d8c2bf01073e9169094836f9",
+      "bytes": 38479
+    },
+    {
+      "path": "video-media/tidewire/tide-mesh.mjs",
+      "sha256": "48610d18e0d51c4da67a84f9b8f34378023fcf8e3c803b68e683c989c2b8d127",
+      "bytes": 12721
+    },
+    {
+      "path": "video-media/tidewire/tide-model.mjs",
+      "sha256": "99f633bc76735334a93e70fc2807a82a072d8b4a6b281898ec854e6634d2473e",
+      "bytes": 2376
+    },
+    {
+      "path": "video-media/tidewire/tide-route.mjs",
+      "sha256": "4ec81b3bf0e04f258fd9daa257d383cd390af5137c11742e859b193b7320cf97",
+      "bytes": 42227
+    },
+    {
+      "path": "video-media/tidewire/tide-wheels.mjs",
+      "sha256": "8dda5f6367551eb29ab9c4f093fe73a038b7c04b7495cc9456bd25af797c3add",
+      "bytes": 7542
+    },
+    {
+      "path": "video-media/tidewire/title.mjs",
+      "sha256": "ebcce7e3e8562df1754a0f73a5772df5ac8b305784ccfad017cc7de100e6fc1c",
+      "bytes": 37667
     }
   ]
 }

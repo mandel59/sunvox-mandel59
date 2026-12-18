@@ -1,3 +1,5 @@
+import { flatCuts } from "../generated/recipes/video/tidewire/journey.mjs";
+
 export const review = [
   {
     slug: "tidewire",
@@ -8,16 +10,19 @@ export const review = [
     project: "generated/music/tidewire.sunvox",
     artist: "Ryusei Yamaguchi",
     duration: 116,
+    posterTime: 75.3,
     kind: "sunvox",
-    files: ["portal.sunvox", "scene.wasm", "sunvox.wasm", "sound-worker.js"],
-    theme: { background: "#160f20", glow: "#833955", accent: "#ff98ba", secondary: "#ffca8c" },
-    // Each named SunVox section begins on the same line in the MV edit.
-    chapters: [
-      [0, "雨の車窓"], [8, "潮待駅"], [16, "夜の鉄橋"], [24, "橋上の列車"],
-      [32, "車輪のリズム"], [40, "回転する鉄橋"], [48, "潮待隧道"], [56, "出口の光"],
-      [64, "朝の海"], [72, "クジラの跳躍"], [80, "尾灯を追って"], [88, "朝の高架橋"],
-      [96, "クジラの瞳"], [104, "帰りの窓"],
+    scene: "film.json",
+    files: [
+      "player.js", "scene-runtime.mjs", "scene-audio.mjs", "scene-controls.mjs", "film.json",
+      "audio.mjs", "portal.sunvox", "sunvox.wasm", "sound-worker.js",
+      "flat.mjs", "scene.wasm", "picture.mjs", "print.mjs", "title.mjs",
+      "ride.mjs", "journey.mjs", "mesh.mjs", "ride.webp",
+      "tide-light.mjs", "tide-route.mjs", "tide-model.mjs", "tide-wheels.mjs",
+      "tide-bridge.mjs", "tide-interior.mjs", "tide-mesh.mjs",
     ],
+    theme: { background: "#160f20", glow: "#833955", accent: "#ff98ba", secondary: "#ffca8c" },
+    chapters: flatCuts.map(({ at, label }) => [at, label]),
   },
   {
     slug: "double-take",
@@ -29,7 +34,12 @@ export const review = [
     artist: "Ryusei Yamaguchi",
     duration: 15,
     kind: "sunvox",
-    files: ["player.js", "scene.js", "graphics.js", "atlas.js", "sound-worker.js"],
+    scene: "film.json",
+    files: [
+      "player.js", "scene-runtime.mjs", "scene-audio.mjs", "scene-controls.mjs", "film.json", "audio.mjs", "sound-worker.js",
+      "flat.mjs", "scene.js", "graphics.js", "atlas.js",
+      "cats.mjs", "dance.mjs", "stage.mjs", "mesh.mjs", "cats.webp",
+    ],
     portrait: true,
     theme: { background: "#0b112c", glow: "#3c43c9", accent: "#dbff48", secondary: "#76e5ff" },
     chapters: [],

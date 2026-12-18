@@ -1,13 +1,9 @@
-import { makeAtlas } from "./atlas.js";
-import { renderer } from "./graphics.js";
-
 const ink=0x100e20, milk=0xfff9df, lime=0xd5ff26, pink=0xff5684;
 const {sin,cos,PI,abs,max,min,pow,exp}=Math, T=2*PI;
 const clamp=x=>max(0,min(1,x)), sm=x=>clamp(x)**2*(3-2*clamp(x));
 
 // Choreography from the original 32-beat motion poster (DOUBLE TAKE, 15 s).
-export function scene(canvas) {
-  const { origin,done,sprite,oval,stroke,begin,end }=renderer(canvas,makeAtlas());
+export function scene({ origin,done,sprite,oval,stroke,begin,end }) {
   function star(x,y,a,r,col,b=1,w=0) {
     origin(x,y,r,a/100,a*b/100);
     if (w) sprite("rim",ink);
