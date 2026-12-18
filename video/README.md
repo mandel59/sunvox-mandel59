@@ -1,6 +1,6 @@
 # Ryusei Video
 
-[潮待ち線](https://sunvox-projects.ryusei.dev/video/tidewire/) と [二度見](https://sunvox-projects.ryusei.dev/video/double-take/) を再生するためのWebアプリ。楽曲プレイヤーは `/play/`、動画プレイヤーは `/video/`。どの個別URLでも同一のReactアプリを読み込む。再生リストは通常のリンクなので、別タブで開く操作、URLのコピー、戻る・進むに対応する。
+[潮待ち線](https://sunvox-projects.ryusei.dev/video/tidewire/) と [二度見](https://sunvox-projects.ryusei.dev/video/double-take/) を再生するためのWebアプリ。楽曲プレイヤーは `/play/`、動画プレイヤーは `/video/`。通常動画の作品別 URL では同じ React アプリを読み込む。[VR シアター](vr/README.md) は `/video/vr/` から独立して開ける。再生リストは通常のリンクなので、別タブで開く操作、URLのコピー、戻る・進むに対応する。
 
 ## 制作クレジットとチャプター
 
@@ -68,6 +68,7 @@ npm run video:preview -- --port 43115 --strictPort
 - [動画プレイヤー](http://127.0.0.1:43115/video/)
 - [潮待ち線](http://127.0.0.1:43115/video/tidewire/) ・ [まばたきの直前](http://127.0.0.1:43115/video/tidewire/?t=102.6)
 - [二度見](http://127.0.0.1:43115/video/double-take/)
+- [VR シアター](http://127.0.0.1:43115/video/vr/) ・ [潮待ち線 3D のクジラ](http://127.0.0.1:43115/video/vr/?film=tidewire&view=ride&t=75.3)
 
 同じPCの別のターミナルで `npm run video:check -- http://127.0.0.1:43115` を実行すると、再生、シーク、画質、動画の切り替え、テーマの補間、履歴、連続再生、全体・単曲ループ、画面幅、全画面解除後の余白の色などを確認する。スクリーンショットは `var/video-preview/checks/` に保存する。URLとカタログは `node --test test/video-pages.test.mjs` で単独検査できる。
 
@@ -116,6 +117,8 @@ node tools/browser-debug/check-double-take.mjs http://127.0.0.1:43115 /path/to/w
 [切替テスト](../tools/browser-debug/check-video-views.mjs) は `npm run video:check` から実行する。2D だけを開いたときのリクエスト、同時刻での往復、再生中の音声ノードの開始回数、モバイル幅での 3D 直行と復帰を検査する。
 
 ## 動画の追加
+
+`vr` と `index` は予約済み。VR シアターにも表示する作品は `kind: "sunvox"` と `scene: "film.json"` を指定し、`files` にも `film.json` を登録する。通常動画の「VRシアター」リンクと上映作品の一覧に同じ条件を適用する。
 
 [カタログ](catalog.mjs) の `review` に、重複しない英小文字・数字・ハイフンの `slug`、和英タイトル、作者、関連楽曲のパス、秒数、形式、テーマ4色、秒数と名前の組で表したチャプターを登録する。縦長の動画には `portrait: true` を付ける。空のチャプター配列も使える。全作品に `poster.webp` と `thumb.webp` を用意する。縦動画では余白用に `backdrop.webp` も用意する。「二度見」では全画面解除時にぼかしが消えるのを防ぐため、ポスターと同じフレームからぼかした背景を事前に生成する。
 
