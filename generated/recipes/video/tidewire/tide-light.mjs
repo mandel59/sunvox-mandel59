@@ -1,18 +1,50 @@
 import {interiorTag,railTag,whaleAspect,whaleEye} from "./tide-model.mjs";
 
 // The sky has no parallax. Everything below it, including the sea, is geometry.
-export function program(gl,vertex,fragment){
-  const id=gl.createProgram();
-  for(const [kind,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
-    const shader=gl.createShader(kind);
-    gl.shaderSource(shader,"#version 300 es\nprecision highp float;\n"+src);
-    gl.compileShader(shader);
-    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
-    gl.attachShader(id,shader);gl.deleteShader(shader);
+// Queue all links before the first status check. In particular, asking for
+// COMPILE_STATUS eagerly can stall the active view even with KHR enabled.
+export async function linkPrograms(gl,sources,signal){
+  const parallel=gl.getExtension("KHR_parallel_shader_compile");
+  const shaders=new Map(),programs={};
+  try{
+    for(const [name,[vs,fs]] of Object.entries(sources)){
+      const id=programs[name]=gl.createProgram();
+      for(const [kind,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
+        const key=kind+":"+src;
+        if(!shaders.has(key)){
+          const shader=gl.createShader(kind);
+          shaders.set(key,shader);
+          gl.shaderSource(shader,"#version 300 es\nprecision highp float;\n"+src);
+          gl.compileShader(shader);
+        }
+        gl.attachShader(id,shaders.get(key));
+      }
+      gl.linkProgram(id);
+    }
+    const ids=Object.values(programs);
+    gl.flush();
+    // Window RAF may stop during XR or background playback.
+    for(;;){
+      signal.throwIfAborted();
+      if(gl.isContextLost())throw Error("WebGL context lost");
+      if(!parallel||ids.every(id=>gl.getProgramParameter(id,parallel.COMPLETION_STATUS_KHR)))break;
+      await new Promise(resolve=>setTimeout(resolve,12));
+    }
+    for(const id of ids){
+      if(!gl.getProgramParameter(id,gl.LINK_STATUS)){
+        for(const shader of shaders.values()){
+          if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+        }
+        throw Error(gl.getProgramInfoLog(id));
+      }
+    }
+    return programs;
+  }catch(error){
+    for(const id of Object.values(programs))gl.deleteProgram(id);
+    throw error;
+  }finally{
+    for(const shader of shaders.values())gl.deleteShader(shader);
   }
-  gl.linkProgram(id);
-  if(!gl.getProgramParameter(id,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(id));
-  return id;
 }
 
 const common=`
@@ -489,8 +521,11 @@ void main(){
   float opacity=1.;
   vec3 base=paint.rgb;
   vec3 c=base*(.58+.48*key)+vec3(.04,.016,.061)*key;
-  if(mode==1)c=base;
-  if(mode==2)c=water(d);
+#if defined(SEA)
+  c=water(d);
+#elif defined(CARRIAGE)
+  c=coach(local,uv/max(.001,length(delta)),mode==11?0:mode==12?1:-1);
+#elif defined(WHALE)
   if(mode==3){
     c=hide(local,rim);
     if(t>=96.&&t<104.){
@@ -512,6 +547,9 @@ void main(){
       c+=violet*.21*rim;
     }
   }
+  if(mode==5)c=iris(local,d,normal);
+#else
+  if(mode==1)c=base;
   if(mode==4){
     vec4 label=texture(signs,uv);
     opacity=label.a;
@@ -519,7 +557,6 @@ void main(){
     if(opacity<.005)discard;
     c=base;
   }
-  if(mode==5)c=iris(local,d,normal);
   if(mode==40){
     float r=length(local.xy);
     c=mix(ink,rose,stripe(r-1.045,.015));
@@ -677,9 +714,6 @@ void main(){
     c=mix(c,ink,s(.869,.977,abs(local.x)));
     c+=rose*stripe(abs(local.x)-.715,.026);
   }
-  if(mode==11||mode==12||mode==33){
-    c=coach(local,uv/max(.001,length(delta)),mode==11?0:mode==12?1:-1);
-  }
   if(mode==47)c=ventilator(local);
   if(mode==15){
     vec2 p=local.xy;
@@ -827,10 +861,6 @@ void main(){
     c*=1.-.63*s(1.51,1.08,abs(q.x-3.554))*s(.72,.29,abs(q.y-5.52));
     c+=rose*(.15+.172*day)*exp(-.56*abs(p.x));
   }
-  if(mode==0){
-    c*=.91+.1*key+.08*local.y;
-    c+=rose*.064*s(.8,1.,max(abs(local.x),abs(local.y)));
-  }
   if(mode==14){
     float shade=s(.52,1.,local.y);
     c=mix(base,plum,.38*key)+violet*(.18*shade+.28*day);
@@ -840,6 +870,12 @@ void main(){
       c=mix(c,ink,.49*s(.42,.51,rock)+.21*s(.57,.62,rock));
       c+=violet*.1*shade*s(.54,.6,rock);
     }
+  }
+#endif
+  // Mode zero is shared by background objects and the whale's eye.
+  if(mode==0){
+    c*=.91+.1*key+.08*local.y;
+    c+=rose*.064*s(.8,1.,max(abs(local.x),abs(local.y)));
   }
   if(inside&&mode!=1&&mode!=4&&mode!=6&&mode!=35){
     // Light enters each window as the train crosses a portal. The rear
@@ -889,12 +925,17 @@ void main(){
   gl_Position=vec4(corner,1.,1.);
   ray=(unproject*vec4(corner,1.,1.)).xyz;
 }`;
-export function lights(gl){
-  const stage=program(gl,vertex,common+fragment);
-  const sky=program(gl,skyVertex,common+`
+export async function lights(gl,signal,post){
+  const material=name=>[vertex,"#define "+name+"\n"+common+fragment];
+  const programs=await linkPrograms(gl,{
+    stage:material("STAGE"),sea:material("SEA"),carriage:material("CARRIAGE"),whale:material("WHALE"),
+    sky:[skyVertex,common+`
     in vec3 ray;
     out vec4 pixel;
-    void main(){pixel=vec4(firmament(normalize(ray)),1.);}`);
+    void main(){pixel=vec4(firmament(normalize(ray)),1.);}`],
+    ...post,
+  },signal);
+  const {sky}=programs;
   const bind=id=>{
     const u=name=>gl.getUniformLocation(id,name);
     const clock=u("clock"),day=u("day"),sun=u("sunshine"),radius=u("sunRadius");
@@ -902,7 +943,7 @@ export function lights(gl){
     const water=u("clipWater"),resolution=u("resolution"),rolling=u("rolling");
     gl.useProgram(id);
     const capture=u("capture"),phase=u("whalePhase"),bank=u("bank");
-    if(id===stage){
+    if(id!==sky){
       gl.uniform1i(u("mirror"),1);
       gl.uniform1i(u("catchlight"),2);
     }
@@ -924,5 +965,9 @@ export function lights(gl){
       gl.uniformMatrix4fv(matrix,false,view.toFloat32Array());
     };
   };
-  return {stage:bind(stage),sky:bind(sky),dispose(){gl.deleteProgram(stage);gl.deleteProgram(sky);}};
+  return {
+    stage:bind(programs.stage),sea:bind(programs.sea),carriage:bind(programs.carriage),
+    whale:bind(programs.whale),sky:bind(sky),scale:programs.scale,print:programs.print,
+    dispose(){for(const id of Object.values(programs))gl.deleteProgram(id);},
+  };
 }

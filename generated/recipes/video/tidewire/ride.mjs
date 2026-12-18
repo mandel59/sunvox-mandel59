@@ -1,6 +1,6 @@
 import {transitionAt,viewPose} from "./journey.mjs";
 export {resolveAction} from "./journey.mjs";
-import {lights,program} from "./tide-light.mjs";
+import {lights} from "./tide-light.mjs";
 import {scenery,lettering} from "./tide-mesh.mjs";
 import {breachView,buildRoute,chaseView} from "./tide-route.mjs";
 
@@ -146,8 +146,10 @@ function lens(fov,shift=0){
 
 export async function createRenderer({gl,signal}){
   signal.throwIfAborted();
+  const shader=await lights(gl,signal,{scale:[full,reduce],print:[full,press]});
+  if(signal.aborted){shader.dispose();signal.throwIfAborted();}
   gl.activeTexture(gl.TEXTURE0);
-  const shader=lights(gl),scene=scenery(gl),signs=lettering(gl);
+  const scene=scenery(gl),signs=lettering(gl);
   const wide=lens(90),night=lens(86,.36),follow=lens(chaseView.fov,chaseView.shift);
   const whale=lens(breachView.fov,breachView.shift);
   const desktop=t=>t>=16&&t<24?night:t>=68&&t<80?whale:t>=80&&t<88?follow:wide;
@@ -156,7 +158,7 @@ export async function createRenderer({gl,signal}){
   const mirror=surface(gl,true),picture=surface(gl,true,aa),quarter=surface(gl),halo=surface(gl);
   const cornea=surface(gl,true);
   const rearProjection=new DOMMatrix([1,0,0,0, 0,1,0,0, 0,0,-1,-1, 0,0,-.08,0]);
-  const scale=program(gl,full,reduce),print=program(gl,full,press);
+  const {scale,print}=shader;
   const uniform=name=>gl.getUniformLocation(print,name);
   const finish=uniform("finish"),change=uniform("change"),unproject=uniform("unproject"),eyeOrigin=uniform("origin");
   gl.useProgram(print);
@@ -172,8 +174,7 @@ export async function createRenderer({gl,signal}){
     gl.depthFunc(gl.LESS);
     gl.bindTexture(gl.TEXTURE_2D,signs);
     const origin=[pose.m41,pose.m42,pose.m43];
-    shader.stage(frame,clip,origin,w,h,reflected,rear);
-    scene.draw(reflected);
+    scene.draw(reflected,material=>shader[material](frame,clip,origin,w,h,reflected,rear));
     gl.bindVertexArray(null);
     gl.depthFunc(gl.LEQUAL);
     pose.m41=pose.m42=pose.m43=0;
@@ -193,7 +194,7 @@ export async function createRenderer({gl,signal}){
   return {
     dispose(){
       for(const pass of [mirror,picture,quarter,halo,cornea])pass.dispose();
-      gl.deleteProgram(scale);gl.deleteProgram(print);gl.deleteTexture(signs);
+      gl.deleteTexture(signs);
       shader.dispose();scene.dispose();
     },
     prepare({time,features,choices}){

@@ -237,6 +237,10 @@ export function scenery(gl){
     sea:prism(gl,4,1)
   };
   const all=Object.values(shapes);
+  // Each specialised batch has a fixed family of materials. Keep the
+  // original draw order and instance data, including reflected layers.
+  const materials=new Map([[shapes.sea,"sea"],[shapes.carriage,"carriage"],
+    [shapes.body,"whale"],[shapes.jewel,"whale"]]);
   // Fast path for axis-aligned pieces. No per-instance DOM allocations for
   // sleepers, city blocks, tunnel ribs, window frames or distant lights.
   const m=new Float32Array(16),rotated=new Float32Array(16);
@@ -307,8 +311,14 @@ export function scenery(gl){
     beginChase(){for(const p of all)p.beginLayer(railTag,true);},
     beginInterior(){for(const p of all)p.beginLayer(interiorTag);},
     upload(){for(const p of all)p.upload();},
-    draw(reflected){
-      for(const p of all)if(p!==shapes.plaque&&p!==shapes.streak&&(!reflected||p!==shapes.sea))p.draw(reflected);
+    draw(reflected,select){
+      let current;
+      for(const p of all){
+        if(p===shapes.plaque||p===shapes.streak||(reflected&&p===shapes.sea)||!p.populated)continue;
+        const material=materials.get(p)??"stage";
+        if(current!==material)select(current=material);
+        p.draw(reflected);
+      }
     },
     signs(reflected){
       gl.enable(gl.BLEND);

@@ -35,8 +35,8 @@
     },
     {
       "path": "video-media/tidewire/mesh.mjs",
-      "sha256": "ea69fcc303c34dbb668751298138c14c916f7bc6e802457122d958fa40d0a99e",
-      "bytes": 2929
+      "sha256": "771b42b0f8e95523544dc82c22822cec344ea5a023ffb657bc1df77133e4887c",
+      "bytes": 2967
     },
     {
       "path": "video-media/tidewire/picture.mjs",
@@ -65,8 +65,8 @@
     },
     {
       "path": "video-media/tidewire/ride.mjs",
-      "sha256": "394a4980ee9b428443f9f9870a9c73c33b5139e30f70408e2c6cd1226d819409",
-      "bytes": 11390
+      "sha256": "72d6aa67d9c4fa38945bd387a7f4fd8e1a37e2ca23596165254d3c59090790c3",
+      "bytes": 11432
     },
     {
       "path": "video-media/tidewire/ride.webp",
@@ -120,13 +120,13 @@
     },
     {
       "path": "video-media/tidewire/tide-light.mjs",
-      "sha256": "adac7e52ca9090b6b87206fa791db69e52b8a086d8c2bf01073e9169094836f9",
-      "bytes": 38479
+      "sha256": "15b39415e64b8d3722879739a370f6ed746d57e59dce7453ce19087b26a92b9b",
+      "bytes": 40120
     },
     {
       "path": "video-media/tidewire/tide-mesh.mjs",
-      "sha256": "48610d18e0d51c4da67a84f9b8f34378023fcf8e3c803b68e683c989c2b8d127",
-      "bytes": 12721
+      "sha256": "d4e3ccf56f6d93c42f9971668de85e9913e9cdb2bf11ced5a4c21cc187171e52",
+      "bytes": 13172
     },
     {
       "path": "video-media/tidewire/tide-model.mjs",

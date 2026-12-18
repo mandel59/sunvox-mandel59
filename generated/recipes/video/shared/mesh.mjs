@@ -38,6 +38,7 @@ export function batch(gl,vertices,indices,capacity){
   }
   let count=0,firstLayer=0,tag=0;
   return {
+    get populated(){return count>0;},
     dispose(){
       gl.deleteVertexArray(vao);
       for(const b of [positions,elements,buffer])gl.deleteBuffer(b);

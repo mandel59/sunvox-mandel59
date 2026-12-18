@@ -60,8 +60,8 @@
     },
     {
       "path": "video-media/double-take/mesh.mjs",
-      "sha256": "ea69fcc303c34dbb668751298138c14c916f7bc6e802457122d958fa40d0a99e",
-      "bytes": 2929
+      "sha256": "771b42b0f8e95523544dc82c22822cec344ea5a023ffb657bc1df77133e4887c",
+      "bytes": 2967
     },
     {
       "path": "video-media/double-take/player.js",
