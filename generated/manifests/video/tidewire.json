@@ -45,8 +45,8 @@
     },
     {
       "path": "video-media/tidewire/player.js",
-      "sha256": "231e38862f639037ef48794c1007a8dd3efc5e9ea62fa614b007b21b2b0861ba",
-      "bytes": 5587
+      "sha256": "972a9da18d2690717c859527730cb35cb817a0926a73e15ba8c4e71f02951504",
+      "bytes": 5744
     },
     {
       "path": "video-media/tidewire/portal.sunvox",
@@ -75,8 +75,8 @@
     },
     {
       "path": "video-media/tidewire/scene-audio.mjs",
-      "sha256": "07e29f427741ef20f4193b3e0b90448ee72a4e4a54b93e5be989bbc6da744ebe",
-      "bytes": 7961
+      "sha256": "3dba268cc14546f6f3bb32eeffd2b6ef32ef7c8fe83a2117bc82cd9b16181ea9",
+      "bytes": 7968
     },
     {
       "path": "video-media/tidewire/scene-controls.mjs",

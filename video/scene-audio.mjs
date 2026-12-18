@@ -4,7 +4,7 @@ import { acceptBlock } from "./scene-runtime.mjs";
 // shared across all its views. No requestAnimationFrame dependency.
 const lead = .7, ahead = 6;
 
-async function openSource(scene, signal) {
+export async function openSource(scene, signal) {
   const module = await import(new URL(scene.film.audio.entry, scene.url).href);
   signal.throwIfAborted();
   return module.createAudio({ signal });

@@ -2,6 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { keepScreenAwake } from "./screen-wake-lock.js";
 import { seekPreview } from "./seek-preview.js";
 import { writeChoices } from "./routes.js";
+import { loadScene } from "./scene-runtime.mjs";
+import { SceneSources } from "./scene-sources.mjs";
+
+const sources = new SceneSources();
 
 function filePlayer(node) {
   return {
@@ -74,6 +78,7 @@ export function usePlayback({ video, start, view, sessionMode, autoplay, volume,
   }
   function pause() {
     intent.current.playing = false;
+    sources.cancel();
     driver.current?.pause();
     setState((s) => ({ ...s, playing: false, waiting: false }));
   }
@@ -173,8 +178,20 @@ export function usePlayback({ video, start, view, sessionMode, autoplay, volume,
     const node = element.current;
     const first = performance.now();
     let timer, api = video.kind === "mp4" ? filePlayer(node) : null;
+    // The iframe and the manifest can load in parallel. Keep the decoder
+    // in this realm so switching a keyed surface does not destroy its PCM.
+    const lifetime = new AbortController();
+    if (!api && video.scene) {
+      const scene = loadScene(new URL(video.scene, node.src), lifetime.signal);
+      node.sceneHost = { scene, open: sources.open };
+      node.addEventListener("scene-ready", refresh, { signal: lifetime.signal });
+      scene.then(film => {
+        if (!lifetime.signal.aborted && intent.current.playing) sources.prepare(film);
+      }).catch(() => {}); // The frame reports manifest errors via movie.read().
+    }
     let last;
     function fail(error) {
+      sources.cancel();
       intent.current.playing = false;
       setState((s) => ({ ...s, playing: false, waiting: false, error }));
     }
@@ -237,6 +254,9 @@ export function usePlayback({ video, start, view, sessionMode, autoplay, volume,
       preview.current = null;
       driver.current = null;
       api?.dispose();
+      lifetime.abort();
+      sources.cancel();
+      delete node.sceneHost;
     };
   }, [video, retry]);
 

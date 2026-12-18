@@ -1,6 +1,7 @@
 import { SceneControls } from "../scene-controls.ts";
 import { loadScene } from "../scene-runtime.mjs";
 import { SceneAudio } from "../scene-audio.mjs";
+import { SceneSources } from "../scene-sources.mjs";
 
 export async function loadFilms(works) {
   if (!works.length) throw Error("上映できる作品がありません。");
@@ -38,6 +39,8 @@ export class Transport extends SceneAudio {
   constructor(works,change,activate,{query=new URLSearchParams(),prefer3D=false,sessionMode="view"}={}) {
     const {index,source}=initialSelection(works,query);
     super(works[index].scene,change,.65);
+    this.sources=new SceneSources();
+    this.open=this.sources.open;
     this.activate=activate;
     this.sessionMode=sessionMode;
     this.selection=0;
@@ -94,9 +97,15 @@ export class Transport extends SceneAudio {
   }
   // A direct play, pause or seek supersedes a pending release.
   stop(){this.scrub=null;super.stop();}
+  pause(){this.sources.cancel();super.pause();}
   play(){this.scrub=null;return super.play();}
   nextWork(){
     return this.select((this.index+1)%this.works.length);
+  }
+  dispose(){
+    this.selection++;
+    super.dispose();
+    this.sources.clear();
   }
   select(index){
     // Return to the last successfully selected track of this work.
@@ -113,11 +122,17 @@ export class Transport extends SceneAudio {
     const generation=++this.selection;
     const same=index===this.index&&source===this.film.view.id;
     const next=same?this.film:presentation(this.works[index],source);
+    this.sources.cancel();
+    if(this.wanted&&next.scene!==this.scene&&!this.cache.has(next.scene))this.sources.prepare(next.scene);
+    let activated=false;
     try{
-      if(!await this.activate(next))return false;
+      activated=await this.activate(next);
+      if(!activated)return false;
     }catch(error){
       if(generation===this.selection)this.change("映像を切り替えられませんでした。");
       return false;
+    }finally{
+      if(generation===this.selection&&(!activated||!this.wanted))this.sources.cancel();
     }
     if(generation!==this.selection)return false;
     if(same)return true;

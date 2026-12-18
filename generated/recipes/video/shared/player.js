@@ -110,9 +110,10 @@ window.movie = {
 };
 async function boot() {
   try {
-    scene ??= await loadScene(new URL("./film.json", import.meta.url), lifetime.signal);
+    const host = window.frameElement?.sceneHost;
+    scene ??= await (host?.scene ?? loadScene(new URL("./film.json", import.meta.url), lifetime.signal));
     if (disposed) return;
-    audio ??= new SceneAudio(scene, changed);
+    audio ??= new SceneAudio(scene, changed, .8, host?.open);
     if (!controls) {
       controls = new SceneControls(scene.film, audio, activate, query, viewId,
         query.get("review") === "1" ? "review" : "view");
@@ -125,6 +126,7 @@ async function boot() {
     if (!await views.select(viewId)) return;
     ready = true;
     resize();
+    if (host) window.frameElement.dispatchEvent(new Event("scene-ready"));
   } catch (e) {
     if (disposed) return;
     console.error(e);
