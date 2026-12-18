@@ -1,3 +1,9 @@
+export const vrPath = "/video/vr/";
+
+export function supportsTheater(video) {
+  return video.kind === "sunvox" && Boolean(video.scene);
+}
+
 export function videoPath(video) {
   return "/video/" + video.slug + "/";
 }

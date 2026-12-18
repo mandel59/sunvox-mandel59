@@ -3,12 +3,12 @@ import { published, review } from "../video/catalog.mjs";
 import { withVideoCredits } from "./video-credits.mjs";
 import { videoCard } from "../src/social-cards.js";
 import { cardPage } from "./social-html.mjs";
-import { matchVideo, mediaPath, videoPath } from "../video/routes.js";
+import { matchVideo, mediaPath, supportsTheater, videoPath, vrPath } from "../video/routes.js";
 
 export function validateVideos(videos) {
   const slugs = new Set();
   for (const { slug, kind, duration, chapters } of videos) {
-    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slugs.has(slug) || slug === "index") {
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slugs.has(slug) || slug === "index" || videoPath({ slug }) === vrPath) {
       throw new Error("Invalid or duplicate video slug: " + slug);
     }
     slugs.add(slug);
@@ -39,6 +39,18 @@ export function videoFiles(video) {
   return files.sort();
 }
 
+// Keep the theater entry independent of the React app and its credits.
+// Each verified film.json supplies its own views, controls and thumbnails.
+export function theaterFilms(videos) {
+  return videos.filter(supportsTheater).map(video => {
+    const { slug, title, subtitle, artist, duration, scene } = video;
+    if (!/^[\w-]+\.json$/.test(scene) || !videoFiles(video).includes(scene)) {
+      throw new Error("Invalid scene manifest for " + slug);
+    }
+    return { slug, title, subtitle, artist, duration, sceneURL: mediaPath(video) + scene };
+  });
+}
+
 function videoRequest(videos, dev) {
   return (req, res, next) => {
     const { pathname, search } = new URL(req.url, "http://localhost");
@@ -56,8 +68,9 @@ function videoRequest(videos, dev) {
     if (pathname !== "/video" && !pathname.startsWith("/video/")) return next();
     // Source modules, styles and the physical HTML entries are served by Vite.
     if (pathname.includes(".")) return next();
+    const theater = pathname === vrPath || pathname + "/" === vrPath;
     const item = matchVideo(pathname, videos);
-    if (!item && !["/video", "/video/"].includes(pathname)) {
+    if (!theater && !item && !["/video", "/video/"].includes(pathname)) {
       res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
       return res.end("動画が見つかりません。");
     }
@@ -65,7 +78,7 @@ function videoRequest(videos, dev) {
       res.writeHead(302, { Location: pathname + "/" + search });
       return res.end();
     }
-    req.url = (dev ? "/video/" : pathname) + "index.html" + search;
+    req.url = (dev && !theater ? "/video/" : pathname) + "index.html" + search;
     next();
   };
 }
@@ -84,10 +97,17 @@ export function videoPages(root) {
       const publicDir = local || command === "serve" ? resolve(root, "var/video-preview/public") : false;
       return {
         publicDir,
-        define: { __VIDEOS__: JSON.stringify(videos.map((video) => withVideoCredits(root, video))), __HAS_VIDEOS__: videos.length > 0 },
+        define: {
+          __VIDEOS__: JSON.stringify(videos.map((video) => withVideoCredits(root, video))),
+          __HAS_VIDEOS__: videos.length > 0,
+          __VR_FILMS__: JSON.stringify(theaterFilms(videos)),
+        },
         build: {
           outDir: local ? "var/video-preview/dist" : "dist",
-          rollupOptions: { input: { music: resolve(root, "index.html"), video: resolve(root, "video/index.html") } },
+          rollupOptions: { input: {
+            music: resolve(root, "index.html"), video: resolve(root, "video/index.html"),
+            theater: resolve(root, "video/vr/index.html"),
+          } },
         },
       };
     },

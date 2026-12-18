@@ -2,7 +2,7 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { published, review } from "../video/catalog.mjs";
 import { clock, matchVideo, mediaPath, nextVideoIndex, startTime, takeSessionMode, videoPath } from "../video/routes.js";
-import { validateVideos, videoPages } from "../tools/video-pages.mjs";
+import { theaterFilms, validateVideos, videoPages } from "../tools/video-pages.mjs";
 
 test("video slugs support direct access with or without trailing slashes", () => {
   validateVideos(review);
@@ -84,4 +84,50 @@ test("normal builds select only the publication catalog", () => {
   assert.equal(config.define.__HAS_VIDEOS__, true);
   assert.equal(config.build.outDir, "dist");
   assert.equal(config.publicDir, false);
+  assert.deepEqual(JSON.parse(config.define.__VR_FILMS__), theaterFilms(published));
+  assert.match(config.build.rollupOptions.input.theater.replaceAll("\\", "/"), /\/video\/vr\/index\.html$/);
+});
+
+test("the theater gets one entry per scene from the selected catalog", () => {
+  const [film] = published;
+  const extra = { ...film, slug: "preview-only" };
+  const mp4 = { ...film, kind: "mp4", slug: "movie" };
+  assert.throws(() => validateVideos([{ ...film, slug: "vr" }]), /slug/);
+  assert.equal(matchVideo("/video/vr/", published), undefined);
+  assert.deepEqual(theaterFilms([mp4, { ...film, scene: undefined }]), []);
+  for (const scene of ["../film.json", "missing.json", "player.js"]) {
+    assert.throws(() => theaterFilms([{ ...film, scene }]), /scene manifest/);
+  }
+  const entries = theaterFilms([...published, extra]);
+  assert.deepEqual(entries.map(f => f.slug), ["tidewire", "double-take", "preview-only"]);
+  assert.equal(entries[0].sceneURL, "/video-media/tidewire/film.json");
+  assert.equal(theaterFilms(published).some(f => f.slug === extra.slug), false);
+  const preview = videoPages(process.cwd()).config({}, { mode: "video-preview" });
+  assert.deepEqual(JSON.parse(preview.define.__VR_FILMS__), theaterFilms(review));
+});
+
+test("dev and preview keep VR deep links separate from the ordinary video shell", () => {
+  for (const dev of [true, false]) {
+    const plugin = videoPages(process.cwd());
+    plugin.config({}, { mode: "video-preview" });
+    let handle;
+    const server = { middlewares: { use(fn) { handle = fn; } } };
+    if (dev) plugin.configureServer(server);
+    else plugin.configurePreviewServer(server);
+    const search = "?film=tidewire&view=ride&t=75.3";
+    function route(path) {
+      const req = { url: path + search };
+      let result;
+      const res = {
+        writeHead(status, headers) { result = [status, headers.Location]; return res; },
+        end() {},
+      };
+      handle(req, res, () => { result = req.url; });
+      return result;
+    }
+    assert.deepEqual(route("/video/vr"), [302, "/video/vr/" + search]);
+    assert.equal(route("/video/vr/"), "/video/vr/index.html" + search);
+    assert.equal(route("/video/tidewire/"), (dev ? "/video/" : "/video/tidewire/") + "index.html" + search);
+    assert.equal(route("/video/vr/unknown/")[0], 404);
+  }
 });
