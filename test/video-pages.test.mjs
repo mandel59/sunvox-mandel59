@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { published, review } from "../video/catalog.mjs";
-import { clock, matchVideo, mediaPath, nextVideoIndex, startTime, videoPath } from "../video/routes.js";
+import { clock, matchVideo, mediaPath, nextVideoIndex, startTime, takeSessionMode, videoPath } from "../video/routes.js";
 import { validateVideos, videoPages } from "../tools/video-pages.mjs";
 
 test("video slugs support direct access with or without trailing slashes", () => {
@@ -16,6 +16,20 @@ test("video slugs support direct access with or without trailing slashes", () =>
   }
   assert.equal(matchVideo("/video/missing/", review), undefined);
   assert.equal(matchVideo("/video/", []), undefined);
+});
+
+test("review is an explicit one-shot launch option, never a work choice", () => {
+  for (const [entry, expected] of [["", "view"], ["&review=0", "view"], ["&review=true", "view"],
+    ["&review=1&review=0", "view"], ["&review=1", "review"]]) {
+    const address = new URL("http://localhost/video/tidewire/?view=ride&choice.review=1&t=44" + entry + "#credits");
+    const history = { state: {}, replaceState(state, _, url) {
+      assert.equal(state, this.state);
+      address.href = url.href;
+    } };
+    assert.equal(takeSessionMode(address, history), expected);
+    assert.equal(address.href, "http://localhost/video/tidewire/?view=ride&choice.review=1&t=44#credits");
+    assert.equal(takeSessionMode(address, history), "view");
+  }
 });
 
 test("repeat overrides autoplay and wraps even a one-video playlist", () => {

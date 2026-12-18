@@ -2,6 +2,15 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { keepScreenAwake } from "./screen-wake-lock.js";
 import { seekPreview } from "./seek-preview.js";
 
+export function writeChoices(url, controls) {
+  for (const key of [...url.searchParams.keys()]) {
+    if (key.startsWith("choice.")) url.searchParams.delete(key);
+  }
+  for (const option of controls?.settings ?? []) {
+    if (option.selected !== option.default) url.searchParams.set("choice." + option.id, option.selected);
+  }
+}
+
 function filePlayer(node) {
   return {
     play: () => node.play(),
@@ -26,7 +35,7 @@ function filePlayer(node) {
 
 // A fresh keyed surface owns a single decoder. User actions can arrive while
 // the iframe is booting, so keep the requested time and play intent until ready.
-export function usePlayback({ video, start, autoplay, volume, loop, onEnd }) {
+export function usePlayback({ video, start, view, sessionMode, autoplay, volume, loop, onEnd }) {
   const element = useRef(null);
   const driver = useRef(null);
   const intent = useRef({ time: start, playing: autoplay, level: volume, loop });
@@ -39,6 +48,19 @@ export function usePlayback({ video, start, autoplay, volume, loop, onEnd }) {
   const [opened, setOpened] = useState(start > 0);
   const [buffering, setBuffering] = useState(false);
   const [setting, setSetting] = useState(video.kind === "mp4" ? "1" : "auto");
+  const [views, setViews] = useState([]);
+  // Never navigate the iframe when a setting changes.
+  const initialQuery = useRef(null);
+  if (initialQuery.current === null) {
+    const params = new URLSearchParams();
+    if (view) params.set("view", view);
+    if (sessionMode === "review") params.set("review", "1");
+    for (const [key, value] of new URLSearchParams(location.search)) {
+      if (key.startsWith("choice.")) params.set(key, value);
+    }
+    initialQuery.current = params.size ? "&" + params : "";
+  }
+  const [switching, setSwitching] = useState(false);
   const [retry, setRetry] = useState(0);
   const [dragging, setDragging] = useState(false);
   const preview = useRef(null);
@@ -90,6 +112,49 @@ export function usePlayback({ video, start, autoplay, volume, loop, onEnd }) {
     // At the very end let the normal repeat/playlist rules decide what follows.
     if (intent.current.playing && time < video.duration) play();
   }
+  function reflect(next) {
+    setState(next);
+    const url = new URL(location.href);
+    if (next.view === views[0]?.id) url.searchParams.delete("view");
+    else url.searchParams.set("view", next.view);
+    writeChoices(url, next.controls);
+    history.replaceState(history.state, "", url);
+  }
+  async function control(command) {
+    const owner = driver.current;
+    if (!owner || switching || preview.current) return;
+    const result = await owner.control(command, state.revision);
+    if (owner !== driver.current || !result) return;
+    if (result.status === "rejected") {
+      setMessage("映像の設定を更新できませんでした。");
+      return;
+    }
+    const next = owner.read();
+    setMessage("");
+    if (command.type === "selectChapterSet") return setState(next);
+    if (next.revision !== state.revision) reflect(next);
+    else setState(next);
+    if (next.playing !== state.playing || next.time !== state.time) {
+      intent.current.time = next.time;
+      intent.current.playing = next.playing;
+      setOpened(true);
+    }
+  }
+  async function changeView(id) {
+    const owner = driver.current;
+    if (!owner?.setView || switching || id === state.view) return;
+    setMessage("");
+    setSwitching(true);
+    try {
+      if (!await owner.setView(id) || owner !== driver.current) return;
+      setOpened(true);
+      reflect(owner.read());
+    } catch {
+      if (owner === driver.current) setMessage("映像を切り替えられませんでした。");
+    } finally {
+      if (owner === driver.current) setSwitching(false);
+    }
+  }
   function changeSetting(value) {
     setSetting(value);
     driver.current?.setQuality(value);
@@ -131,6 +196,10 @@ export function usePlayback({ video, start, autoplay, volume, loop, onEnd }) {
         if (next.error) return fail(next.error);
         if (next.ready && !driver.current) {
           driver.current = api;
+          if (api.views) {
+            setViews(api.views);
+            if (next.view !== api.views[0].id) setOpened(true);
+          }
           api.volume(intent.current.level);
           api.setQuality(setting);
           api.setLoop?.(intent.current.loop);
@@ -181,10 +250,17 @@ export function usePlayback({ video, start, autoplay, volume, loop, onEnd }) {
 
   return {
     ...state, waiting, buffering, message, opened, element, retry,
+    initialQuery: initialQuery.current, views, changeView, switching, control,
+    chapters: state.controls ? (state.controls.chapterSet?.items ?? []) :
+      video.chapters.map(([at, label]) => ({ at, label })),
+    currentView: views.find(item => item.id === state.view),
+    look: (dx, dy) => driver.current?.look?.(dx, dy),
     dragging, beginDrag, finishDrag, setting, changeSetting,
     toggle: () => intent.current.playing ? pause() : play(), seek, pause,
     reload() {
       setState((s) => ({ ...s, ready: false, error: "" }));
+      setSwitching(false);
+      setViews([]);
       setRetry((n) => n + 1);
     },
   };

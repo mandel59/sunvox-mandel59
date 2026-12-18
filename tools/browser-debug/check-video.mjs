@@ -4,6 +4,7 @@ import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 import { checkPlayerInfo } from "./check-player-info.mjs";
 import { checkVideoBackdrop } from "./check-video-backdrop.mjs";
+import { checkVideoViews } from "./check-video-views.mjs";
 import { checkVideoLoops } from "./check-video-loops.mjs";
 import { checkVideoCredits } from "./check-video-credits.mjs";
 
@@ -61,7 +62,8 @@ try {
   await shot("tidewire");
   const pink = await accent();
   const chapters = page.locator(".chapters button");
-  assert.equal(await chapters.count(), 14);
+  const cuts = [0, 8, 16, 24, 32, 40, 44, 68, 80, 88, 96, 104, 108];
+  assert.equal(await chapters.count(), cuts.length);
   const checkMarkers = async () => {
     const positions = await seek.evaluate(input => {
       const bar = input.getBoundingClientRect();
@@ -72,8 +74,8 @@ try {
         return (center - bar.left - size / 2) / (bar.width - size) * input.max;
       });
     });
-    assert.equal(positions.length, 13);
-    positions.forEach((time, i) => assert.ok(Math.abs(time - (i + 1) * 8) < .02, "marker at " + time));
+    assert.equal(positions.length, cuts.length - 1);
+    positions.forEach((time, i) => assert.ok(Math.abs(time - cuts[i + 1]) < .02, "marker at " + time));
   };
   await checkMarkers();
   await button("ミュート").click();
@@ -127,7 +129,7 @@ try {
   await leave();
   assert.ok(!await page.locator(".surface").evaluate((el) => el.classList.contains("idle")));
   console.log("Controller mouse exit, re-entry, drag, keyboard and pause OK");
-  for (const [i, seconds] of [[6, 48], [8, 64], [13, 104], [9, 72]]) {
+  for (const [i, seconds] of [[1, 8.2], [6, 44], [11, 104.2], [12, 110], [7, 68]]) {
     await chapters.nth(i).click();
     await page.waitForFunction(t => Number(document.querySelector(".progress input").value) === t, seconds);
     assert.equal((await playback()).time, seconds);
@@ -324,6 +326,7 @@ try {
   await checkPlayerInfo(page, site, shot);
   await checkVideoCredits(page, site);
   await checkVideoLoops(page, site, shot);
+  await checkVideoViews(page, site, shot);
   assert.deepEqual(errors, []);
   console.log("Responsive layout, reduced motion and console checks OK");
 } finally {

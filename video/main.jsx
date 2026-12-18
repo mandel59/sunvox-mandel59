@@ -1,14 +1,14 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  ArrowUpRight, AudioLines, Check, Clapperboard, Keyboard, Link2, ListVideo,
+  ArrowUpRight, AudioLines, Check, ChevronDown, Clapperboard, Keyboard, Link2, ListVideo,
   Music2, X,
 } from "../src/icons.js";
-import { clock, matchVideo, mediaPath, nextVideoIndex, startTime, videoPath } from "./routes.js";
+import { clock, matchVideo, mediaPath, nextVideoIndex, startTime, takeSessionMode, videoPath } from "./routes.js";
 import { BrandMark } from "../src/brand.js";
 import { playPath } from "../src/play-routes.js";
 import { updateCard, videoCard } from "../src/social-cards.js";
-import { usePlayback } from "./usePlayback.js";
+import { usePlayback, writeChoices } from "./usePlayback.js";
 import Surface from "./Surface.jsx";
 import PlayerInfo from "./PlayerInfo.jsx";
 import VideoCredits from "./VideoCredits.jsx";
@@ -16,9 +16,11 @@ import "../src/brand.css";
 import "./video.css";
 
 const videos = __VIDEOS__;
+const sessionMode = takeSessionMode(location, history);
 function readRoute() {
   const video = matchVideo(location.pathname, videos);
-  return { video, start: startTime(location.search, video?.duration ?? 0), autoplay: false };
+  const view = video?.scene ? new URLSearchParams(location.search).get("view") : null;
+  return { video, view, start: startTime(location.search, video?.duration ?? 0), autoplay: false };
 }
 
 function Header() {
@@ -55,10 +57,13 @@ function Ambient() {
   </div>;
 }
 
-function Share({ video }) {
+function Share({ video, view, controls }) {
   const [done, setDone] = useState(false);
   const prompt = useRef(null);
-  const url = new URL(videoPath(video), location.origin).href;
+  const link = new URL(videoPath(video), location.origin);
+  if (view) link.searchParams.set("view", view);
+  writeChoices(link, controls);
+  const url = link.href;
   useEffect(() => {
     if (!done) return;
     const timer = setTimeout(() => setDone(false), 1900);
@@ -121,7 +126,7 @@ function Viewing({ route, go, preferences, update, showTheme }) {
   const move = (offset, playing) => go(videos[(index + offset + videos.length) % videos.length], playing);
   const { theater, auto, volume, repeat } = preferences;
   const next = nextVideoIndex(index, videos.length, repeat, auto);
-  const player = usePlayback({ ...route, volume, loop: next === index, onEnd() {
+  const player = usePlayback({ ...route, sessionMode, volume, loop: next === index, onEnd() {
     if (next !== null && next !== index) go(videos[next], true, repeat === "all");
   } });
   // Synchronous WebGL linking can consume the entire CSS transition in Firefox.
@@ -142,7 +147,13 @@ function Viewing({ route, go, preferences, update, showTheme }) {
     player.element.current?.closest(".surface")?.scrollIntoView({ block: "nearest" });
   }
 
-  const selected = video.chapters.findLastIndex(([t]) => t <= player.time);
+  const chapters = player.chapters, nav = player.controls?.chapterSet;
+  function jumpToChapter(item) {
+    if (!nav) return jumpToScene(item.at);
+    player.control({ type: "chapter", set: nav.id, id: item.id });
+    player.element.current?.closest(".surface")?.scrollIntoView({ block: "nearest" });
+  }
+  const selected = chapters.findLastIndex(({ at }) => at <= player.time);
   const link = playPath(video.project);
   return <main className={theater ? "wide" : ""}>
     <article>
@@ -151,10 +162,10 @@ function Viewing({ route, go, preferences, update, showTheme }) {
         theater={theater} toggleTheater={() => update({ theater: !theater })}
         skip={videos.length > 1 ? (n) => move(n, player.playing) : null}/>
       <div className="meta">
-        <h1>{video.title}<span>{video.subtitle}</span></h1>
+        <h1>{video.title}<span>{video.subtitle}{sessionMode === "review" && " · 試写"}</span></h1>
         <div className="actions">
           <a href={link} aria-label="楽曲を開く"><Music2/><span>楽曲を開く</span></a>
-          <Share video={video}/>
+          <Share video={video} controls={player.controls} view={player.view !== player.views[0]?.id ? player.view : null}/>
         </div>
       </div>
       {video.credits && <VideoCredits credits={video.credits} onSeek={jumpToScene}/>}
@@ -162,11 +173,20 @@ function Viewing({ route, go, preferences, update, showTheme }) {
     <aside>
       <Playlist video={video} select={(item) => go(item, player.playing)} playing={player.playing} auto={auto}
         repeat={repeat} update={update}/>
-      {video.chapters.length > 0 && <section className="chapters">
-        <h2><Clapperboard/>チャプター</h2>
+      {chapters.length > 0 && <section className="chapters">
+        <h2>{nav?.role === "sections" ? <AudioLines/> : <Clapperboard/>}
+          {player.controls?.navigation.length > 1 ?
+            <label className="chapter-picker">
+              <span>{nav.label}</span><ChevronDown/>
+              <select aria-label="目次" value={nav.id} disabled={player.switching}
+                onChange={e => player.control({ type: "selectChapterSet", set: e.target.value })}>
+                {player.controls.navigation.map(n => <option key={n.id} value={n.id}>{n.label}</option>)}
+              </select>
+            </label> : nav?.label ?? "チャプター"}
+        </h2>
         <div className="list">
-          {video.chapters.map(([at, label], i) =>
-            <button key={at} aria-current={i === selected ? "true" : undefined} onClick={() => jumpToScene(at)}>
+          {chapters.map(({ at, label }, i) =>
+            <button key={chapters[i].id ?? at} aria-current={i === selected ? "true" : undefined} onClick={() => jumpToChapter(chapters[i])}>
               <i/>{label}<time>{clock(at)}</time>
             </button>)}
         </div>

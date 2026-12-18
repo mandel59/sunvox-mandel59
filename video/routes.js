@@ -9,6 +9,17 @@ export function matchVideo(path, videos) {
   return videos.find((item) => videoPath(item) === normalized);
 }
 
+// Consume the launch option once, before reading the first route. A reload,
+// copied address or playlist link starts a normal viewing session.
+export function takeSessionMode(location, history) {
+  const url = new URL(location.href);
+  const values = url.searchParams.getAll("review");
+  if (!values.length) return "view";
+  url.searchParams.delete("review");
+  history.replaceState(history.state, "", url);
+  return values.length === 1 && values[0] === "1" ? "review" : "view";
+}
+
 export function startTime(search, duration) {
   const time = Number(new URLSearchParams(search).get("t"));
   return Number.isFinite(time) ? Math.min(duration, Math.max(0, time)) : 0;

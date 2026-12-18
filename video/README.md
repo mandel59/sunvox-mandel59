@@ -8,7 +8,7 @@
 
 [制作ノートの原稿とクレジットの登録方法](../video-notes/README.md)はリポジトリで管理する。アプリには各作品のクレジットだけを取り込む。
 
-「潮待ち線」のチャプターは楽曲版とMV版に共通する14セクションの開始位置に合わせている。最初の13区間は各8秒、最後は1:44から終了までの12秒。チャプター一覧とシークバーは同じカタログを参照する。
+「潮待ち線」では一覧の見出しを押すと「沿線の風景」と「楽曲の構成」を選べる。選択した目次で一覧、現在の章、シークバーの目盛りが変わり、時刻と再生状態は維持される。「楽曲の構成」は楽曲版と MV 版に共通する 14 セクション。最初の 13 区間は各 8 秒、最後は 1:44 から終了までの 12 秒。
 
 ## シークバー
 
@@ -73,7 +73,35 @@ npm run video:preview -- --port 43115 --strictPort
 
 別タブでの再生は試写サーバーの起動中に `npm run video:check:background -- http://127.0.0.1:43115` で確認できる。専用の一時プロファイルで Chromium のタブを切り替えて、親ページと映像フレームが非表示になったこと、音声信号、経過時間、復帰、一時停止、曲の切り替え、ループを検査する。
 
+## 作品とプレイヤーの共通インターフェース
+
+[作品の定義](scene-contract.ts) に沿って、各作品の `film.json` に音源、映像ごとの描画モジュール、画面比率と目次を記述する。[再生処理](scene-runtime.mjs) は選んだ映像のモジュールだけを読み込む。映像の切り替え中も音声と時計を保ち、切り替え先の準備ができるまで元の映像を表示する。
+
+[操作の定義](control-contract.ts) で映像の選択、設定、目次、アクションを宣言する。[共通の操作処理](scene-controls.ts) が現在の映像と鑑賞・試写のモードに応じて UI の項目を決める。アクションは選択中のモジュールの `resolveAction` が返す設定変更やシークを検証してから実行する。`reviewActions` は試写モードでだけ表示・実行できる。試写指定は公開対象の選定に影響しない。
+
+型の整合性は `deno check --no-config video/scene-contract.ts video/scene-controls.ts generated/recipes/video/tidewire/controls.ts` で確認できる。
+
+## 潮待ち線の再生と検証
+
+3D 版では歯車の「再生設定」から場面転換を選べる。[星の絞りを選んだ状態で開く](http://127.0.0.1:43115/video/tidewire/?view=ride&t=75.3&choice.transition=iris)。候補を選んでも再生位置は変わらない。「リンクをコピー」は映像と、既定値から変更した項目を含む。選択項目もアクションもないときは歯車で画質を直接変更する。
+
+[潮待ち線の試写モードを開く](http://127.0.0.1:43115/video/tidewire/?view=ride&t=75.3&review=1)と、3D 版の「再生設定」に「次の切替を再生」が加わる。切替の 1.6 秒前から再生し、続けて押すと次へ進む。起動時に `review=1` を URL から取り除き、作品や映像を切り替えても試写を続ける。再読み込みで通常の鑑賞に戻る。共有リンクに試写指定は含まれない。
+
+右上の **2D / 3D** で[平面版](http://127.0.0.1:43115/video/tidewire/?t=75.3)と[空間版](http://127.0.0.1:43115/video/tidewire/?view=ride&t=75.3)を切り替える。空間版は停止中もドラッグで見回せる。「正面に戻す」で初期の向きに戻る。最初に 3D で開いた場合はクジラの場面を表示し、再生を押すと冒頭の車窓から始まる。
+
+[作品のレシピ](../generated/recipes/video/tidewire/recipe.mjs)が両版をまとめた `film.json` を出力する。2D は [WASM と WebGL の平面描画](../generated/recipes/video/tidewire/flat.mjs)、3D は [空間描画](../generated/recipes/video/tidewire/ride.mjs)を読み込む。「沿線の風景」は両版とも[映像のカット表](../generated/recipes/video/tidewire/journey.mjs)に合わせた 13 章。0:44 の坑口手前から 1:08 の海上へのつなぎまでを一続きとし、1:48 のタイトル演出から「終着」とする。
+
+目盛りと再生中の移動先はカットの開始時刻。停止中に章を選ぶと、2D では柱が横切る 0:08、0:24、1:28、1:36 とまばたきの 1:44 は 0.2 秒後、終幕はタイトルが読める 1:50 を表示する。3D では暗転が明ける 1 秒後を表示する。「楽曲の構成」では停止中も各区間の開始時刻に移動する。
+
+[共通の音声処理](scene-audio.mjs)は再生操作で[音源](../generated/recipes/video/tidewire/audio.mjs)を開き、再生位置の 0.7 秒先までそろうと再生を始める。先読みの目標は約 6 秒で、既存のワーカーは 1.28 秒ずつ返す。再生済みの区間は保持する。遠くへ進めるときは残響を保つため、その位置まで順に処理する。2D と 3D を切り替えても同じ音声と時計を使う。
+
+既存の試写素材を使って描画だけを検証する場合、環境変数 `TIDEWIRE_MEDIA` に検証済みの `video-media/tidewire` ディレクトリを指定して `npm run video:prepare` を実行できる。`portal.sunvox`、`scene.wasm`、`sunvox.wasm`、`sound-worker.js` の 4 ファイルをハッシュ照合して再利用する。これらの元ソースを変更した場合は変数を外し、通常の手順で再生成する。
+
 ## 二度見の再生と検証
+
+通常プレイヤーでは、映像の右上で **2D / 3D** を選ぶ。[平面版](http://127.0.0.1:43115/video/double-take/?t=3.52)と[立体版](http://127.0.0.1:43115/video/double-take/?view=cats&t=3.52)は同じ再生位置・音量・ループ設定を保って切り替わる。通常画面の 3D は舞台を正面から見た単眼表示。
+
+[film.json](../generated/recipes/video/double-take/film.json) に縦長の 2 表現と共通音源を記載した。[ホスト](scene-runtime.mjs)が選んだモジュールだけを読み、[通常版のアダプター](../generated/recipes/video/shared/player.js)が `window.movie` に `views`、`setView(id)`、`read().view` を追加する。切り替えでは iframe を作り直さない。共有リンクは 3D の選択を `?view=cats` で保持する。
 
 [元の書き出し](https://github.com/mandel59/sunvox-mandel59/issues/111) と同じく、再生を押すとワーカー内のSunVox Libが48 kHzのステレオで2周演奏する。残響がなじんだ2周目を1本のAudioBufferに保持する。シークやリプレイの際は同じバッファを参照する。レベル表示はこの音声から1秒あたり30回の実効値を計算する。
 
@@ -85,12 +113,14 @@ node tools/browser-debug/check-double-take.mjs http://127.0.0.1:43115 /path/to/w
 
 第2引数のフォルダーにある `double-take-15s.f32` と出力デバイスに渡す前のPCMをSHA-256で照合する。また、`shot0.png`、`shot34.png`、`shot132.png`、`shot191.png`、`shot439.png` と同じ時刻を描画し、360×640でRGBの平均絶対差を測定する。元データを持たない環境では第2引数を省略し、通し再生と描画だけを検査できる。
 
+[切替テスト](../tools/browser-debug/check-video-views.mjs) は `npm run video:check` から実行する。2D だけを開いたときのリクエスト、同時刻での往復、再生中の音声ノードの開始回数、モバイル幅での 3D 直行と復帰を検査する。
+
 ## 動画の追加
 
 [カタログ](catalog.mjs) の `review` に、重複しない英小文字・数字・ハイフンの `slug`、和英タイトル、作者、関連楽曲のパス、秒数、形式、テーマ4色、秒数と名前の組で表したチャプターを登録する。縦長の動画には `portrait: true` を付ける。空のチャプター配列も使える。全作品に `poster.webp` と `thumb.webp` を用意する。縦動画では余白用に `backdrop.webp` も用意する。「二度見」では全画面解除時にぼかしが消えるのを防ぐため、ポスターと同じフレームからぼかした背景を事前に生成する。
 
 - `mp4` は `movie.mp4` をHTMLのvideo要素で再生する。
-- `sunvox` は同一オリジンのWebGLプレイヤーを読み込み、`window.movie` を介して音声時計、再生、シーク、音量、画質、後片付けを親アプリに公開する。TIDEWIREの[アダプター](../generated/recipes/video/tidewire/adapter.js)と「二度見」の[実装](../generated/recipes/video/double-take/player.js)がこの契約を使う。`index.html` と画像以外の必須ファイルを `files` に列挙する。
+- `sunvox` は同一オリジンのWebGLプレイヤーを読み込み、`window.movie` を介して音声時計、再生、シーク、音量、画質、後片付けを親アプリに公開する。「潮待ち線」と「二度見」は[共通のホスト](../generated/recipes/video/shared/player.js)でこの契約を使う。`index.html` と画像以外の必須ファイルを `files` に列挙する。
 
 [レシピ](../generated/recipes/video/) と検証用のマニフェストを作品ごとに追加する。動画ページのHTMLは自動で生成される。[Viteプラグイン](../tools/video-pages.mjs) が静的な `/video/<slug>/index.html` を生成する。既定の `npm run build` は `published` のみ参照する。公開作品がないときは音楽側から動画への導線も非表示になる。
 
